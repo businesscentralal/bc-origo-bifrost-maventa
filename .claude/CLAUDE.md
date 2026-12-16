@@ -10,10 +10,24 @@ Bifröst (Origo) / AppSource
 Origo.Bifrost.Maventa (tests: Origo.Bifrost.Maventa.Test)
 
 ## Object ID Range
-App:   10077435-10077484
+App:   10075920-10075984
 Tests: 99600-99699
 
-No objects are allocated yet. Record every allocated id here as objects are created.
+Allocated objects (record every new id here):
+
+| Type | ID | Name |
+|---|---|---|
+| Codeunit | 10075920 | Maventa Registration ori |
+| Codeunit | 10075921 | Maventa App Status ori |
+| Permission set | 10075920 | BIFROST MAV ori |
+| Permission set | 10075921 | BIFROST MAVFull ori |
+| Permission set | 10075922 | BIFROST MAVRead ori |
+| Permission set extension | 10075923 | Maventa Full Role ori |
+| Permission set extension | 10075924 | Maventa Read Role ori |
+| Test codeunit | 99600 | Maventa Scaffold Tst ori |
+| Test permission set | 99601 | Maventa Test ori |
+
+The test permission set 99601 was ruled on 16.12.2026 (issue #1). Its name is "Maventa Test ori" because permission set names are limited to 20 characters.
 
 ## Product Scope
 - Message types for the Maventa REST API (https://documentation.maventa.com/api-specification/rest-api/getting-started/).
