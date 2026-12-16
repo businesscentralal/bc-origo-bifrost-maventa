@@ -72,7 +72,7 @@ function Assert-KeywordCoverage([string]$Folder, [int]$AlCount, [int]$Checked) {
     if ($AlCount -eq 0 -or $Checked -gt 0) { return }
     # A registration-only scaffold has no message types or keyword lists yet.
     # Keep the empty-scan failure for apps that declare message types or implementations.
-    $messageTypes = @(Get-ChildItem -LiteralPath $Folder -Recurse -File -Filter '*.al' -ErrorAction Stop | Where-Object {
+    $messageTypes = @(Get-ChildItem -LiteralPath $Folder -Recurse -File -Force -Filter '*.al' -ErrorAction Stop | Where-Object {
         $source = Get-Content -LiteralPath $_.FullName -Raw -Encoding UTF8
         $source -match '(?s)\bimplements\b[^{}]*"Msg (Interface|Discovery) ori"|\bextends\s+"Message Type ori"'
     })
@@ -100,6 +100,7 @@ function Invoke-ScaffoldSelfTest {
         ,@{ Name = 'registration-only'; Files = @{ 'src/Registration.al' = 'codeunit 1 "Registration ori" { }' }; Exit = 0; Match = 'No message types are declared' }
         ,@{ Name = 'no-keywords-enum'; Files = @{ 'src/NoKeywords.al' = 'enumextension 2 "Types ori" extends "Message Type ori" { }' }; Exit = 1; Match = 'No KeywordsLbl found' }
         ,@{ Name = 'no-keywords-impl'; Files = @{ 'src/NoKeywords.al' = 'codeunit 2 "Impl ori" implements "Msg Interface ori", "Msg Discovery ori" { }' }; Exit = 1; Match = 'No KeywordsLbl found' }
+        ,@{ Name = 'hidden-no-keywords-enum'; Src = $true; Files = @{ 'src/.hidden/Types.al' = 'enumextension 2 "Types ori" extends "Message Type ori" { }' }; Exit = 1; Match = 'No KeywordsLbl found' }
         ,@{ Name = 'outside-with-src'; Src = $true; Files = @{ 'other/NoKeywords.al' = 'enumextension 2 "Types ori" extends "Message Type ori" { }' }; Exit = 1; Match = 'No KeywordsLbl found' }
         ,@{ Name = 'empty-with-bad-xlf'; Files = @{ 'Translations/T.is-IS.xlf' = '<xliff><file><body><trans-unit id="u1"><source>a, b</source><target>x</target><note>NamedType KeywordsLbl</note></trans-unit></body></file></xliff>' }; Exit = 1; Match = 'Icelandic keyword list' }
         ,@{ Name = 'empty-with-good-xlf'; Files = @{ 'Translations/T.is-IS.xlf' = '<xliff><file><body><trans-unit id="u1"><source>a, b</source><target>x, y</target><note>NamedType KeywordsLbl</note></trans-unit></body></file></xliff>' }; Exit = 0; Match = '1 in the xlf' }

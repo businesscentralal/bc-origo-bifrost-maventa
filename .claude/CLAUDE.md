@@ -29,6 +29,8 @@ Allocated objects (record every new id here):
 
 The test permission set 99601 was ruled on 16.12.2026 (issue #1). Its name is "Maventa Test ori" because permission set names are limited to 20 characters.
 
+The set includes `Extension Management - Read` (Architect ruling 16.12.2026, extends the 16.12.2026 ruling on issue #1 for this one set): the restricted tests need the indirect read on NAV App Installed App. It is test-only, read-only and grants no Maventa or customer-data rights. No other Microsoft set is added.
+
 ## Product Scope
 - Message types for the Maventa REST API (https://documentation.maventa.com/api-specification/rest-api/getting-started/).
 - Message types only. This app publishes no API pages or API queries.
