@@ -1,6 +1,7 @@
 namespace Origo.Bifrost.Maventa.Test;
 
 using Origo.Bifrost;
+using System.Apps;
 using System.Environment.Configuration;
 using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
@@ -13,7 +14,7 @@ permissionset 99601 "Maventa Test ori"
 {
     Assignable = true;
     Caption = 'Maventa test platform', Locked = true;
-    IncludedPermissionSets = "Guided Experience - View";
+    IncludedPermissionSets = "Guided Experience - View", "Extension Management - Read";
     Permissions =
         tabledata "NAV App Setting" = r,
         tabledata "Setup ori" = R,
