@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en-US" target-language="is-IS" original="Bifrost Maventa">
+    <body>
+      <group id="body">
+        <trans-unit id="Codeunit 2018550599 - NamedType 4091658445" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No message types are available yet.</source>
+          <target>Engar skilaboðagerðir eru í boði ennþá.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Engar skilaboðagerðir eru í boði ennþá.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa App Status ori - NamedType NoMessageTypesNoteLbl</note>
+        </trans-unit>
+        <trans-unit id="PermissionSet 1414239059 - Property 2879900210" maxwidth="30" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Bifrost Maventa</source>
+          <target>Bifröst - Maventa</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bifröst - Maventa</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST MAV ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PermissionSet 3730569550 - Property 2879900210" maxwidth="30" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Bifrost Maventa Full</source>
+          <target>Bifröst - Maventa (fullt)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bifröst - Maventa (fullt)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST MAVFull ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PermissionSet 3452048461 - Property 2879900210" maxwidth="30" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Bifrost Maventa Read</source>
+          <target>Bifröst - Maventa (lestur)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bifröst - Maventa (lestur)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST MAVRead ori - Property Caption</note>
+        </trans-unit>
+      </group>
+    </body>
+  </file>
+</xliff>
