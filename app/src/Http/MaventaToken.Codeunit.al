@@ -40,7 +40,8 @@ codeunit 10075952 "Maventa Token ori"
         TokenRefusedErr: Label 'Maventa refused the sign-in of connection %1 (HTTP %2, code %3). Check the company reference and both keys, then try again.', Comment = '%1 = connection code, %2 = HTTP status, %3 = sanitized provider code, is-IS=Maventa hafnaði innskráningu tengingarinnar %1 (HTTP %2, kóði %3). Athugaðu tilvísun fyrirtækis og báða lyklana og reyndu svo aftur.';
         TokenInvalidErr: Label 'Maventa returned a sign-in answer without a valid bearer token for connection %1. Nothing was stored. Try again later.', Comment = '%1 = connection code, is-IS=Maventa skilaði innskráningarsvari án gilds aðgangstóka fyrir tenginguna %1. Ekkert var vistað. Reyndu aftur síðar.';
         ScopeMissingErr: Label 'Maventa did not grant the requested scope %1 for connection %2. Nothing was stored. Ask the Maventa account owner to grant the scope to the user key.', Comment = '%1 = scope names, %2 = connection code, is-IS=Maventa veitti ekki umbeðnu heimildina %1 fyrir tenginguna %2. Ekkert var vistað. Biddu eiganda Maventa-reikningsins að veita notandalyklinum heimildina.';
-        ScopeExtraErr: Label 'Maventa granted scopes that were not requested (%1) for connection %2. The token was refused and not stored. Check the user key with the Maventa account owner.', Comment = '%1 = scope names, %2 = connection code, is-IS=Maventa veitti heimildir sem ekki var beðið um (%1) fyrir tenginguna %2. Tókanum var hafnað og hann ekki vistaður. Athugaðu notandalykilinn með eiganda Maventa-reikningsins.';
+        ScopeExtraErr: Label 'Maventa granted scopes that were not requested (%1) for connection %2. The token was refused and not stored. Check the user key with the Maventa account owner.', Comment = '%1 = documented scope names and a count of unrecognized words (never the provider text), %2 = connection code, is-IS=Maventa veitti heimildir sem ekki var beðið um (%1) fyrir tenginguna %2. Tókanum var hafnað og hann ekki vistaður. Athugaðu notandalykilinn með eiganda Maventa-reikningsins.';
+        ScopeUnknownTxt: Label '%1 unrecognized', Comment = '%1 = number of granted scope words that are not documented Maventa scopes, is-IS=%1 óþekkt';
         CurrentRefusedErr: Label 'Maventa refused to read the account of connection %1 (HTTP %2, code %3). Check the scopes of the user key, then try again.', Comment = '%1 = connection code, %2 = HTTP status, %3 = sanitized provider code, is-IS=Maventa neitaði að lesa reikning tengingarinnar %1 (HTTP %2, kóði %3). Athugaðu heimildir notandalykilsins og reyndu svo aftur.';
         CurrentInvalidErr: Label 'Maventa answered the account read of connection %1 without a company. Try again later.', Comment = '%1 = connection code, is-IS=Maventa svaraði lestri reiknings tengingarinnar %1 án fyrirtækis. Reyndu aftur síðar.';
         ConnectionOkMsg: Label 'The connection %1 works. Maventa granted the scope %2 and the account could be read. No key or token is shown.', Comment = '%1 = connection code, %2 = scope names, is-IS=Tengingin %1 virkar. Maventa veitti heimildina %2 og hægt var að lesa reikninginn. Enginn lykill eða tóki er sýndur.';
@@ -413,6 +414,34 @@ codeunit 10075952 "Maventa Token ori"
         exit(NormalizeScopes(Result));
     end;
 
+    /// <summary>
+    /// Returns the documented Maventa scope names from a provider-supplied scope set and only a count of other words,
+    /// so a key, token or other value echoed in the scope field never reaches an error, log or telemetry text.
+    /// </summary>
+    /// <param name="ScopeSet">The provider-supplied scope words.</param>
+    /// <returns>Text. Documented names, plus the count of unrecognized words.</returns>
+    procedure SafeScopeNames(ScopeSet: Text) Result: Text
+    var
+        Item: Text;
+        Unknown: Integer;
+    begin
+        foreach Item in ScopeSet.Split(' ') do
+            if Item <> '' then
+                if IsDocumentedScope(Item) then
+                    Result := AddWord(Result, Item)
+                else
+                    Unknown += 1;
+        if Unknown > 0 then
+            Result := AddWord(Result, StrSubstNo(ScopeUnknownTxt, Unknown));
+    end;
+
+    local procedure IsDocumentedScope(Item: Text): Boolean
+    begin
+        // AutoXChange 0.85.760 /oauth2/token scope names and aliases.
+        exit(Item in ['global', 'company', 'eui', 'company:read', 'company:write', 'document:receive', 'document:send', 'lookup',
+            'eui:open', 'receivables:assignments', 'invoice:receive', 'invoice:send', 'analysis']);
+    end;
+
     local procedure AddWord(Words: Text; Word: Text): Text
     begin
         if Words = '' then
@@ -452,7 +481,7 @@ codeunit 10075952 "Maventa Token ori"
         if not CheckGrantedScopes(RequestedSet, GrantedSet, Missing, Extra) then begin
             if Missing <> '' then
                 Error(ScopeMissingErr, Missing, ConnectionCode);
-            Error(ScopeExtraErr, Extra, ConnectionCode);
+            Error(ScopeExtraErr, SafeScopeNames(Extra), ConnectionCode);
         end;
         if not Answer.Get('access_token', Value) then
             exit(false);

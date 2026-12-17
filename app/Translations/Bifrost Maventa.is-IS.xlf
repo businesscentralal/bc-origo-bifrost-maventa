@@ -702,7 +702,7 @@
         <trans-unit id="Codeunit 1247802493 - NamedType 2695381079" size-unit="char" translate="yes" xml:space="preserve">
           <source>Maventa granted scopes that were not requested (%1) for connection %2. The token was refused and not stored. Check the user key with the Maventa account owner.</source>
           <target>Maventa veitti heimildir sem ekki var beðið um (%1) fyrir tenginguna %2. Tókanum var hafnað og hann ekki vistaður. Athugaðu notandalykilinn með eiganda Maventa-reikningsins.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = scope names, %2 = connection code, is-IS=Maventa veitti heimildir sem ekki var beðið um (%1) fyrir tenginguna %2. Tókanum var hafnað og hann ekki vistaður. Athugaðu notandalykilinn með eiganda Maventa-reikningsins.</note>
+          <note from="Developer" annotates="general" priority="2">%1 = documented scope names and a count of unrecognized words (never the provider text), %2 = connection code, is-IS=Maventa veitti heimildir sem ekki var beðið um (%1) fyrir tenginguna %2. Tókanum var hafnað og hann ekki vistaður. Athugaðu notandalykilinn með eiganda Maventa-reikningsins.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Token ori - NamedType ScopeExtraErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 1247802493 - NamedType 3780257429" size-unit="char" translate="yes" xml:space="preserve">
@@ -710,6 +710,12 @@
           <target>Maventa veitti ekki umbeðnu heimildina %1 fyrir tenginguna %2. Ekkert var vistað. Biddu eiganda Maventa-reikningsins að veita notandalyklinum heimildina.</target>
           <note from="Developer" annotates="general" priority="2">%1 = scope names, %2 = connection code, is-IS=Maventa veitti ekki umbeðnu heimildina %1 fyrir tenginguna %2. Ekkert var vistað. Biddu eiganda Maventa-reikningsins að veita notandalyklinum heimildina.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Token ori - NamedType ScopeMissingErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1247802493 - NamedType 3334233270" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 unrecognized</source>
+          <target>%1 óþekkt</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of granted scope words that are not documented Maventa scopes, is-IS=%1 óþekkt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Token ori - NamedType ScopeUnknownTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1247802493 - NamedType 4086064798" size-unit="char" translate="yes" xml:space="preserve">
           <source>Maventa access token (cache)</source>

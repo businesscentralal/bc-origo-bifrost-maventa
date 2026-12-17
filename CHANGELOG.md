@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- M1a amendment 2 (#3): a refused extra-scope answer names only documented Maventa scope names and counts other words, so a key or token echoed in the token `scope` field never reaches the error text.
 - M1a amendment (#3): normalize documented OAuth scope aliases, suppress unknown provider error codes and enforce the raw response byte cap before text decoding.
 
 - M1a (#3): isolated customer and partner connections. Tables 10075925 `Maventa Setup ori`, 10075926 `Maventa Partner Setup ori`, 10075930 `Maventa Approval ori`; pages 10075933 `Maventa Setup ori`, 10075934 `Maventa Partner Setup ori`, 10075937 `Maventa Approvals ori`; page extension 10075945 `Maventa Navigation ori` (one action on the Bifröst page); enums 10075946 `Maventa Environment ori`, 10075948 `Maventa Receive Owner ori`, 10075949 `Maventa Approval State ori`; codeunits 10075951 `Maventa HTTP ori`, 10075952 `Maventa Token ori`, 10075953 `Maventa Approval Mgt ori`, 10075954 `Maventa Setup Events ori`; permission sets 10075964 `MAV Admin ori` and 10075966 `MAV PtnrAdmin ori`. `BIFROST MAVFull ori` now includes `MAV Admin ori`; the app registers `Maventa Setup ori` as its setup page. app.json adds the ranges 10076405-10076484 and 10077806-10077884. Tests: codeunit 99602. No message type.
