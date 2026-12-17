@@ -12,7 +12,7 @@ permissionset 10075964 "MAV Admin ori"
     Assignable = true;
     Access = Public;
     Caption = 'Maventa Customer Admin', MaxLength = 30, Comment = 'is-IS=Maventa - stjórnun viðskiptav.';
-    IncludedPermissionSets = "BIFROST MAV ori";
+    IncludedPermissionSets = "BIFROST MAVRead ori";
     Permissions =
         table "App Secret ori" = X,
         tabledata User = R,
@@ -24,5 +24,6 @@ permissionset 10075964 "MAV Admin ori"
         page "Maventa Approvals ori" = X,
         codeunit "Maventa HTTP ori" = X,
         codeunit "Maventa Token ori" = X,
-        codeunit "Maventa Approval Mgt ori" = X;
+        codeunit "Maventa Approval Mgt ori" = X,
+        codeunit "Mav Vendor Link Impl ori" = X;
 }

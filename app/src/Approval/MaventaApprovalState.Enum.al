@@ -29,4 +29,16 @@ enum 10075949 "Maventa Approval State ori"
     {
         Caption = 'Refused', Comment = 'is-IS=Hafnað';
     }
+    value(10077811; Completed)
+    {
+        Caption = 'Completed', Comment = 'is-IS=Lokið';
+    }
+    value(10077812; Unknown)
+    {
+        Caption = 'Unknown', Comment = 'is-IS=Óþekkt';
+    }
+    value(10077813; Failed)
+    {
+        Caption = 'Failed', Comment = 'is-IS=Mistókst';
+    }
 }

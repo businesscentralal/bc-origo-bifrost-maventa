@@ -33,7 +33,7 @@ table 10075925 "Maventa Setup ori"
             begin
                 if Environment <> xRec.Environment then begin
                     TestField(Enabled, false);
-                    ClearTokenCache();
+                    BumpCredentialRevision();
                 end;
             end;
         }

@@ -7,5 +7,15 @@ using Origo.Bifrost;
 /// </summary>
 permissionsetextension 10075924 "Maventa Read Role ori" extends "BIFROST Read ori"
 {
-    IncludedPermissionSets = "BIFROST MAVRead ori";
+    // Grant only this app's objects; the extended Foundation role supplies its own platform rights.
+    Permissions =
+        codeunit "Maventa Registration ori" = X,
+        codeunit "Maventa App Status ori" = X,
+        codeunit "Maventa Setup Events ori" = X,
+        table "Maventa Setup ori" = X,
+        tabledata "Maventa Setup ori" = R,
+        codeunit "Mav Conn Get Impl ori" = X,
+        codeunit "Maventa Contract Parts ori" = X,
+        codeunit "Maventa HTTP ori" = X,
+        codeunit "Maventa Token ori" = X;
 }

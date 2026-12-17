@@ -76,6 +76,18 @@ page 10075933 "Maventa Setup ori"
                         CurrPage.Update(false);
                 end;
             }
+            action(UnlinkVendor)
+            {
+                Caption = 'Unlink Vendor', Comment = 'is-IS=Aftengja hugbúnað';
+                ToolTip = 'Unlink the configured vendor only after a person confirms. The default is Cancel. Read the status afterwards; an uncertain write is never automatically repeated.', Comment = 'is-IS=Aftengja uppsettan hugbúnað aðeins eftir staðfestingu einstaklings. Sjálfgefið er Hætta við. Lesa stöðuna á eftir; óviss skrif eru aldrei endurtekin sjálfkrafa.';
+                Image = UnLinkAccount;
+                trigger OnAction()
+                var
+                    VendorLink: Codeunit "Mav Vendor Link Impl ori";
+                begin
+                    VendorLink.Unlink(Rec.Code);
+                end;
+            }
             action(TestConnection)
             {
                 Caption = 'Test Connection', Comment = 'is-IS=Prófa tengingu';

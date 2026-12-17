@@ -105,7 +105,7 @@ codeunit 10075953 "Maventa Approval Mgt ori"
         Approval."Payload SHA256" := Hash;
         Approval."Credential Revision" := Revision;
         Approval.State := Approval.State::Pending;
-        Approval."Expires At" := CurrentDateTime() + ValidityMs();
+        Approval."Expires At" := ApprovalClock() + ValidityMs();
         Approval."Canonical Request".CreateOutStream(OutStr, TextEncoding::UTF8);
         OutStr.WriteText(CanonicalRequest);
         Approval.Insert();
@@ -129,7 +129,7 @@ codeunit 10075953 "Maventa Approval Mgt ori"
             Error(RejectedErr);
         Approval.State := Approval.State::Approved;
         Approval."Approved By" := UserSecurityId();
-        Approval."Approved At" := CurrentDateTime();
+        Approval."Approved At" := ApprovalClock();
         Approval.Modify();
     end;
 
@@ -145,7 +145,7 @@ codeunit 10075953 "Maventa Approval Mgt ori"
         GetPendingForPerson(ApprovalId, Approval);
         Approval.State := Approval.State::Refused;
         Approval."Approved By" := UserSecurityId();
-        Approval."Approved At" := CurrentDateTime();
+        Approval."Approved At" := ApprovalClock();
         Approval.Modify();
     end;
 
@@ -172,7 +172,7 @@ codeunit 10075953 "Maventa Approval Mgt ori"
             Error(NotApprovedErr, Format(Enum::"Maventa Approval State ori"::Pending));
         if Approval.State <> Approval.State::Approved then
             Error(NotApprovedErr, Format(Approval.State));
-        if CurrentDateTime() > Approval."Expires At" then
+        if ApprovalClock() > Approval."Expires At" then
             Error(ExpiredErr);
         if Approval."Credential Revision" <> MaventaToken.GetCredentialRevision(Partner, ConnectionCode) then
             Error(CredentialChangedErr, ConnectionCode);
@@ -213,7 +213,7 @@ codeunit 10075953 "Maventa Approval Mgt ori"
         MaventaToken.CheckCapability(Approval."Connection Kind" = PartnerKindTok);
         if Approval.State <> Approval.State::Pending then
             Error(NotPendingErr, Format(Approval.State));
-        if CurrentDateTime() > Approval."Expires At" then
+        if ApprovalClock() > Approval."Expires At" then
             Error(ExpiredErr);
         if Approval."Credential Revision" <> MaventaToken.GetCredentialRevision(Approval."Connection Kind" = PartnerKindTok, Approval."Connection Code") then
             Error(CredentialChangedErr, Approval."Connection Code");
@@ -224,5 +224,69 @@ codeunit 10075953 "Maventa Approval Mgt ori"
         if Partner then
             exit(PartnerKindTok);
         exit(CustomerKindTok);
+    end;
+    /// <summary>Atomically claims Vendor.Link by approval id. A duplicate never claims a second provider write.</summary>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Approval ori", 'RM')]
+    procedure ConsumeByApprovalId(ApprovalId: Guid; ConnectionCode: Code[20]; CanonicalRequest: Text; TimeoutMs: Integer; var Approval: Record "Maventa Approval ori") SendWrite: Boolean
+    begin
+        MaventaToken.CheckCapability(false);
+        Approval.ReadIsolation := IsolationLevel::UpdLock;
+        if not Approval.Get(ApprovalId) then
+            Error(NotFoundErr);
+        if (Approval."Connection Kind" <> CustomerKindTok) or (Approval."Connection Code" <> ConnectionCode) or (Approval.Operation <> 'Maventa.Vendor.Link') then
+            Error(PayloadChangedErr);
+        if Approval."Payload SHA256" <> PayloadHash(CanonicalRequest) then
+            Error(PayloadChangedErr);
+        if Approval."Credential Revision" <> MaventaToken.GetCredentialRevision(false, ConnectionCode) then
+            Error(CredentialChangedErr, ConnectionCode);
+        case Approval.State of
+            Approval.State::Approved:
+                begin
+                    if ApprovalClock() > Approval."Expires At" then
+                        Error(ExpiredErr);
+                    Approval.State := Approval.State::Consumed;
+                    Approval."Claimed At" := ApprovalClock();
+                    Approval.Modify();
+                    SendWrite := true;
+                end;
+            Approval.State::Consumed:
+                if ApprovalClock() > Approval."Claimed At" + TimeoutMs + 60000 then begin
+                    Approval.State := Approval.State::Unknown;
+                    Approval.Modify();
+                end;
+            Approval.State::Unknown, Approval.State::Completed, Approval.State::Failed:
+                ;
+            else
+                Error(NotApprovedErr, Approval.State.Names().Get(Approval.State.Ordinals().IndexOf(Approval.State.AsInteger())));
+        end;
+        Commit(); // The claim survives a timeout, session death or response failure.
+    end;
+
+    /// <summary>Persists only outcome metadata; a concurrent reconciliation cannot overwrite a terminal outcome.</summary>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Approval ori", 'RM')]
+    procedure RecordOutcome(ApprovalId: Guid; State: Enum "Maventa Approval State ori"; StatusCode: Integer; var Approval: Record "Maventa Approval ori")
+    begin
+        MaventaToken.CheckCapability(false);
+        Approval.ReadIsolation := IsolationLevel::UpdLock;
+        Approval.Get(ApprovalId);
+        if not (Approval.State in [Approval.State::Completed, Approval.State::Failed]) then begin
+            Approval.State := State;
+            Approval."Outcome At" := ApprovalClock();
+            Approval."Outcome HTTP Status" := StatusCode;
+            Approval.Modify();
+        end;
+        Commit();
+    end;
+
+    local procedure ApprovalClock() Now: DateTime
+    begin
+        Now := CurrentDateTime();
+        OnReadApprovalClock(Now);
+    end;
+
+    /// <summary>Internal clock seam for deterministic expiry and crashed-session recovery tests.</summary>
+    [InternalEvent(false)]
+    local procedure OnReadApprovalClock(var Now: DateTime)
+    begin
     end;
 }
