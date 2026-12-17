@@ -327,10 +327,11 @@ codeunit 10075952 "Maventa Token ori"
             Error(TokenInvalidErr, ConnectionCode);
         ResponseText := '';
 
-        if ExpiresIn > RenewMarginMs() div 1000 then begin
+        // The scope set of the token in use is always recorded, so Connection.Get reports the scopes of this token.
+        // A token inside the renew margin is not cached; its short expiry keeps the next call from reusing any older token.
+        if ExpiresIn > RenewMarginMs() div 1000 then
             SecretStore.Set(AppId, TokenCode, Token);
-            SaveTokenMetadata(Partner, ConnectionCode, CurrentDateTime() + ExpiresIn * 1000L, RequestedSet);
-        end;
+        SaveTokenMetadata(Partner, ConnectionCode, CurrentDateTime() + ExpiresIn * 1000L, RequestedSet);
         exit(Token);
     end;
 
