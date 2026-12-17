@@ -98,6 +98,27 @@ table 10075930 "Maventa Approval ori"
             Caption = 'Canonical Request', Comment = 'is-IS=Stöðluð beiðni';
             DataClassification = CustomerContent;
         }
+        field(10077819; "Claimed At"; DateTime)
+        {
+            Caption = 'Claimed At', Comment = 'is-IS=Tekið til vinnslu';
+            ToolTip = 'Specifies when the provider write was claimed before sending.', Comment = 'is-IS=Tilgreinir hvenær þjónustubeiðnin var tekin til vinnslu fyrir sendingu.';
+            DataClassification = SystemMetadata;
+            Editable = false;
+        }
+        field(10077820; "Outcome At"; DateTime)
+        {
+            Caption = 'Outcome At', Comment = 'is-IS=Niðurstaða þann';
+            ToolTip = 'Specifies when the last provider outcome was recorded.', Comment = 'is-IS=Tilgreinir hvenær síðasta niðurstaða þjónustubeiðni var skráð.';
+            DataClassification = SystemMetadata;
+            Editable = false;
+        }
+        field(10077821; "Outcome HTTP Status"; Integer)
+        {
+            Caption = 'Outcome HTTP Status', Comment = 'is-IS=HTTP-staða niðurstöðu';
+            ToolTip = 'Specifies the HTTP status only; no provider body is stored.', Comment = 'is-IS=Tilgreinir aðeins HTTP-stöðu; svar þjónustuveitanda er ekki vistað.';
+            DataClassification = SystemMetadata;
+            Editable = false;
+        }
     }
 
     keys

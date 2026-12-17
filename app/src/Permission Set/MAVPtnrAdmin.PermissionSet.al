@@ -12,7 +12,7 @@ permissionset 10075966 "MAV PtnrAdmin ori"
     Assignable = true;
     Access = Public;
     Caption = 'Maventa Partner Admin', MaxLength = 30, Comment = 'is-IS=Maventa - samstarfsstjórnun';
-    IncludedPermissionSets = "BIFROST MAV ori";
+    IncludedPermissionSets = "MAV PtnrRead ori";
     Permissions =
         table "App Secret ori" = X,
         tabledata User = R,

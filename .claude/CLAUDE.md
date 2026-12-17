@@ -43,6 +43,13 @@ Allocated objects (record every new id here):
 | Test codeunit | 99600 | Maventa Scaffold Tst ori |
 | Test permission set | 99601 | Maventa Test ori |
 | Test codeunit | 99602 | Mav M1a Tests ori |
+| Table | 10075927 | Maventa Company Link ori |
+| Permission set | 10075965 | MAV PtnrRead ori |
+| Enum extension | 10075950 | Maventa Message Types ori |
+| Codeunit | 10075969 | Maventa Contract Parts ori |
+| Codeunit | 10076405 | Mav Conn Get Impl ori |
+| Codeunit | 10076406 | Mav Vendor Link Impl ori |
+| Test codeunit | 99603 | Mav M1b Tests ori |
 
 The test permission set 99601 was ruled on 16.12.2026 (issue #1). Its name is "Maventa Test ori" because permission set names are limited to 20 characters.
 

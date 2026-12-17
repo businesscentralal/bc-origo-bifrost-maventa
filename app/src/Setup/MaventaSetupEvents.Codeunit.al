@@ -57,6 +57,6 @@ codeunit 10075954 "Maventa Setup Events ori"
     /// <returns>Boolean. True for Maventa Setup ori, Maventa Partner Setup ori and Maventa Approval ori.</returns>
     procedure IsMaventaTable(TableNo: Integer): Boolean
     begin
-        exit(TableNo in [Database::"Maventa Setup ori", Database::"Maventa Partner Setup ori", Database::"Maventa Approval ori"]);
+        exit(TableNo in [Database::"Maventa Setup ori", Database::"Maventa Partner Setup ori", Database::"Maventa Approval ori", Database::"Maventa Company Link ori"]);
     end;
 }

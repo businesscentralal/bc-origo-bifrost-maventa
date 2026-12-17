@@ -268,6 +268,23 @@ codeunit 10075952 "Maventa Token ori"
     /// <returns>SecretText. The bearer token.</returns>
     [NonDebuggable]
     procedure GetToken(Partner: Boolean; ConnectionCode: Code[20]; Scopes: Text): SecretText
+    begin
+        CheckCapability(Partner);
+        exit(AcquireToken(Partner, ConnectionCode, Scopes));
+    end;
+
+    /// <summary>Acquires only the fixed read scopes of Connection.Get, after checking the customer read capability.</summary>
+    internal procedure GetCustomerReadToken(ConnectionCode: Code[20]): SecretText
+    var
+        Setup: Record "Maventa Setup ori";
+    begin
+        if not Setup.ReadPermission() then
+            Error(NoCustomerCapabilityErr);
+        exit(AcquireToken(false, ConnectionCode, 'global company:read company:write'));
+    end;
+
+    [NonDebuggable]
+    local procedure AcquireToken(Partner: Boolean; ConnectionCode: Code[20]; Scopes: Text): SecretText
     var
         SecretStore: Codeunit "Secret Store ori";
         Token: SecretText;
@@ -286,7 +303,6 @@ codeunit 10075952 "Maventa Token ori"
         StatusCode: Integer;
         AppId: Guid;
     begin
-        CheckCapability(Partner);
         AppId := GetAppId();
         RequestedSet := NormalizeScopes(Scopes);
         ReadConnection(Partner, ConnectionCode, Environment, CompanyReference, TokenCode, ExpiresAt, CachedScopes);
@@ -627,6 +643,7 @@ codeunit 10075952 "Maventa Token ori"
         exit(MaventaHttp.DefaultTimeout());
     end;
 
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Setup ori", 'RM')]
     local procedure SaveTokenMetadata(Partner: Boolean; ConnectionCode: Code[20]; ExpiresAt: DateTime; ScopeSet: Text)
     var
         MaventaSetup: Record "Maventa Setup ori";
