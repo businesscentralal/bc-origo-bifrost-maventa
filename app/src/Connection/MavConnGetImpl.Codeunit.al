@@ -16,6 +16,7 @@ codeunit 10076405 "Mav Conn Get Impl ori" implements "Msg Interface ori", "Msg D
     var
         Parts: Codeunit "Maventa Contract Parts ori";
         DescriptionLbl: Label 'Read Maventa connection, authorization and configured vendor status.', Comment = 'is-IS=Lesa Maventa-tengingu, heimild og stöðu tengds hugbúnaðar.';
+        CapabilityNextStepLbl: Label 'Assign the customer capability of this type.', Comment = 'is-IS=Úthlutaðu viðskiptavinaheimild fyrir þessa tegund.';
         KeywordsLbl: Label 'Maventa connection, vendor, authorization, link status', Comment = 'is-IS=Maventa-tenging, hugbúnaður, heimild, tengistaða';
 
     /// <summary>Checks the actual customer capability before secrets or HTTP.</summary>
@@ -62,7 +63,7 @@ codeunit 10076405 "Mav Conn Get Impl ori" implements "Msg Interface ori", "Msg D
         Argument.AssertIsLicensed();
         Argument.AssertVersion1();
         if not IsEnabled() then begin
-            Argument.RespondWithError("Bifrost Error Code ori"::PermissionDenied, DescriptionLbl, '', '', '', 'Assign the customer capability of this type.');
+            Argument.RespondWithError("Bifrost Error Code ori"::PermissionDenied, DescriptionLbl, '', '', '', CapabilityNextStepLbl);
             exit;
         end;
         if not Codeunit.Run(Codeunit::"Mav Conn Get Impl ori", Argument) then

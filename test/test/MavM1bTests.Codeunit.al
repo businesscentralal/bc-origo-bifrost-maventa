@@ -532,6 +532,54 @@ codeunit 99603 "Mav M1b Tests ori"
         Assert.IsTrue(Value.Contains('Unknown'), 'Unpinned state remains Unknown.');
     end;
 
+    /// <summary>AC2 ruling: Vendor.Link always commits, including a public dispatch with Omit Commit requested.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmYes')]
+    procedure AC2_OmitCommitStillCommits()
+    var
+        Dispatcher: Codeunit "Dispatcher ori";
+        RequestContent: BigText;
+        ResponseContent: BigText;
+        ResponseType: Text[100];
+        ResponseText: Text;
+        Response: JsonObject;
+        Result: JsonObject;
+        ApprovalId: Guid;
+        OriginalLanguage: Integer;
+    begin
+        OriginalLanguage := GlobalLanguage();
+        foreach Lcid in Languages() do begin
+            GlobalLanguage(Lcid);
+            Initialize();
+            CreateCustomer();
+            RequestContent.AddText(Request(false, CreateGuid(), false));
+            Dispatcher.Execute(Enum::"Message Type ori"::"Maventa.Vendor.Link", Enum::"Message Version ori"::"1.0", '', 'X-M1B-TEST', 'text/json', RequestContent, ResponseContent, ResponseType, true);
+            ResponseContent.GetSubText(ResponseText, 1);
+            Response.ReadFrom(ResponseText);
+            Assert.AreEqual('Success', Response.GetText('status'), ResponseText);
+            Result := Response.GetObject('result');
+            ApprovalId := ReadApprovalId(Result);
+            ConfirmAnswer := true;
+            ApprovalMgt.Approve(ApprovalId);
+            Commit();
+            Enqueue(200, TokenTok);
+            Enqueue(201, VendorTok);
+            Clear(RequestContent);
+            Clear(ResponseContent);
+            RequestContent.AddText(Request(true, ApprovalId, false));
+            Dispatcher.Execute(Enum::"Message Type ori"::"Maventa.Vendor.Link", Enum::"Message Version ori"::"1.0", '', 'X-M1B-TEST', 'text/json', RequestContent, ResponseContent, ResponseType, true);
+            ResponseContent.GetSubText(ResponseText, 1);
+            Clear(Response);
+            Response.ReadFrom(ResponseText);
+            Assert.AreEqual('Success', Response.GetText('status'), ResponseText);
+            Result := Response.GetObject('result');
+            Assert.AreEqual('Linked', Result.GetText('status'), 'Omit Commit cannot defer the provider claim/outcome.');
+            Clear(RequestContent);
+            Clear(ResponseContent);
+        end;
+        GlobalLanguage(OriginalLanguage);
+    end;
+
     local procedure Languages() Values: List of [Integer]
     begin
         Values.Add(1033);

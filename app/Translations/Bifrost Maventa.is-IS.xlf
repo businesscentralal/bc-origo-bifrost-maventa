@@ -705,6 +705,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Kóði hugbúnaðarlykils</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Setup ori - Field Vendor Secret Code - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4244945888 - NamedType 2454344001" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Assign the customer capability of this type.</source>
+          <target>Úthlutaðu viðskiptavinaheimild fyrir þessa tegund.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Úthlutaðu viðskiptavinaheimild fyrir þessa tegund.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Conn Get Impl ori - NamedType CapabilityNextStepLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4244945888 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
           <source>Read Maventa connection, authorization and configured vendor status.</source>
           <target>Lesa Maventa-tengingu, heimild og stöðu tengds hugbúnaðar.</target>
@@ -716,6 +722,12 @@
           <target>Maventa-tenging, hugbúnaður, heimild, tengistaða</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Maventa-tenging, hugbúnaður, heimild, tengistaða</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Conn Get Impl ori - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3924107118 - NamedType 2454344001" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Assign the customer capability of this type.</source>
+          <target>Úthlutaðu viðskiptavinaheimild fyrir þessa tegund.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Úthlutaðu viðskiptavinaheimild fyrir þessa tegund.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Vendor Link Impl ori - NamedType CapabilityNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3924107118 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
           <source>Prepare a person-approved vendor link or reconcile its recorded outcome.</source>

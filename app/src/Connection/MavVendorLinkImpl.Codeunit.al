@@ -17,6 +17,7 @@ codeunit 10076406 "Mav Vendor Link Impl ori" implements "Msg Interface ori", "Ms
         Parts: Codeunit "Maventa Contract Parts ori";
         LinkFailedErr: Label 'The approved Maventa vendor link failed (HTTP %1, code none). Prepare a new request and obtain a new approval before trying again.', Comment = '%1 = recorded HTTP status, is-IS=Samþykkt Maventa-tenging hugbúnaðar mistókst (HTTP %1, kóði enginn). Undirbúðu nýja beiðni og fáðu nýja samþykkt áður en þú reynir aftur.';
         DescriptionLbl: Label 'Prepare a person-approved vendor link or reconcile its recorded outcome.', Comment = 'is-IS=Undirbúa tengingu hugbúnaðar til samþykktar eða samræma skráða niðurstöðu.';
+        CapabilityNextStepLbl: Label 'Assign the customer capability of this type.', Comment = 'is-IS=Úthlutaðu viðskiptavinaheimild fyrir þessa tegund.';
         KeywordsLbl: Label 'Maventa connection, vendor, authorization, link status', Comment = 'is-IS=Maventa-tenging, hugbúnaður, heimild, tengistaða';
 
     /// <summary>Checks the actual customer capability before secrets or HTTP.</summary>
@@ -63,9 +64,10 @@ codeunit 10076406 "Mav Vendor Link Impl ori" implements "Msg Interface ori", "Ms
         Argument.AssertIsLicensed();
         Argument.AssertVersion1();
         if not IsEnabled() then begin
-            Argument.RespondWithError("Bifrost Error Code ori"::PermissionDenied, DescriptionLbl, '', '', '', 'Assign the customer capability of this type.');
+            Argument.RespondWithError("Bifrost Error Code ori"::PermissionDenied, DescriptionLbl, '', '', '', CapabilityNextStepLbl);
             exit;
         end;
+        Commit(); // Vendor.Link always commits, including an Omit Commit dispatch.
         if not Codeunit.Run(Codeunit::"Mav Vendor Link Impl ori", Argument) then
             Argument.RespondWithLastError();
     end;
