@@ -23,14 +23,14 @@ codeunit 99600 "Maventa Scaffold Tst ori"
         FoundationNameTok: Label 'Bifrost Foundation', Locked = true;
         AppIdNotFoundErr: Label 'The test app must depend on %1 for this test to resolve its app id.', Comment = '%1 = the app name', Locked = true;
 
-    /// <summary>AC1: registered exactly once with the right id, name and setup page 0, English.</summary>
+    /// <summary>AC1: registered exactly once with the right id, name and setup page Maventa Setup ori, English.</summary>
     [Test]
     procedure Scenario_AC01_Registered_1033()
     begin
         VerifyRegistered(1033);
     end;
 
-    /// <summary>AC1: registered exactly once with the right id, name and setup page 0, Icelandic.</summary>
+    /// <summary>AC1: registered exactly once with the right id, name and setup page Maventa Setup ori, Icelandic.</summary>
     [Test]
     procedure Scenario_AC01_Registered_1039()
     begin
@@ -138,7 +138,7 @@ codeunit 99600 "Maventa Scaffold Tst ori"
         Assert.AreEqual(1, TempApps.Count(), 'The app must be registered exactly once.');
         TempApps.FindFirst();
         Assert.AreEqual(AppNameTok, TempApps."App Name", 'The registry should carry the app display name.');
-        Assert.AreEqual(0, TempApps."Setup Page Id", 'This app has no setup page of its own.');
+        Assert.AreEqual(10075933, TempApps."Setup Page Id", 'The setup page must be Maventa Setup ori.');
     end;
 
     local procedure VerifyStatus(Lcid: Integer; ExpectedNote: Text)
@@ -217,7 +217,7 @@ codeunit 99600 "Maventa Scaffold Tst ori"
         Assert.AreEqual(1, Count, 'The app must be registered exactly once.');
         Assert.IsTrue(Found, 'The app must be registered.');
         Assert.AreEqual(AppNameTok, TempApps."App Name", 'The registry should carry the app display name.');
-        Assert.AreEqual(0, TempApps."Setup Page Id", 'This app has no setup page of its own.');
+        Assert.AreEqual(10075933, TempApps."Setup Page Id", 'The setup page must be Maventa Setup ori.');
         AssertOwnAnswer(Detail, '');
         Assert.IsFalse(CanWriteCustomer, 'The app permission sets must give no write right on Microsoft tables.');
     end;
