@@ -36,6 +36,7 @@ codeunit 99603 "Mav M1b Tests ori"
         ObservedTok: Label '{"company":{"country":"IS","disabled":false,"company_state":"UNVERIFIED","wizard_done":true}}', Locked = true;
         AuthorizationTok: Label '{"auth_state":"signed","company_state":"verified","auth_email":"bift-test-example-invalid"}', Locked = true;
         VendorTok: Label '{"state":"LINKED"}', Locked = true;
+        ShortTokenTok: Label '{"access_token":"bift-test-token","token_type":"bearer","expires_in":30}', Locked = true;
 
     /// <summary>AC1: every unconfigured branch returns exactly configured=false with zero provider requests in both languages.</summary>
     [Test]
@@ -95,6 +96,47 @@ codeunit 99603 "Mav M1b Tests ori"
                 Assert.AreEqual('https://ax-stage.maventa.com/oauth2/current', Paths.Get(2), 'First read.');
                 Assert.AreEqual('https://ax-stage.maventa.com/v1/company/authorization', Paths.Get(3), 'Second read.');
                 Assert.AreEqual('https://ax-stage.maventa.com/v1/company/vendors', Paths.Get(4), 'Third read.');
+            end;
+    end;
+
+    /// <summary>AC1 (verify-close 17.12.2026): a valid short-lived token reports its own scopes, never an empty or older set, and is not reused.</summary>
+    [Test]
+    procedure AC1_ShortLivedTokenScopes()
+    var
+        Result: JsonObject;
+        TextResult: Text;
+        Stale: Boolean;
+    begin
+        foreach Lcid in Languages() do
+            foreach Stale in StaleOptions() do begin
+                Initialize();
+                CreateCustomer();
+                if Stale then begin
+                    // An earlier long-lived token for another scope set leaves its scopes on the setup.
+                    Enqueue(200, TokenTok);
+                    TokenMgt.GetToken(false, ConnectionCode, 'global');
+                    Commit();
+                end;
+                SetRole('BIFROST MAVRead ori');
+                Enqueue(200, ShortTokenTok);
+                Enqueue(200, CurrentTok);
+                Enqueue(200, AuthorizationTok);
+                Enqueue(200, VendorTok);
+                Result := Dispatch(false, Request(false, CreateGuid(), false));
+                Result.WriteTo(TextResult);
+                Assert.IsTrue(TextResult.Contains('"grantedScopes":["company:read","company:write","global"]'), 'Scopes of the 30 second token actually used: ' + TextResult);
+                Assert.AreEqual(Calls, Statuses.Count(), 'One token and exactly three GETs.');
+
+                // The short-lived token is not cached: the next call acquires a new one.
+                Enqueue(200, ShortTokenTok);
+                Enqueue(200, CurrentTok);
+                Enqueue(200, AuthorizationTok);
+                Enqueue(200, VendorTok);
+                Result := Dispatch(false, Request(false, CreateGuid(), false));
+                Result.WriteTo(TextResult);
+                Assert.IsTrue(TextResult.Contains('"grantedScopes":["company:read","company:write","global"]'), 'Scopes on the second call: ' + TextResult);
+                Assert.AreEqual(Statuses.Count(), Calls, 'A short-lived token is never reused.');
+                Assert.AreEqual('POST', Methods.Get(Calls - 3), 'Second call starts with a new token request.');
             end;
     end;
 
@@ -588,6 +630,12 @@ codeunit 99603 "Mav M1b Tests ori"
     begin
         Values.Add(1033);
         Values.Add(1039);
+    end;
+
+    local procedure StaleOptions() Values: List of [Boolean]
+    begin
+        Values.Add(false);
+        Values.Add(true);
     end;
 
     local procedure Fixtures() Values: List of [Text]

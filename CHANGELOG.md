@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- M1b follow-up (#4, verify-close 17.12.2026): a token with `expires_in` inside the 60-second renew margin now records its scope set and expiry (the token itself is still not cached), so `Maventa.Connection.Get` reports the scopes of the token it used instead of an empty or older set. Test `AC1_ShortLivedTokenScopes` in 99603. No new objects.
 - M1b amendment (#4): Vendor.Link commits a refreshed token's cache metadata before the provider write and reconciliation read, so no database transaction is held across an external call. No new objects.
 - M1b (#4): customer connection discovery and person-approved vendor linking, with immutable approval claims and reconciliation after uncertain outcomes. Unlink is a person-only Setup action with Cancel as the default. New table 10075927 `Maventa Company Link ori`, permission set 10075965 `MAV PtnrRead ori`, enum extension 10075950 `Maventa Message Types ori`, codeunits 10075969 `Maventa Contract Parts ori`, 10076405 `Mav Conn Get Impl ori`, 10076406 `Mav Vendor Link Impl ori`, and test codeunit 99603 `Mav M1b Tests ori`. Added approval states 10077811-10077813 and outcome fields 10077819-10077821. Customer readers gain no partner access or Business Central write permission. Runtime help documents both approval variants and the always-commit behavior. Exact observed stage vendor state `LINKED` is mapped; all unobserved values remain Unknown.
 
