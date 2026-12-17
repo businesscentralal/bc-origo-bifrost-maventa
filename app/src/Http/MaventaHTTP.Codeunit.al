@@ -152,9 +152,8 @@ codeunit 10075951 "Maventa HTTP ori"
             if HasBody then begin
                 Content.WriteFrom(FormBody);
                 Content.GetHeaders(ContentHeaders);
-                if ContentHeaders.Contains('Content-Type') then
-                    ContentHeaders.Remove('Content-Type');
-                ContentHeaders.TryAddWithoutValidation('Content-Type', 'application/x-www-form-urlencoded');
+                ContentHeaders.Clear();
+                ContentHeaders.Add('Content-Type', 'application/x-www-form-urlencoded');
                 Request.Content(Content);
             end;
 
