@@ -4,7 +4,7 @@ using Origo.Bifrost;
 
 /// <summary>
 /// Registers Bifrost Maventa with Foundation for application discovery and setup notifications.
-/// Only temporary application metadata is added; Foundation owns all setup notifications.
+/// Only temporary application metadata is added, with Maventa Setup ori as the setup page; Foundation owns all setup notifications.
 /// </summary>
 codeunit 10075920 "Maventa Registration ori"
 {
@@ -19,6 +19,6 @@ codeunit 10075920 "Maventa Registration ori"
         AppInfo: ModuleInfo;
     begin
         NavApp.GetCurrentModuleInfo(AppInfo);
-        AppRegistry.AddApp(Apps, AppInfo.Id(), CopyStr(AppInfo.Name(), 1, 250), 0);
+        AppRegistry.AddApp(Apps, AppInfo.Id(), CopyStr(AppInfo.Name(), 1, 250), Page::"Maventa Setup ori");
     end;
 }

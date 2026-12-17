@@ -1,0 +1,297 @@
+namespace Origo.Bifrost.Maventa;
+
+/// <summary>
+/// The only HTTP adapter of Bifrost Maventa. Requests go only to the fixed Maventa host of the connection's environment,
+/// over HTTPS, with a bounded timeout and bounded response size. Any 3xx answer is refused without reading, storing or
+/// caching the answer and without a retry or follow-up call. Business Central cannot switch automatic redirects off, so this
+/// adapter refuses redirect answers; it cannot prove that the platform sent no redirect request (see .claude/CLAUDE.md).
+/// Retries happen only for 429, 500, 503 and transport failures of retryable (read) calls, at most 3 attempts.
+/// Credentials and response bodies are never written to an error, a log or telemetry.
+/// </summary>
+codeunit 10075951 "Maventa HTTP ori"
+{
+    Access = Internal;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    var
+        TestHostTok: Label 'https://ax-stage.maventa.com', Locked = true;
+        ProductionHostTok: Label 'https://ax.maventa.com', Locked = true;
+        RetryAfterTok: Label 'Retry-After', Locked = true;
+        BearerTok: Label 'Bearer %1', Locked = true;
+        TimeoutRangeErr: Label 'The timeout must be between 1 and %1 milliseconds.', Comment = '%1 = the upper limit in milliseconds, is-IS=Tímamörkin verða að vera á bilinu 1 til %1 millisekúndur.';
+        MaxFileRangeErr: Label 'The largest file size must be between 1 and %1 bytes.', Comment = '%1 = the upper limit in bytes, is-IS=Hámarksstærð skrár verður að vera á bilinu 1 til %1 bæti.';
+        HostNotAllowedErr: Label 'The address is not an allowed Maventa address. Requests go only to the fixed Maventa host of the environment, over HTTPS.', Comment = 'is-IS=Slóðin er ekki leyfð Maventa-slóð. Beiðnir fara aðeins á fasta Maventa-hýsil umhverfisins, um HTTPS.';
+        RedirectRefusedErr: Label 'Maventa answered with a redirect (HTTP %1). The answer was refused and not read; no further request was made. Check the environment of the connection and try again later.', Comment = '%1 = HTTP status code, is-IS=Maventa svaraði með framvísun (HTTP %1). Svarinu var hafnað og það ekki lesið; engin frekari beiðni var send. Athugaðu umhverfi tengingarinnar og reyndu aftur síðar.';
+        BlockedErr: Label 'The Business Central environment blocked the request to Maventa. Allow outgoing HTTP requests for Bifrost Maventa in Extension Management and try again.', Comment = 'is-IS=Business Central-umhverfið hindraði beiðnina til Maventa. Leyfðu HTTP-beiðnir út fyrir Bifröst Maventa í Viðbótastjórnun og reyndu aftur.';
+        TooLargeErr: Label 'The answer from Maventa is larger than the limit of %1 bytes and was refused.', Comment = '%1 = the limit in bytes, is-IS=Svarið frá Maventa er stærra en mörkin %1 bæti og því var hafnað.';
+        UnknownBodySizeErr: Label 'The size of the answer from Maventa could not be verified. The answer was refused without decoding it.', Comment = 'is-IS=Ekki tókst að staðfesta stærð svarsins frá Maventa. Svarinu var hafnað án þess að afkóða það.';
+        UnavailableErr: Label 'Maventa could not be reached after %1 attempts (last answer: %2). Try again later.', Comment = '%1 = number of attempts, %2 = HTTP status code or timeout, is-IS=Ekki náðist í Maventa eftir %1 tilraunir (síðasta svar: %2). Reyndu aftur síðar.';
+        TimeoutTxt: Label 'timeout', Comment = 'is-IS=tímamörk';
+        RetryAfterTooLongErr: Label 'Maventa asked to wait %1 seconds before the next attempt, which is longer than the limit of %2 seconds. Try again later.', Comment = '%1 = seconds asked, %2 = limit in seconds, is-IS=Maventa bað um %1 sekúndna bið fyrir næstu tilraun, sem er lengra en mörkin %2 sekúndur. Reyndu aftur síðar.';
+
+    /// <summary>The default and upper limit of the HTTP timeout: 30,000 milliseconds.</summary>
+    /// <returns>Integer. 30000.</returns>
+    procedure DefaultTimeout(): Integer
+    begin
+        exit(30000);
+    end;
+
+    /// <summary>The default and upper limit of one file: 10,485,760 bytes (10 MiB).</summary>
+    /// <returns>Integer. 10485760.</returns>
+    procedure DefaultMaxFileBytes(): Integer
+    begin
+        exit(10485760);
+    end;
+
+    /// <summary>The fixed limit of one call: 26,214,400 bytes (25 MiB).</summary>
+    /// <returns>Integer. 26214400.</returns>
+    procedure MaxCallBytes(): Integer
+    begin
+        exit(26214400);
+    end;
+
+    /// <summary>The largest number of attempts of a retryable call, including the first one.</summary>
+    /// <returns>Integer. 3.</returns>
+    procedure MaxAttempts(): Integer
+    begin
+        exit(3);
+    end;
+
+    /// <summary>Refuses a timeout that is zero, negative or above 30,000 milliseconds.</summary>
+    /// <param name="TimeoutMs">The timeout in milliseconds.</param>
+    procedure CheckTimeout(TimeoutMs: Integer)
+    begin
+        if (TimeoutMs < 1) or (TimeoutMs > DefaultTimeout()) then
+            Error(TimeoutRangeErr, DefaultTimeout());
+    end;
+
+    /// <summary>Refuses a largest file size that is zero, negative or above 10,485,760 bytes.</summary>
+    /// <param name="MaxFileBytes">The largest file size in bytes.</param>
+    procedure CheckMaxFileBytes(MaxFileBytes: Integer)
+    begin
+        if (MaxFileBytes < 1) or (MaxFileBytes > DefaultMaxFileBytes()) then
+            Error(MaxFileRangeErr, DefaultMaxFileBytes());
+    end;
+
+    /// <summary>Returns the fixed AutoXChange base address of an environment.</summary>
+    /// <param name="Environment">The Maventa environment.</param>
+    /// <returns>Text. The base address, without a trailing slash.</returns>
+    procedure BaseUrl(Environment: Enum "Maventa Environment ori"): Text
+    begin
+        case Environment of
+            Environment::Test:
+                exit(TestHostTok);
+            Environment::Production:
+                exit(ProductionHostTok);
+        end;
+    end;
+
+    /// <summary>Tells whether an address is on the fixed HTTPS host of the environment.</summary>
+    /// <param name="Environment">The Maventa environment.</param>
+    /// <param name="Url">The full address.</param>
+    /// <returns>Boolean. True when the address starts with the fixed host followed by a slash.</returns>
+    procedure IsAllowedUrl(Environment: Enum "Maventa Environment ori"; Url: Text): Boolean
+    begin
+        exit(Url.StartsWith(BaseUrl(Environment) + '/') and (StrPos(Url, '@') = 0) and (StrPos(Url, '\') = 0));
+    end;
+
+    /// <summary>
+    /// Sends one request to the fixed Maventa host of the environment and returns the status and the answer body.
+    /// A 3xx answer, an address outside the host or an answer above the call limit is refused with an error; the body is then not read or returned.
+    /// </summary>
+    /// <param name="Environment">The environment, already read back from the connection.</param>
+    /// <param name="Method">GET or POST.</param>
+    /// <param name="Path">The path below the host, starting with a slash.</param>
+    /// <param name="FormBody">The form-encoded body (only when HasBody).</param>
+    /// <param name="HasBody">True when the request has a body.</param>
+    /// <param name="AccessToken">The bearer token (only when HasToken).</param>
+    /// <param name="HasToken">True when the request carries a bearer token.</param>
+    /// <param name="TimeoutMs">The timeout in milliseconds, 1 to 30,000.</param>
+    /// <param name="Retryable">True for reads: 429, 500, 503 and transport failures are retried, at most 3 attempts.</param>
+    /// <param name="PublicBodyPart">The non-secret part of the body (for example grant type and scope), passed to the internal test seam only.</param>
+    /// <param name="StatusCode">Receives the final HTTP status code.</param>
+    /// <param name="ResponseText">Receives the final answer body.</param>
+    /// <returns>Integer. The number of HTTP requests this call sent.</returns>
+    [NonDebuggable]
+    procedure Send(Environment: Enum "Maventa Environment ori"; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; var StatusCode: Integer; var ResponseText: Text) Requests: Integer
+    var
+        Client: HttpClient;
+        Request: HttpRequestMessage;
+        Response: HttpResponseMessage;
+        Content: HttpContent;
+        RequestHeaders: HttpHeaders;
+        ContentHeaders: HttpHeaders;
+        Url: Text;
+        LastAnswer: Text;
+        MockBody: Text;
+        MockRetryAfter: Text;
+        Sent: Boolean;
+        Handled: Boolean;
+        RetryAfterSeconds: Integer;
+        Attempt: Integer;
+    begin
+        CheckTimeout(TimeoutMs);
+        Url := BaseUrl(Environment) + Path;
+        if not IsAllowedUrl(Environment, Url) then
+            Error(HostNotAllowedErr);
+        StatusCode := 0;
+        ResponseText := '';
+
+        for Attempt := 1 to MaxAttempts() do begin
+            Clear(Client);
+            Clear(Request);
+            Clear(Response);
+            Clear(Content);
+            Client.Timeout(TimeoutMs);
+            Request.Method(Method);
+            Request.SetRequestUri(Url);
+            Request.GetHeaders(RequestHeaders);
+            RequestHeaders.TryAddWithoutValidation('Accept', 'application/json');
+            if HasToken then
+                RequestHeaders.Add('Authorization', SecretStrSubstNo(BearerTok, AccessToken));
+            if HasBody then begin
+                Content.WriteFrom(FormBody);
+                Content.GetHeaders(ContentHeaders);
+                ContentHeaders.Clear();
+                ContentHeaders.Add('Content-Type', 'application/x-www-form-urlencoded');
+                Request.Content(Content);
+            end;
+
+            Requests += 1;
+            Handled := false;
+            OnBeforeSendRequest(Method, Url, PublicBodyPart, HasToken, Sent, StatusCode, MockBody, MockRetryAfter, Handled);
+            if not Handled then begin
+                Sent := Client.Send(Request, Response);
+                if Sent then begin
+                    if Response.IsBlockedByEnvironment() then
+                        Error(BlockedErr);
+                    StatusCode := Response.HttpStatusCode();
+                end;
+            end;
+            if Sent then begin
+                if (StatusCode >= 300) and (StatusCode <= 399) then
+                    Error(RedirectRefusedErr, StatusCode);
+                LastAnswer := Format(StatusCode);
+                if not (Retryable and IsRetryableStatus(StatusCode)) then begin
+                    if Handled then
+                        Response.Content.WriteFrom(MockBody);
+                    ReadBody(Response, ResponseText);
+                    exit(Requests);
+                end;
+                if Handled then
+                    RetryAfterSeconds := ParseRetryAfter(MockRetryAfter)
+                else
+                    RetryAfterSeconds := GetRetryAfter(Response);
+            end else begin
+                LastAnswer := TimeoutTxt;
+                RetryAfterSeconds := -1;
+                if not Retryable then
+                    Error(UnavailableErr, Attempt, LastAnswer);
+            end;
+
+            if Attempt < MaxAttempts() then
+                Wait(RetryAfterSeconds, Attempt);
+        end;
+        Error(UnavailableErr, MaxAttempts(), LastAnswer);
+    end;
+
+    /// <summary>Tells whether an HTTP status may be retried for a read: 429, 500 and 503.</summary>
+    /// <param name="StatusCode">The HTTP status code.</param>
+    /// <returns>Boolean. True for 429, 500 and 503.</returns>
+    procedure IsRetryableStatus(StatusCode: Integer): Boolean
+    begin
+        exit(StatusCode in [429, 500, 503]);
+    end;
+
+    /// <summary>Refuses responses above the raw byte cap before text decoding, even without Content-Length.</summary>
+    /// <param name="Response">The HTTP response.</param>
+    /// <param name="ResponseText">Receives the decoded body only when within the cap.</param>
+    [NonDebuggable]
+    procedure ReadBody(Response: HttpResponseMessage; var ResponseText: Text)
+    var
+        ContentHeaders: HttpHeaders;
+        Values: List of [Text];
+        BodyStream: InStream;
+        Length: BigInteger;
+    begin
+        ResponseText := '';
+        Response.Content.GetHeaders(ContentHeaders);
+        if ContentHeaders.Contains('Content-Length') then begin
+            ContentHeaders.GetValues('Content-Length', Values);
+            if Values.Count() > 0 then
+                if Evaluate(Length, Values.Get(1), 9) then
+                    if Length > MaxCallBytes() then
+                        Error(TooLargeErr, MaxCallBytes());
+        end;
+        Response.Content.ReadAs(BodyStream);
+        // HttpContent exposes the buffered raw stream length, also for chunked UTF-8 responses.
+        Length := BodyStream.Length();
+        if Length < 0 then
+            Error(UnknownBodySizeErr);
+        if Length > MaxCallBytes() then
+            Error(TooLargeErr, MaxCallBytes());
+        // Decode only after proving the complete raw byte length is within the cap.
+        Response.Content.ReadAs(ResponseText);
+    end;
+
+    local procedure GetRetryAfter(Response: HttpResponseMessage): Integer
+    var
+        Headers: HttpHeaders;
+        Values: List of [Text];
+    begin
+        Headers := Response.Headers();
+        if not Headers.Contains(RetryAfterTok) then
+            exit(-1);
+        Headers.GetValues(RetryAfterTok, Values);
+        if Values.Count() = 0 then
+            exit(-1);
+        exit(ParseRetryAfter(Values.Get(1)));
+    end;
+
+    local procedure ParseRetryAfter(Value: Text): Integer
+    var
+        Seconds: Integer;
+    begin
+        if Value.Trim() = '' then
+            exit(-1);
+        if not Evaluate(Seconds, Value.Trim(), 9) then
+            exit(-1);
+        if Seconds < 0 then
+            exit(-1);
+        exit(Seconds);
+    end;
+
+    local procedure Wait(RetryAfterSeconds: Integer; Attempt: Integer)
+    begin
+        if RetryAfterSeconds > MaxRetryAfterSeconds() then
+            Error(RetryAfterTooLongErr, RetryAfterSeconds, MaxRetryAfterSeconds());
+        if RetryAfterSeconds >= 0 then
+            Sleep(RetryAfterSeconds * 1000)
+        else
+            Sleep(Attempt * 1000 + Random(250));
+    end;
+
+    /// <summary>
+    /// Internal test seam (visible only to Bifrost Maventa - Tests): a subscriber can answer a request instead of the network,
+    /// so the adapter's host, redirect, retry, size and secret rules run against synthetic answers. Never raised with a credential.
+    /// </summary>
+    /// <param name="Method">The HTTP method.</param>
+    /// <param name="Url">The full address on the fixed host.</param>
+    /// <param name="PublicBodyPart">The non-secret part of the body.</param>
+    /// <param name="HasToken">True when the request carries a bearer token.</param>
+    /// <param name="Sent">Set to false to simulate a transport failure or timeout.</param>
+    /// <param name="StatusCode">The simulated HTTP status.</param>
+    /// <param name="Body">The simulated answer body.</param>
+    /// <param name="RetryAfter">The simulated Retry-After header value.</param>
+    /// <param name="Handled">Set to true when the subscriber answered.</param>
+    [InternalEvent(false)]
+    local procedure OnBeforeSendRequest(Method: Text; Url: Text; PublicBodyPart: Text; HasToken: Boolean; var Sent: Boolean; var StatusCode: Integer; var Body: Text; var RetryAfter: Text; var Handled: Boolean)
+    begin
+    end;
+
+    local procedure MaxRetryAfterSeconds(): Integer
+    begin
+        exit(60);
+    end;
+}

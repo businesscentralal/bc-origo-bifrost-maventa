@@ -10,7 +10,7 @@ Bifröst (Origo) / AppSource
 Origo.Bifrost.Maventa (tests: Origo.Bifrost.Maventa.Test)
 
 ## Object ID Range
-App:   10075920-10075984
+App:   10075920-10075984, 10076405-10076484, 10077806-10077884 (the last two hold field and enum value ids)
 Tests: 99600-99699
 
 Allocated objects (record every new id here):
@@ -24,8 +24,25 @@ Allocated objects (record every new id here):
 | Permission set | 10075922 | BIFROST MAVRead ori |
 | Permission set extension | 10075923 | Maventa Full Role ori |
 | Permission set extension | 10075924 | Maventa Read Role ori |
+| Table | 10075925 | Maventa Setup ori |
+| Table | 10075926 | Maventa Partner Setup ori |
+| Table | 10075930 | Maventa Approval ori |
+| Page | 10075933 | Maventa Setup ori |
+| Page | 10075934 | Maventa Partner Setup ori |
+| Page | 10075937 | Maventa Approvals ori |
+| Page extension | 10075945 | Maventa Navigation ori |
+| Enum | 10075946 | Maventa Environment ori |
+| Enum | 10075948 | Maventa Receive Owner ori |
+| Enum | 10075949 | Maventa Approval State ori |
+| Codeunit | 10075951 | Maventa HTTP ori |
+| Codeunit | 10075952 | Maventa Token ori |
+| Codeunit | 10075953 | Maventa Approval Mgt ori |
+| Codeunit | 10075954 | Maventa Setup Events ori |
+| Permission set | 10075964 | MAV Admin ori (customer capability) |
+| Permission set | 10075966 | MAV PtnrAdmin ori (partner capability; moved from P1a to M1a by the ruling of 17.12.2026 on issue #3) |
 | Test codeunit | 99600 | Maventa Scaffold Tst ori |
 | Test permission set | 99601 | Maventa Test ori |
+| Test codeunit | 99602 | Mav M1a Tests ori |
 
 The test permission set 99601 was ruled on 16.12.2026 (issue #1). Its name is "Maventa Test ori" because permission set names are limited to 20 characters.
 
@@ -39,10 +56,38 @@ The set includes `Extension Management - Read` (Architect ruling 16.12.2026, ext
   Unit tests never call Maventa and never need credentials.
 - Credentials are stored through Foundation's secret management, never in a table field, a log or a test file.
 
+## Required reading: official Maventa skill
+Before any Maventa work, read the official Maventa integration skill **v1.0.10**:
+https://github.com/maventa/agent-skills/tree/fb7a8bfd50efbfaa1121926b19a1983f9fd251de
+and then the live API pages it links. The issue and the Bifröst safety rules take precedence over the skill.
+
+## Connections, secrets and HTTP (M1a, issue #3)
+- Customer connections (`Maventa Setup ori`) and partner connections (`Maventa Partner Setup ori`) are separate tables.
+  Secret codes: `C/<code>/USER|VENDOR|TOKEN` and `P/<code>/USER|VENDOR|TOKEN`, Company scope, in Foundation's `Secret Store ori`.
+- Capabilities: `MAV Admin ori` (customer, included in `BIFROST MAVFull ori`) and `MAV PtnrAdmin ori` (partner, assigned
+  explicitly, never in a customer or Foundation role). The partner capability is checked before any partner secret or HTTP.
+- Test Connection requests the scope `global`. A missing requested scope or an unexplained extra scope is refused and not cached;
+  an answer without `scope` counts as the requested set (RFC 6749, 5.1). The documented `global`, `company` and `eui` aliases expand to their exact grant sets (AutoXChange 0.85.760).
+  The token cache is bound to company, environment, connection kind/code, credential revision and exact scope set, and renews
+  60 seconds before expiry.
+- Limits: timeout 30,000 ms and file 10,485,760 bytes are defaults and upper caps (zero, negative and higher are refused); a call
+  is capped at 26,214,400 raw response bytes before text decoding, even without Content-Length or with multibyte UTF-8. Retries only for 429/500/503/transport failure of reads, at most 3 attempts.
+- **Redirect limitation:** Business Central's HttpClient cannot switch automatic redirects off and does not expose the final
+  address of an answer. The adapter therefore only sends to the fixed Maventa hosts over HTTPS and refuses any 3xx answer without
+  reading, storing or caching it and without a retry or follow-up call. Tests prove the refusal; they do not and must not claim
+  that the platform never sent a redirect request (Architect ruling 17.12.2026 on issue #3).
+- Provider errors show only known OAuth error codes; unknown code/error values and all messages are suppressed, including single credential echoes.
+- Unit tests answer HTTP through the internal event `Maventa HTTP ori.OnBeforeSendRequest` (InternalEvent, visible only to the
+  test app), because `HttpClientHandler` is OnPrem-scope and this app is Cloud. The native transport is checked by the live
+  acceptance on the Maventa test server.
+- Approvals (`Maventa Approval ori`) bind request id, operation, connection, SHA-256 of the canonical request and credential
+  revision; they expire after 15 minutes. Only a person approves, on the Maventa Approvals page, with the capability of the
+  connection kind. Product sets grant read only on approvals, and the data-record guard restricts every write to the control tables.
+
 ## Setup Notifications
 Setup notifications live **only** on Bifröst Foundation's `Setup ori` page. This app never raises a `Notification` of its own.
 It makes itself known to Foundation by subscribing to `App Registry ori.OnRegisterApps` and calling `AddApp` with this
-app's module id, its display name and its setup page id (`0` while the app has no setup page). Follow
+app's module id, its display name and its setup page id (`Maventa Setup ori`). Follow
 `app/src/Common/DimensionsRegistration.Codeunit.al` in Bifrost Dimensions.
 
 ## Target BC Version
