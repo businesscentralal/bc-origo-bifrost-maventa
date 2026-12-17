@@ -352,7 +352,7 @@ codeunit 10075952 "Maventa Token ori"
 
     /// <summary>
     /// Checks a granted scope set against the requested one. Each requested scope must be granted; each granted scope must be requested or
-    /// a documented alias of a requested scope. The Maventa documentation of the pinned snapshot lists no aliases, so the alias list is empty.
+    /// a documented alias of a requested scope. Both sets expand the exact global, company and eui aliases documented by AutoXChange 0.85.760.
     /// </summary>
     /// <param name="RequestedSet">The normalized requested set.</param>
     /// <param name="GrantedSet">The normalized granted set.</param>
@@ -372,21 +372,45 @@ codeunit 10075952 "Maventa Token ori"
         if GrantedSet <> '' then
             Granted := GrantedSet.Split(' ');
         foreach Item in Requested do
-            if not Granted.Contains(Item) then
+            if not ContainsAllScopes(ExpandScopes(Item), ExpandScopes(GrantedSet)) then
                 Missing := AddWord(Missing, Item);
+        Requested := ExpandScopes(RequestedSet).Split(' ');
+        Granted := ExpandScopes(GrantedSet).Split(' ');
         foreach Item in Granted do
-            if not (Requested.Contains(Item) or IsDocumentedAlias(Requested, Item)) then
+            if not Requested.Contains(Item) then
                 Extra := AddWord(Extra, Item);
         exit((Missing = '') and (Extra = ''));
     end;
 
-    local procedure IsDocumentedAlias(Requested: List of [Text]; Granted: Text): Boolean
+    local procedure ContainsAllScopes(RequiredSet: Text; AvailableSet: Text): Boolean
+    var
+        Available: List of [Text];
+        Item: Text;
     begin
-        // No scope alias is documented in the pinned Maventa snapshot (AutoXChange 0.85.760, 16.12.2026).
-        // A documented alias is added here as a pair (requested scope, granted alias), never as a wildcard.
-        if Granted = '' then
-            exit(false);
-        exit(Requested.Count() < 0);
+        Available := AvailableSet.Split(' ');
+        foreach Item in RequiredSet.Split(' ') do
+            if not Available.Contains(Item) then
+                exit(false);
+        exit(true);
+    end;
+
+    local procedure ExpandScopes(ScopeSet: Text) Result: Text
+    var
+        Item: Text;
+    begin
+        // AutoXChange 0.85.760 /oauth2/token: exact documented aliases, no wildcard grants.
+        foreach Item in ScopeSet.Split(' ') do
+            case Item of
+                'global':
+                    Result := AddWord(Result, 'company:read document:receive document:send lookup');
+                'company':
+                    Result := AddWord(Result, 'company:read company:write');
+                'eui':
+                    Result := AddWord(Result, 'eui:open company:read company:write lookup receivables:assignments document:send document:receive invoice:receive invoice:send analysis');
+                else
+                    Result := AddWord(Result, Item);
+            end;
+        exit(NormalizeScopes(Result));
     end;
 
     local procedure AddWord(Words: Text; Word: Text): Text
@@ -443,8 +467,8 @@ codeunit 10075952 "Maventa Token ori"
     end;
 
     /// <summary>
-    /// Returns a provider error code that is safe to show: the code or error field of a JSON answer, only letters, digits and . _ : -,
-    /// at most 40 characters. Messages and any other text of the answer are never shown, because they may contain a key or token.
+    /// Returns only recognized OAuth error codes. Unknown code/error values and all provider messages are never shown,
+    /// because even a short, well-formed code may echo a key or token.
     /// </summary>
     /// <param name="ResponseText">The answer body.</param>
     /// <returns>Text. The sanitized code, or "none".</returns>
@@ -454,21 +478,18 @@ codeunit 10075952 "Maventa Token ori"
         Answer: JsonObject;
         Value: JsonToken;
         Candidate: Text;
-        Result: Text;
-        i: Integer;
     begin
         if Answer.ReadFrom(ResponseText) then
             if Answer.Get('code', Value) or Answer.Get('error', Value) then
                 if Value.IsValue() then
                     if not Value.AsValue().IsNull() then
                         Candidate := Value.AsValue().AsText();
-        if (Candidate = '') or (StrLen(Candidate) > 40) then
-            exit(NoCodeTxt);
-        for i := 1 to StrLen(Candidate) do
-            if not (Candidate[i] in ['A' .. 'Z', 'a' .. 'z', '0' .. '9', '.', '_', ':', '-']) then
-                exit(NoCodeTxt);
-        Result := Candidate;
-        exit(Result);
+        case Candidate of
+            'invalid_request', 'invalid_client', 'invalid_grant', 'unauthorized_client', 'unsupported_grant_type', 'invalid_scope',
+            'invalid_token', 'insufficient_scope', 'server_error', 'temporarily_unavailable':
+                exit(Candidate);
+        end;
+        exit(NoCodeTxt);
     end;
 
     local procedure HasCompany(ResponseText: Text): Boolean

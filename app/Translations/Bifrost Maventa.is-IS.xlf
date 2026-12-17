@@ -1089,6 +1089,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Maventa - samstarfsstjórnun</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet MAV PtnrAdmin ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3424648364 - NamedType 4190001332" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The size of the answer from Maventa could not be verified. The answer was refused without decoding it.</source>
+          <target>Ekki tókst að staðfesta stærð svarsins frá Maventa. Svarinu var hafnað án þess að afkóða það.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki tókst að staðfesta stærð svarsins frá Maventa. Svarinu var hafnað án þess að afkóða það.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa HTTP ori - NamedType UnknownBodySizeErr</note>
+        </trans-unit>
       </group>
     </body>
   </file>

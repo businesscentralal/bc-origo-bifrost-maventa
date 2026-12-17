@@ -37,11 +37,11 @@ codeunit 99602 "Mav M1a Tests ori"
         TokenGlobalTok: Label '{"access_token":"bift-test-token-value-0001","token_type":"bearer","expires_in":3600,"scope":"global"}', Locked = true;
         TokenNoScopeTok: Label '{"access_token":"bift-test-token-value-0001","token_type":"bearer","expires_in":3600}', Locked = true;
         TokenNarrowTok: Label '{"access_token":"bift-test-token-value-0001","token_type":"bearer","expires_in":3600,"refresh_token":"BIFT-EXAMPLE","scope":"company:read"}', Locked = true;
-        TokenExtraTok: Label '{"access_token":"bift-test-token-value-0001","token_type":"bearer","expires_in":3600,"scope":"global company:read"}', Locked = true;
+        TokenExtraTok: Label '{"access_token":"bift-test-token-value-0001","token_type":"bearer","expires_in":3600,"scope":"global company:write"}', Locked = true;
         BroadScopesTok: Label 'global company:read company:write lookup invoice:send invoice:receive document:send document:receive validate analysis partner:lookups partner:invoice_delivery_actions billing:reports', Locked = true;
         CurrentTok: Label '{"user":{"id":"00000000-0000-0000-0000-000000000001","first_name":"BIFT-EXAMPLE","last_name":"BIFT-EXAMPLE","email":"bift-test-example-invalid"},"company":{"bid":"BIFT-EXAMPLE","name":"BIFT-EXAMPLE","country":"IS","vat":"BIFT-EXAMPLE","id":"00000000-0000-0000-0000-000000000002","wizard_done":false,"disabled":false},"scopes":["global"]}', Locked = true;
         ErrorWithTokenTok: Label '{"code":"invalid_client","message":"bad key bift-test-user-key-0001 token bift-test-token-value-0001"}', Locked = true;
-        CodeIsTokenTok: Label '{"code":"bift-test-token-value-0001 bift-test-user-key-0001","message":"x"}', Locked = true;
+        CodeIsTokenTok: Label '{"code":"bift-test-token-value-0001","message":"x"}', Locked = true;
         CanonicalTok: Label '{"operation":"Maventa.Test.Write","amount":1}', Locked = true;
         ChangedCanonicalTok: Label '{"operation":"Maventa.Test.Write","amount":2}', Locked = true;
         TokenPathTok: Label '/oauth2/token', Locked = true;
@@ -188,7 +188,7 @@ codeunit 99602 "Mav M1a Tests ori"
         CreateCustomer('S2');
         Enqueue(200, TokenExtraTok, '');
         asserterror MaventaToken.GetToken(false, 'S2', 'global');
-        Assert.ExpectedError('granted scopes that were not requested (company:read)');
+        Assert.ExpectedError('granted scopes that were not requested (company:write)');
         MaventaSetup.Get('S2');
         Assert.AreEqual('', MaventaSetup."Token Scopes", 'A refused token is not cached.');
     end;
@@ -227,6 +227,48 @@ codeunit 99602 "Mav M1a Tests ori"
         Enqueue(200, '{"access_token":"bift-test-token-value-0001","token_type":"bearer","expires_in":3600,"scope":"' + BroadScopesTok + '"}', '');
         MaventaToken.GetToken(false, 'S4', BroadScopesTok);
         Assert.AreEqual(1, CallCount, 'One token call.');
+    end;
+
+    /// <summary>Documented global aliases work for both connection kinds, including redundant literal global.</summary>
+    [Test]
+    procedure M1a_AC2_DocumentedAliases()
+    var
+        MaventaSetup: Record "Maventa Setup ori";
+        PartnerSetup: Record "Maventa Partner Setup ori";
+        MaventaToken: Codeunit "Maventa Token ori";
+    begin
+        SetPermissions('MAV Admin ori', 'MAV PtnrAdmin ori');
+        CreateCustomer('XALIAS');
+        CreatePartner('XALIAS');
+        Enqueue(200, TokenGlobalTok.Replace('"scope":"global"', '"scope":"company:read document:receive document:send lookup"'), '');
+        Enqueue(200, CurrentTok, '');
+        Enqueue(200, TokenGlobalTok.Replace('"scope":"global"', '"scope":"global company:read"'), '');
+        Enqueue(200, CurrentTok, '');
+        MaventaToken.TestConnection(false, 'XALIAS');
+        MaventaToken.TestConnection(true, 'XALIAS');
+        Assert.AreEqual(4, CallCount, 'Both connections accept documented grants and read the account.');
+        MaventaSetup.Get('XALIAS');
+        PartnerSetup.Get('XALIAS');
+        Assert.AreEqual('global', MaventaSetup."Token Scopes", 'Cache remains bound to requested set.');
+        Assert.AreEqual('global', PartnerSetup."Token Scopes", 'Partner cache remains bound to requested set.');
+    end;
+
+    /// <summary>Alias normalization requires every grant, rejects broader aliases and accepts exact documented equivalence.</summary>
+    [Test]
+    procedure M1a_AC2_AliasBoundaries()
+    var
+        MaventaToken: Codeunit "Maventa Token ori";
+        Missing: Text;
+        Extra: Text;
+    begin
+        Assert.IsFalse(MaventaToken.CheckGrantedScopes('global', 'company:read document:receive lookup', Missing, Extra), 'Incomplete expansion is refused.');
+        Assert.AreEqual('global', Missing, 'Missing alias is named.');
+        Assert.IsTrue(MaventaToken.CheckGrantedScopes('company:read document:receive document:send lookup', 'global', Missing, Extra), 'Reverse equivalence grants exactly the same rights.');
+        Assert.IsTrue(MaventaToken.CheckGrantedScopes('company', 'company:write company:read', Missing, Extra), 'Company alias expands exactly.');
+        Assert.IsFalse(MaventaToken.CheckGrantedScopes('company:read', 'company', Missing, Extra), 'A broader alias is refused.');
+        Assert.AreEqual('company:write', Extra, 'Additional authority is identified.');
+        Assert.IsTrue(MaventaToken.CheckGrantedScopes('eui', 'eui:open company:read company:write lookup receivables:assignments document:send document:receive invoice:receive invoice:send analysis', Missing, Extra), 'EUI alias expands exactly.');
+        Assert.IsFalse(MaventaToken.CheckGrantedScopes('global', '', Missing, Extra), 'Empty grant is refused.');
     end;
 
     // ---------------------------------------------------------------- AC2: transport rules
@@ -309,6 +351,100 @@ codeunit 99602 "Mav M1a Tests ori"
         asserterror MaventaToken.GetToken(false, 'E2', 'global');
         Assert.ExpectedError('code none');
         AssertNoSecret(GetLastErrorText());
+    end;
+
+    /// <summary>Individual synthetic keys/tokens are suppressed in both error fields and on both token and account paths.</summary>
+    [Test]
+    procedure M1a_AC2_SingleCredentialEchoes()
+    var
+        MaventaToken: Codeunit "Maventa Token ori";
+        Echo: Text;
+        FieldName: Text;
+        Echoes: List of [Text];
+        Fields: List of [Text];
+    begin
+        SetPermissions('MAV Admin ori', 'MAV PtnrAdmin ori');
+        CreateCustomer('XECHO');
+        CreatePartner('XECHO');
+        Echoes.Add(TokenTok);
+        Echoes.Add(UserKeyTok);
+        Echoes.Add(VendorKeyTok);
+        Echoes.Add('00000000-0000-0000-0000-000000000003');
+        Fields.Add('code');
+        Fields.Add('error');
+        foreach Echo in Echoes do
+            foreach FieldName in Fields do begin
+                Assert.AreEqual('none', MaventaToken.SanitizedCode('{"' + FieldName + '":"' + Echo + '"}'), 'Single credential-shaped field is suppressed.');
+                Enqueue(400, '{"' + FieldName + '":"' + Echo + '"}', '');
+                asserterror MaventaToken.GetToken(false, 'XECHO', 'global');
+                Assert.ExpectedError('code none');
+                Assert.IsFalse(GetLastErrorText().Contains(Echo), 'Customer token failure does not echo the value.');
+                MaventaToken.StoreKey(true, 'XECHO', false, SecretText.SecretStrSubstNo(UserKeyTok));
+                Enqueue(200, TokenGlobalTok, '');
+                Enqueue(400, '{"' + FieldName + '":"' + Echo + '"}', '');
+                asserterror MaventaToken.TestConnection(true, 'XECHO');
+                Assert.ExpectedError('code none');
+                Assert.IsFalse(GetLastErrorText().Contains(Echo), 'Partner account failure does not echo the value.');
+            end;
+        Assert.AreEqual('invalid_client', MaventaToken.SanitizedCode('{"error":"invalid_client"}'), 'Recognized OAuth code is retained.');
+        Assert.AreEqual('none', MaventaToken.SanitizedCode('{"code":"provider_unknown_code"}'), 'Unknown provider codes are suppressed.');
+    end;
+
+    /// <summary>No Content-Length: ASCII exact boundary is accepted; one byte beyond it is refused.</summary>
+    [Test]
+    procedure M1a_AC2_AsciiByteBoundary()
+    var
+        MaventaHTTP: Codeunit "Maventa HTTP ori";
+    begin
+        CheckResponseBytes(PadStr('', MaventaHTTP.MaxCallBytes(), 'a'), false, false);
+        CheckResponseBytes(PadStr('', MaventaHTTP.MaxCallBytes() + 1, 'a'), true, false);
+    end;
+
+    /// <summary>No Content-Length: multibyte UTF-8 exact boundary is accepted and a single additional byte is refused.</summary>
+    [Test]
+    procedure M1a_AC2_Utf8ByteBoundary()
+    var
+        MaventaHTTP: Codeunit "Maventa HTTP ori";
+        Body: Text;
+    begin
+        Body := PadStr('', MaventaHTTP.MaxCallBytes() div 2, 'á');
+        CheckResponseBytes(Body, false, false);
+        CheckResponseBytes(Body + 'a', true, false);
+    end;
+
+    /// <summary>A misleading small Content-Length and embedded zero bytes never bypass the raw byte cap.</summary>
+    [Test]
+    procedure M1a_AC2_ByteCapUntrustedHeader()
+    var
+        Zero: Char;
+        Body: Text;
+    begin
+        Zero := 0;
+        Body := PadStr('', 14000000, 'á');
+        CheckResponseBytes(Format(Zero) + Body, true, true);
+    end;
+
+    local procedure CheckResponseBytes(Body: Text; TooLarge: Boolean; SmallHeader: Boolean)
+    var
+        MaventaHTTP: Codeunit "Maventa HTTP ori";
+        Response: HttpResponseMessage;
+        Headers: HttpHeaders;
+        Result: Text;
+    begin
+        Response.Content.WriteFrom(Body);
+        Response.Content.GetHeaders(Headers);
+        if Headers.Contains('Content-Length') then
+            Headers.Remove('Content-Length');
+        if SmallHeader then
+            Headers.Add('Content-Length', '1');
+        if TooLarge then begin
+            asserterror MaventaHTTP.ReadBody(Response, Result);
+            Assert.ExpectedError('larger than the limit of 26214400 bytes');
+            Assert.AreEqual('', Result, 'An oversized body is not returned.');
+        end else begin
+            MaventaHTTP.ReadBody(Response, Result);
+            Assert.AreEqual(StrLen(Body), StrLen(Result), 'The exact-byte-boundary body is accepted.');
+        end;
     end;
 
     /// <summary>Secret boundary: a success answer with a token is never returned by Test Connection.</summary>

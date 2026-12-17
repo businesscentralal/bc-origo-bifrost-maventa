@@ -67,15 +67,16 @@ and then the live API pages it links. The issue and the Bifröst safety rules ta
 - Capabilities: `MAV Admin ori` (customer, included in `BIFROST MAVFull ori`) and `MAV PtnrAdmin ori` (partner, assigned
   explicitly, never in a customer or Foundation role). The partner capability is checked before any partner secret or HTTP.
 - Test Connection requests the scope `global`. A missing requested scope or an unexplained extra scope is refused and not cached;
-  an answer without `scope` counts as the requested set (RFC 6749, 5.1). No scope alias is documented in the pinned snapshot.
+  an answer without `scope` counts as the requested set (RFC 6749, 5.1). The documented `global`, `company` and `eui` aliases expand to their exact grant sets (AutoXChange 0.85.760).
   The token cache is bound to company, environment, connection kind/code, credential revision and exact scope set, and renews
   60 seconds before expiry.
 - Limits: timeout 30,000 ms and file 10,485,760 bytes are defaults and upper caps (zero, negative and higher are refused); a call
-  is capped at 26,214,400 bytes. Retries only for 429/500/503/transport failure of reads, at most 3 attempts.
+  is capped at 26,214,400 raw response bytes before text decoding, even without Content-Length or with multibyte UTF-8. Retries only for 429/500/503/transport failure of reads, at most 3 attempts.
 - **Redirect limitation:** Business Central's HttpClient cannot switch automatic redirects off and does not expose the final
   address of an answer. The adapter therefore only sends to the fixed Maventa hosts over HTTPS and refuses any 3xx answer without
   reading, storing or caching it and without a retry or follow-up call. Tests prove the refusal; they do not and must not claim
   that the platform never sent a redirect request (Architect ruling 17.12.2026 on issue #3).
+- Provider errors show only known OAuth error codes; unknown code/error values and all messages are suppressed, including single credential echoes.
 - Unit tests answer HTTP through the internal event `Maventa HTTP ori.OnBeforeSendRequest` (InternalEvent, visible only to the
   test app), because `HttpClientHandler` is OnPrem-scope and this app is Cloud. The native transport is checked by the live
   acceptance on the Maventa test server.

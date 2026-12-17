@@ -25,6 +25,7 @@ codeunit 10075951 "Maventa HTTP ori"
         RedirectRefusedErr: Label 'Maventa answered with a redirect (HTTP %1). The answer was refused and not read; no further request was made. Check the environment of the connection and try again later.', Comment = '%1 = HTTP status code, is-IS=Maventa svaraði með framvísun (HTTP %1). Svarinu var hafnað og það ekki lesið; engin frekari beiðni var send. Athugaðu umhverfi tengingarinnar og reyndu aftur síðar.';
         BlockedErr: Label 'The Business Central environment blocked the request to Maventa. Allow outgoing HTTP requests for Bifrost Maventa in Extension Management and try again.', Comment = 'is-IS=Business Central-umhverfið hindraði beiðnina til Maventa. Leyfðu HTTP-beiðnir út fyrir Bifröst Maventa í Viðbótastjórnun og reyndu aftur.';
         TooLargeErr: Label 'The answer from Maventa is larger than the limit of %1 bytes and was refused.', Comment = '%1 = the limit in bytes, is-IS=Svarið frá Maventa er stærra en mörkin %1 bæti og því var hafnað.';
+        UnknownBodySizeErr: Label 'The size of the answer from Maventa could not be verified. The answer was refused without decoding it.', Comment = 'is-IS=Ekki tókst að staðfesta stærð svarsins frá Maventa. Svarinu var hafnað án þess að afkóða það.';
         UnavailableErr: Label 'Maventa could not be reached after %1 attempts (last answer: %2). Try again later.', Comment = '%1 = number of attempts, %2 = HTTP status code or timeout, is-IS=Ekki náðist í Maventa eftir %1 tilraunir (síðasta svar: %2). Reyndu aftur síðar.';
         TimeoutTxt: Label 'timeout', Comment = 'is-IS=tímamörk';
         RetryAfterTooLongErr: Label 'Maventa asked to wait %1 seconds before the next attempt, which is longer than the limit of %2 seconds. Try again later.', Comment = '%1 = seconds asked, %2 = limit in seconds, is-IS=Maventa bað um %1 sekúndna bið fyrir næstu tilraun, sem er lengra en mörkin %2 sekúndur. Reyndu aftur síðar.';
@@ -174,9 +175,8 @@ codeunit 10075951 "Maventa HTTP ori"
                 LastAnswer := Format(StatusCode);
                 if not (Retryable and IsRetryableStatus(StatusCode)) then begin
                     if Handled then
-                        CheckBodySize(MockBody, ResponseText)
-                    else
-                        ReadBody(Response, ResponseText);
+                        Response.Content.WriteFrom(MockBody);
+                    ReadBody(Response, ResponseText);
                     exit(Requests);
                 end;
                 if Handled then
@@ -204,14 +204,18 @@ codeunit 10075951 "Maventa HTTP ori"
         exit(StatusCode in [429, 500, 503]);
     end;
 
+    /// <summary>Refuses responses above the raw byte cap before text decoding, even without Content-Length.</summary>
+    /// <param name="Response">The HTTP response.</param>
+    /// <param name="ResponseText">Receives the decoded body only when within the cap.</param>
     [NonDebuggable]
-    local procedure ReadBody(Response: HttpResponseMessage; var ResponseText: Text)
+    procedure ReadBody(Response: HttpResponseMessage; var ResponseText: Text)
     var
         ContentHeaders: HttpHeaders;
         Values: List of [Text];
-        Body: Text;
+        BodyStream: InStream;
         Length: BigInteger;
     begin
+        ResponseText := '';
         Response.Content.GetHeaders(ContentHeaders);
         if ContentHeaders.Contains('Content-Length') then begin
             ContentHeaders.GetValues('Content-Length', Values);
@@ -220,17 +224,15 @@ codeunit 10075951 "Maventa HTTP ori"
                     if Length > MaxCallBytes() then
                         Error(TooLargeErr, MaxCallBytes());
         end;
-        Response.Content.ReadAs(Body);
-        CheckBodySize(Body, ResponseText);
-    end;
-
-    [NonDebuggable]
-    local procedure CheckBodySize(Body: Text; var ResponseText: Text)
-    begin
-        ResponseText := '';
-        if StrLen(Body) > MaxCallBytes() then
+        Response.Content.ReadAs(BodyStream);
+        // HttpContent exposes the buffered raw stream length, also for chunked UTF-8 responses.
+        Length := BodyStream.Length();
+        if Length < 0 then
+            Error(UnknownBodySizeErr);
+        if Length > MaxCallBytes() then
             Error(TooLargeErr, MaxCallBytes());
-        ResponseText := Body;
+        // Decode only after proving the complete raw byte length is within the cap.
+        Response.Content.ReadAs(ResponseText);
     end;
 
     local procedure GetRetryAfter(Response: HttpResponseMessage): Integer
