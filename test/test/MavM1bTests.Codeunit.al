@@ -25,6 +25,7 @@ codeunit 99603 "Mav M1b Tests ori"
         Paths: List of [Text];
         PublicBodies: List of [Text];
         Calls: Integer;
+        VendorCallsInWriteTransaction: Integer;
         Bound: Boolean;
         ConfirmAnswer: Boolean;
         Lcid: Integer;
@@ -275,6 +276,7 @@ codeunit 99603 "Mav M1b Tests ori"
             Assert.AreEqual(2, Calls, 'Duplicate sends neither token nor write.');
             Assert.AreEqual('POST', Methods.Get(2), 'Provider write method.');
             Assert.AreEqual('https://ax-stage.maventa.com/v1/company/vendors', Paths.Get(2), 'Provider write path.');
+            Assert.AreEqual(0, VendorCallsInWriteTransaction, 'No database write transaction is open at the provider write after a token refresh.');
         end;
     end;
 
@@ -301,6 +303,7 @@ codeunit 99603 "Mav M1b Tests ori"
             Assert.AreEqual(4, Calls, 'Token, one POST and two GETs.');
             Assert.AreEqual('GET', Methods.Get(3), 'First reconciliation.');
             Assert.AreEqual('GET', Methods.Get(4), 'Later reconciliation, never POST.');
+            Assert.AreEqual(0, VendorCallsInWriteTransaction, 'No database write transaction is open at the provider write or reconciliation reads.');
         end;
     end;
 
@@ -506,6 +509,7 @@ codeunit 99603 "Mav M1b Tests ori"
             Assert.AreEqual(3, Calls, 'Token, DELETE, status GET.');
             Assert.AreEqual('DELETE', Methods.Get(2), 'Only person action can delete.');
             Assert.AreEqual('GET', Methods.Get(3), 'Read the resulting status.');
+            Assert.AreEqual(0, VendorCallsInWriteTransaction, 'No database write transaction is open at the unlink write or status read.');
         end;
         GlobalLanguage(OriginalLanguage);
     end;
@@ -602,6 +606,7 @@ codeunit 99603 "Mav M1b Tests ori"
         Clear(Paths);
         Clear(PublicBodies);
         Calls := 0;
+        VendorCallsInWriteTransaction := 0;
         ClockOffset := 0;
         SetRole('MAV Admin ori');
     end;
@@ -711,6 +716,8 @@ codeunit 99603 "Mav M1b Tests ori"
         Methods.Add(Method);
         Paths.Add(Url);
         PublicBodies.Add(PublicBodyPart);
+        if HasToken and Url.EndsWith('/v1/company/vendors') and Database.IsInWriteTransaction() then
+            VendorCallsInWriteTransaction += 1;
         Sent := Statuses.Get(Calls) <> 0;
         StatusCode := Statuses.Get(Calls);
         Body := Bodies.Get(Calls);

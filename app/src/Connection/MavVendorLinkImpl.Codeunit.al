@@ -189,8 +189,10 @@ codeunit 10076406 "Mav Vendor Link Impl ori" implements "Msg Interface ori", "Ms
             exit;
         end;
         SendWrite := ApprovalMgt.ConsumeByApprovalId(ApprovalId, ConnectionCode, CanonicalText, Setup."Timeout Milliseconds", Approval);
-        if SendWrite or (Approval.State = Approval.State::Unknown) then
+        if SendWrite or (Approval.State = Approval.State::Unknown) then begin
             AccessToken := TokenMgt.GetToken(false, ConnectionCode, 'company:write');
+            Commit(); // A token refresh writes cache metadata; no database transaction is held across the provider write or reconciliation read.
+        end;
         if SendWrite then begin
             Parts.RequireConfigured(ConnectionCode, Setup);
             if Approval."Credential Revision" <> TokenMgt.GetCredentialRevision(false, ConnectionCode) then begin
