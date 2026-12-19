@@ -626,6 +626,113 @@ codeunit 99603 "Mav M1b Tests ori"
         GlobalLanguage(OriginalLanguage);
     end;
 
+    /// <summary>Help: both message types describe themselves in the caller language, with distinct English and Icelandic text.</summary>
+    [Test]
+    procedure Help_DescriptionKeywordsAndSelection_1033_1039()
+    var
+        ConnGet: Codeunit "Mav Conn Get Impl ori";
+        VendorLink: Codeunit "Mav Vendor Link Impl ori";
+        English: List of [Text];
+        Icelandic: List of [Text];
+        OriginalLanguage: Integer;
+        Index: Integer;
+    begin
+        OriginalLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        English.Add(ConnGet.GetDescription());
+        English.Add(ConnGet.GetKeywords());
+        English.Add(ConnGet.GetSelectionDescription());
+        English.Add(VendorLink.GetDescription());
+        English.Add(VendorLink.GetKeywords());
+        English.Add(VendorLink.GetSelectionDescription());
+        GlobalLanguage(1039);
+        Icelandic.Add(ConnGet.GetDescription());
+        Icelandic.Add(ConnGet.GetKeywords());
+        Icelandic.Add(ConnGet.GetSelectionDescription());
+        Icelandic.Add(VendorLink.GetDescription());
+        Icelandic.Add(VendorLink.GetKeywords());
+        Icelandic.Add(VendorLink.GetSelectionDescription());
+        GlobalLanguage(OriginalLanguage);
+        for Index := 1 to English.Count() do begin
+            Assert.AreNotEqual('', English.Get(Index), 'English help text ' + Format(Index));
+            Assert.AreNotEqual('', Icelandic.Get(Index), 'Icelandic help text ' + Format(Index));
+            Assert.AreNotEqual(English.Get(Index), Icelandic.Get(Index), 'Icelandic help text must be translated ' + Format(Index));
+        end;
+        Assert.IsTrue(StrLen(English.Get(1)) <= 250, 'Description length 250.');
+        Assert.IsTrue(StrLen(Icelandic.Get(4)) <= 250, 'Description length 250.');
+        Assert.AreNotEqual(English.Get(1), English.Get(4), 'Each type has its own description.');
+        Assert.AreEqual(English.Get(1), English.Get(3), 'Selection text follows the description.');
+        Assert.AreEqual(English.Get(4), English.Get(6), 'Selection text follows the description.');
+    end;
+
+    /// <summary>Help: every contract chapter exists for both types and never carries a secret or a user detail.</summary>
+    [Test]
+    procedure Help_ContractChapters_BothTypes()
+    var
+        Parts: Codeunit "Maventa Contract Parts ori";
+        Chapter: JsonObject;
+        ChapterList: JsonArray;
+        Overview: Text;
+        Notes: Text;
+        Link: Boolean;
+        Pass: Integer;
+        Text: Text;
+    begin
+        for Pass := 1 to 2 do begin
+            Link := Pass = 2;
+            Assert.IsTrue(Parts.GetEnvelope(Link, Chapter), 'Envelope.');
+            Chapter.WriteTo(Text);
+            AssertNoSecrets(Text);
+            Clear(Chapter);
+            Assert.IsFalse(Parts.GetTarget(Link, ChapterList), 'No target chapter.');
+            Assert.IsTrue(Parts.GetParameters(Link, ChapterList), 'Parameters.');
+            Assert.IsTrue(ChapterList.Count() >= 1, 'Parameter list.');
+            Assert.IsTrue(Parts.GetResponse(Link, Chapter), 'Response.');
+            Chapter.WriteTo(Text);
+            AssertNoSecrets(Text);
+            Clear(Chapter);
+            Assert.IsTrue(Parts.GetErrors(Link, ChapterList), 'Errors.');
+            Assert.IsTrue(Parts.GetEffect(Link, Chapter), 'Effect.');
+            Assert.IsTrue(Parts.GetMetering(Link, Chapter), 'Metering.');
+            Assert.IsTrue(Parts.GetRelated(Link, ChapterList), 'Related.');
+            Assert.IsTrue(Parts.GetWorkflow(Link, Chapter), 'Workflow.');
+            Assert.IsTrue(Parts.GetExamples(Link, ChapterList), 'Examples.');
+            Assert.IsTrue(Parts.GetOverview(Link, Overview), 'Overview.');
+            Assert.AreNotEqual('', Overview, 'Overview text.');
+            Assert.IsTrue(Parts.GetNotes(Link, Notes), 'Notes.');
+            Assert.AreNotEqual('', Notes, 'Notes text.');
+            AssertNoSecrets(Overview + Notes);
+        end;
+    end;
+
+    /// <summary>Refusal: without the customer capability both types refuse before HTTP, in both languages, with a language-specific message.</summary>
+    [Test]
+    procedure Help_CapabilityRefusal_1033_1039()
+    var
+        Response: Text;
+        English: Text;
+        Link: Boolean;
+        Pass: Integer;
+    begin
+        for Pass := 1 to 2 do begin
+            Link := Pass = 2;
+            Lcid := 1033;
+            Initialize();
+            LowerPermissions.SetExactPermissionSet('BIFROST API ori');
+            LowerPermissions.AddPermissionSet('Maventa Test ori');
+            English := DispatchText(Link, '{"connectionCode":"XNONE"}');
+            Assert.IsTrue(English.Contains('"status":"Error"'), 'English refusal: ' + English);
+            Lcid := 1039;
+            Initialize();
+            LowerPermissions.SetExactPermissionSet('BIFROST API ori');
+            LowerPermissions.AddPermissionSet('Maventa Test ori');
+            Response := DispatchText(Link, '{"connectionCode":"XNONE"}');
+            Assert.IsTrue(Response.Contains('"status":"Error"'), 'Icelandic refusal: ' + Response);
+            Assert.AreNotEqual(English, Response, 'Refusal text is translated.');
+            Assert.AreEqual(0, Calls, 'Refusal before HTTP.');
+        end;
+    end;
+
     local procedure Languages() Values: List of [Integer]
     begin
         Values.Add(1033);
