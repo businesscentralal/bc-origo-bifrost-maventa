@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- P1a follow-up (#9): enable Edit List for the Company Links adoption draft while keeping stored link rows read-only. Adds bilingual restricted-permission TestPage regression `AdoptionDraft_EditableReadOnlyLinks` in 99604. No new objects.
+
 - P1a (#9): explicit partner lookup and locally permitted company listing, exact-draft company/user approvals, durable one-attempt creation and replay/reconciliation. A person can adopt a reachable reserved company without changing it, store a recovered user key through the secure dialog, or close an Unknown user intent after provider confirmation. Customer roles gain no partner capability. New page 10075935 `Maventa Company Links ori`, codeunit 10075959 `Maventa Partner Mgt ori`, handlers/enum values 10076407–10076410 and test codeunit 99604 `Mav P1a Tests ori`. Adds the unique partner/environment/provider-company key to the unreleased link table; no new field or table. Runtime help describes contracts and always-commit behavior; English and Icelandic UI text are included.
 
 - M1b follow-up 2 (#4, Architect ruling 19.12.2026): tests `Help_DescriptionKeywordsAndSelection_1033_1039`, `Help_ContractChapters_BothTypes` and `Help_CapabilityRefusal_1033_1039` in 99603 for help, catalogue text and capability refusals of both message types in 1033 and 1039. Test-only; no new objects, no CI file.
