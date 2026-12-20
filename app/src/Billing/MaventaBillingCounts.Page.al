@@ -15,7 +15,7 @@ page 10075967 "Maventa Billing Counts ori"
     UsageCategory = Lists;
     ApplicationArea = All;
     Extensible = false;
-    Editable = false;
+    Editable = true;
     InsertAllowed = false;
     ModifyAllowed = false;
     DeleteAllowed = false;
@@ -85,11 +85,13 @@ page 10075967 "Maventa Billing Counts ori"
                 field(TypeField; Rec.Name)
                 {
                     Caption = 'Type', Comment = 'is-IS=Tegund';
+                    Editable = false;
                     ToolTip = 'Specifies the type of the billed action.', Comment = 'is-IS=Tilgreinir tegund gjaldfærðu aðgerðarinnar.';
                 }
                 field(CountField; Rec.Value)
                 {
                     Caption = 'Count', Comment = 'is-IS=Fjöldi';
+                    Editable = false;
                     ToolTip = 'Specifies how many times the action was billed in the month.', Comment = 'is-IS=Tilgreinir hversu oft aðgerðin var gjaldfærð í mánuðinum.';
                 }
             }
