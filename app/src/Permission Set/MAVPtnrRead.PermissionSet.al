@@ -8,5 +8,11 @@ permissionset 10075965 "MAV PtnrRead ori"
     Caption = 'Maventa Partner Read', MaxLength = 30, Comment = 'is-IS=Maventa-samstarfsaðili lestur';
     IncludedPermissionSets = "BIFROST MAV ori";
     Permissions = table "Maventa Company Link ori" = X,
-                  tabledata "Maventa Company Link ori" = R;
+                  tabledata "Maventa Company Link ori" = R,
+                  page "Maventa Company Links ori" = X,
+                  codeunit "Maventa Partner Mgt ori" = X,
+                  codeunit "Mav PtnrCos Lookup Impl ori" = X,
+                  codeunit "Mav PtnrCos List Impl ori" = X,
+                  codeunit "Maventa HTTP ori" = X,
+                  codeunit "Maventa Token ori" = X;
 }
