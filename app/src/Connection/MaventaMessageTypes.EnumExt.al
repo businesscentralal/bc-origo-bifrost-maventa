@@ -23,6 +23,30 @@ enumextension 10075950 "Maventa Message Types ori" extends "Message Type ori"
         Caption = 'Maventa.BillingCounts.Get', Locked = true;
         Implementation = "Msg Interface ori" = "Mav BillCounts Get Impl ori", "Msg Discovery ori" = "Mav BillCounts Get Impl ori", "Msg Contract ori" = "Mav BillCounts Get Impl ori";
     }
+    /// <summary>Maventa.Receivers.Lookup is a chargeable read with the customer connection only.</summary>
+    value(10076413; "Maventa.Receivers.Lookup")
+    {
+        Caption = 'Maventa.Receivers.Lookup', Locked = true;
+        Implementation = "Msg Interface ori" = "Mav Receivers Lookup Impl ori", "Msg Discovery ori" = "Mav Receivers Lookup Impl ori", "Msg Contract ori" = "Mav Receivers Lookup Impl ori";
+    }
+    /// <summary>Maventa.Endpoints.Lookup is a chargeable read with the customer connection only.</summary>
+    value(10076414; "Maventa.Endpoints.Lookup")
+    {
+        Caption = 'Maventa.Endpoints.Lookup', Locked = true;
+        Implementation = "Msg Interface ori" = "Mav Endpoints Lookup Impl ori", "Msg Discovery ori" = "Mav Endpoints Lookup Impl ori", "Msg Contract ori" = "Mav Endpoints Lookup Impl ori";
+    }
+    /// <summary>Maventa.Operators.List is a chargeable read with the customer connection only.</summary>
+    value(10076415; "Maventa.Operators.List")
+    {
+        Caption = 'Maventa.Operators.List', Locked = true;
+        Implementation = "Msg Interface ori" = "Mav Operators List Impl ori", "Msg Discovery ori" = "Mav Operators List Impl ori", "Msg Contract ori" = "Mav Operators List Impl ori";
+    }
+    /// <summary>Maventa.Document.Validate is a chargeable read with the customer connection only.</summary>
+    value(10076416; "Maventa.Document.Validate")
+    {
+        Caption = 'Maventa.Document.Validate', Locked = true;
+        Implementation = "Msg Interface ori" = "Mav Doc Validate Impl ori", "Msg Discovery ori" = "Mav Doc Validate Impl ori", "Msg Contract ori" = "Mav Doc Validate Impl ori";
+    }
     /// <summary>Explicit partner operation with company-scoped capabilities.</summary>
     value(10076407; "Maventa.PartnerCompanies.Lookup")
     {
