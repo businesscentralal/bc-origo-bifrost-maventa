@@ -553,6 +553,33 @@ codeunit 99604 "Mav P1a Tests ori"
         end;
     end;
 
+    /// <summary>Self-seeds one mocked Unknown user intent for the coordinated Web Client check; UI_CleanupFixture removes it.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure UI_PrepareFixture()
+    var
+        Request: JsonObject;
+        Response: JsonObject;
+        ApprovalId: Guid;
+    begin
+        Lcid := 1033;
+        Initialize();
+        Request := UserRequest();
+        ApprovalId := Prepare(3, Request);
+        Request.Add('approvalId', LowerCase(Format(ApprovalId, 0, 4)));
+        Enqueue(0, '');
+        Response := Dispatch(3, Request);
+        Assert.AreEqual('Unknown', Response.GetObject('result').GetText('status'), 'One synthetic Unknown intent for UI.');
+        Assert.AreEqual(1, Writes, 'Mock transport only; live HTTP is blocked by test policy.');
+    end;
+
+    /// <summary>Completes the coordinated UI fixture lifecycle without any provider request.</summary>
+    [Test]
+    procedure UI_CleanupFixture()
+    begin
+        Cleanup_AbandonedSyntheticFixtures();
+    end;
+
     local procedure Languages() Values: List of [Integer]
     begin
         Values.Add(1033);
