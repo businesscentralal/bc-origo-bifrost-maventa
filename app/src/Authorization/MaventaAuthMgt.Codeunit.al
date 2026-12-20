@@ -1,6 +1,7 @@
 namespace Origo.Bifrost.Maventa;
 
 using Microsoft.Sales.Customer;
+using System.Security.Encryption;
 
 /// <summary>
 /// Maventa company authorization (issue #10). Prepare writes local Pending rows only. The legal authorization calls run only from the
@@ -40,6 +41,9 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         AppTok: Label 'Bifrost Maventa', Locked = true;
         MatchTok: Label 'KTNR-match', Locked = true;
         NoneTok: Label 'none', Locked = true;
+        AckTok: Label 'registry verified by user acknowledgement', Locked = true;
+        AckErr: Label 'Tick the acknowledgement that you verified this Registration Number in the Icelandic company and VAT registry before you confirm. Nothing was sent.', Comment = 'is-IS=Hakaðu við staðfestinguna um að þú hafir athugað þessa kennitölu í fyrirtækjaskrá og virðisaukaskattsskrá áður en þú staðfestir. Ekkert var sent.';
+        AckChangedErr: Label 'The company, customer or Registration Number changed after the acknowledgement, so the acknowledgement was cleared. Verify the registry again and tick it again. Nothing was sent.', Comment = 'is-IS=Fyrirtækinu, viðskiptamanninum eða kennitölunni var breytt eftir staðfestinguna og því var hún hreinsuð. Athugaðu skrána aftur og hakaðu aftur við. Ekkert var sent.';
 
     /// <summary>Validates and prepares one Pending row per link. All or nothing; no HTTP call is ever made.</summary>
     /// <param name="Request">The Maventa.Authorization.Prepare request.</param>
@@ -170,6 +174,51 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         end;
     end;
 
+    /// <summary>Page tick: a person acknowledges, row by row, that they verified the Registration Number of this company in the Icelandic company and VAT registry. No HTTP call.</summary>
+    /// <param name="AuthRequest">The row.</param>
+    /// <param name="Acknowledged">True to acknowledge, false to clear the acknowledgement.</param>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Auth Request ori", 'RM')]
+    procedure Acknowledge(var AuthRequest: Record "Maventa Auth Request ori"; Acknowledged: Boolean)
+    var
+        Link: Record "Maventa Company Link ori";
+    begin
+        CheckPerson();
+        AuthRequest.ReadIsolation := IsolationLevel::UpdLock;
+        AuthRequest.Get(AuthRequest."Request Id", AuthRequest."Link Id");
+        if not (AuthRequest.State in [AuthRequest.State::Pending, AuthRequest.State::Approved]) then
+            Error(StateErr);
+        if Acknowledged then begin
+            RecheckRow(AuthRequest, Link, false);
+            AuthRequest."Registry Acknowledged" := true;
+            AuthRequest."Acknowledged By" := CopyStr(UserId(), 1, MaxStrLen(AuthRequest."Acknowledged By"));
+            AuthRequest."Acknowledged At" := CurrentDateTime();
+            AuthRequest."Acknowledgement Key" := AcknowledgementKey(AuthRequest, Link);
+        end else
+            ClearAcknowledgement(AuthRequest);
+        AuthRequest.Modify(true);
+    end;
+
+    /// <summary>Returns the company name and the Registration Number the row authorizes, for display on the page only.</summary>
+    /// <param name="AuthRequest">The row.</param>
+    /// <param name="CompanyName">The customer name.</param>
+    /// <param name="RegistrationNo">The customer Registration Number.</param>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Company Link ori", 'R')]
+    procedure GetDisplay(AuthRequest: Record "Maventa Auth Request ori"; var CompanyName: Text; var RegistrationNo: Text)
+    var
+        Link: Record "Maventa Company Link ori";
+        Customer: Record Customer;
+    begin
+        CompanyName := '';
+        RegistrationNo := '';
+        if not Link.Get(AuthRequest."Link Id") then
+            exit;
+        Customer.SetLoadFields(Name, "Registration Number");
+        if not Customer.Get(Link."Customer No.") then
+            exit;
+        CompanyName := Customer.Name;
+        RegistrationNo := Customer."Registration Number";
+    end;
+
     /// <summary>Page action: a person confirms one row for a later batch. Re-runs every check; no HTTP call.</summary>
     /// <param name="AuthRequest">The row.</param>
     [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Auth Request ori", 'RM')]
@@ -182,7 +231,7 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         AuthRequest.Get(AuthRequest."Request Id", AuthRequest."Link Id");
         if AuthRequest.State <> AuthRequest.State::Pending then
             Error(StateErr);
-        RecheckRow(AuthRequest, Link);
+        RecheckRow(AuthRequest, Link, true);
         if not Confirm(ConfirmQst, false, Link."Customer No.") then
             Error('');
         MarkConfirmed(AuthRequest);
@@ -208,7 +257,7 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         if not (AuthRequest.State in [AuthRequest.State::Pending, AuthRequest.State::Approved]) then
             Error(StateErr);
         RequireConnection(AuthRequest."Partner Code", Setup);
-        RecheckRow(AuthRequest, Link);
+        RecheckRow(AuthRequest, Link, true);
         if not Confirm(ConfirmQst, false, Link."Customer No.") then
             Error('');
         if AuthRequest.State = AuthRequest.State::Pending then
@@ -217,7 +266,7 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         Commit();
         Body.Add('auth_email', AuthRequest."Contact Email");
         Body.Add('locale', AuthRequest.Locale);
-        Body.Add('options', Options(AuthRequest."Identity Check Reference"));
+        Body.Add('options', Options(AcknowledgementMethod(AuthRequest, Link."Customer No.", false)));
         Body.WriteTo(BodyText);
         AccessToken := TokenMgt.GetLinkWriteToken(Setup.Code, Link."Provider Company Id", Link."User Secret Code");
         Commit();
@@ -246,6 +295,7 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         Locale: Text;
         BodyText: Text;
         BatchReference: Text;
+        RowMethods: Text;
         i: Integer;
     begin
         CheckPerson();
@@ -265,15 +315,18 @@ codeunit 10075960 "Maventa Auth Mgt ori"
                 Error(BatchErr);
             if Rows.Contains(AuthRequest."Link Id") then
                 Error(BatchErr);
-            RecheckRow(AuthRequest, Link);
+            RecheckRow(AuthRequest, Link, true);
             Rows.Add(AuthRequest."Link Id");
             RequestIds.Add(AuthRequest."Request Id");
             CompanyIds.Add(LowerCase(Format(Link."Provider Company Id", 0, 4)));
+            if RowMethods <> '' then
+                RowMethods += '|';
+            RowMethods += AcknowledgementMethod(AuthRequest, Link."Customer No.", true);
         until Selected.Next() = 0;
         if not Confirm(BatchQst, false, Rows.Count()) then
             Error('');
         BatchId := CreateGuid();
-        BatchReference := AppTok + ';batch=' + LowerCase(Format(BatchId, 0, 4)) + ';' + MatchTok + ';confirmedBy=' + UserId() + ';confirmed=' + Format(CurrentDateTime(), 0, 9);
+        BatchReference := AppTok + ';batch=' + LowerCase(Format(BatchId, 0, 4)) + ';' + AckTok + ';confirmedBy=' + UserId() + ';confirmed=' + Format(CurrentDateTime(), 0, 9) + ';rows=' + RowMethods;
         for i := 1 to Rows.Count() do begin
             AuthRequest.Get(RequestIds.Get(i), Rows.Get(i));
             AuthRequest."Identity Check Reference" := CopyStr(AuthRequest."Identity Check Reference" + ';batch=' + LowerCase(Format(BatchId, 0, 4)), 1, MaxStrLen(AuthRequest."Identity Check Reference"));
@@ -406,12 +459,22 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         exit(CopyStr(Value, 1, 30));
     end;
 
-    local procedure RecheckRow(AuthRequest: Record "Maventa Auth Request ori"; var Link: Record "Maventa Company Link ori")
+    local procedure RecheckRow(AuthRequest: Record "Maventa Auth Request ori"; var Link: Record "Maventa Company Link ori"; RequireAcknowledgement: Boolean)
     var
         Setup: Record "Maventa Partner Setup ori";
     begin
         RequireConnection(AuthRequest."Partner Code", Setup);
         GetLink(Setup, AuthRequest."Link Id", Link);
+        if RequireAcknowledgement then begin
+            if not AuthRequest."Registry Acknowledged" then
+                Error(AckErr);
+            if AuthRequest."Acknowledgement Key" <> AcknowledgementKey(AuthRequest, Link) then begin
+                ClearAcknowledgement(AuthRequest);
+                AuthRequest.Modify(true);
+                Commit();
+                Error(AckChangedErr);
+            end;
+        end;
         if not AuthRequest."Identity Check Reference".StartsWith(AppTok + ';customer=' + Link."Customer No." + ';' + MatchTok + ';') then
             Error(CustomerErr);
         CheckKennitala(Link, Link."Customer No.");
@@ -436,6 +499,41 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         AuthRequest."Confirmed At" := ConfirmedAt;
         AuthRequest."Identity Check Reference" := CopyStr(AuthRequest."Identity Check Reference" + ';confirmedBy=' + UserId() + ';confirmed=' + Format(ConfirmedAt, 0, 9), 1, MaxStrLen(AuthRequest."Identity Check Reference"));
         AuthRequest.State := AuthRequest.State::Approved;
+    end;
+
+    local procedure ClearAcknowledgement(var AuthRequest: Record "Maventa Auth Request ori")
+    begin
+        AuthRequest."Registry Acknowledged" := false;
+        AuthRequest."Acknowledged By" := '';
+        AuthRequest."Acknowledged At" := 0DT;
+        AuthRequest."Acknowledgement Key" := '';
+    end;
+
+    local procedure AcknowledgementKey(AuthRequest: Record "Maventa Auth Request ori"; Link: Record "Maventa Company Link ori"): Text[64]
+    var
+        Customer: Record Customer;
+        CryptographyManagement: Codeunit "Cryptography Management";
+        HashAlgorithmType: Option MD5,SHA1,SHA256,SHA384,SHA512;
+        RegistrationNo: Text;
+    begin
+        Customer.SetLoadFields("Registration Number");
+        if Customer.Get(Link."Customer No.") then
+            RegistrationNo := DelChr(Customer."Registration Number", '=', ' -');
+        exit(CopyStr(LowerCase(CryptographyManagement.GenerateHash(
+            Format(AuthRequest."Link Id", 0, 4) + '|' + Format(Link."Provider Company Id", 0, 4) + '|' + Link."Customer No." + '|' + RegistrationNo + '|' + DelChr(Link."Business Id", '=', ' -'),
+            HashAlgorithmType::SHA256)), 1, 64));
+    end;
+
+    /// <summary>Builds the authorization_method text: customer, the fixed acknowledgement wording, the acknowledging user and UTC time. Never the kennitala.</summary>
+    /// <param name="AuthRequest">The acknowledged row.</param>
+    /// <param name="CustomerNo">The customer of the link.</param>
+    /// <param name="BatchRow">True for the per-row part of a batch reference.</param>
+    /// <returns>Text. The method text.</returns>
+    procedure AcknowledgementMethod(AuthRequest: Record "Maventa Auth Request ori"; CustomerNo: Code[20]; BatchRow: Boolean): Text
+    begin
+        if BatchRow then
+            exit('customer=' + CustomerNo + ',acknowledgedBy=' + AuthRequest."Acknowledged By" + ',acknowledged=' + Format(AuthRequest."Acknowledged At", 0, 9));
+        exit(AppTok + ';customer=' + CustomerNo + ';' + AckTok + ';acknowledgedBy=' + AuthRequest."Acknowledged By" + ';acknowledged=' + Format(AuthRequest."Acknowledged At", 0, 9));
     end;
 
     local procedure Options(Reference: Text) Result: Text

@@ -181,6 +181,7 @@ codeunit 99605 "Mav P1b Tests ori"
             Initialize();
             LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
             PrepareRow(LinkIds, AuthRequest);
+            Ack(AuthRequest);
             Enqueue(200, TokenTok);
             Enqueue(200, '{"status":"BIFT-EXAMPLE","count":1}');
             Enqueue(200, TokenTok);
@@ -199,6 +200,8 @@ codeunit 99605 "Mav P1b Tests ori"
             Assert.IsTrue(AuthRequest."Identity Check Reference".Contains(';confirmedBy='), 'Reference names the confirming user.');
             Assert.IsFalse(AuthRequest."Identity Check Reference".Contains(KennitalaTok), 'No kennitala in the reference.');
             Assert.AreEqual('VERIFIED', AuthRequest."Provider State", 'Actual state re-read.');
+            Assert.IsTrue(AuthRequest."Registry Acknowledged", 'Acknowledgement kept after sending.');
+            Assert.AreEqual(UserId(), AuthRequest."Acknowledged By", 'Acknowledging user kept.');
             GlobalLanguage(1033);
             Cleanup();
             Clear(LinkIds);
@@ -218,11 +221,18 @@ codeunit 99605 "Mav P1b Tests ori"
             LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
             PrepareRow(LinkIds, AuthRequest);
             GlobalLanguage(Lcid);
+            Ack(AuthRequest);
             SetRegistration('4101010000');
             asserterror AuthMgt.ActivateSingle(AuthRequest);
+            AuthRequest.Get(AuthRequest."Request Id", AuthRequest."Link Id");
+            Assert.IsFalse(AuthRequest."Registry Acknowledged", 'A changed Registration Number clears the acknowledgement.');
+            asserterror AuthMgt.Acknowledge(AuthRequest, true);
+            Assert.IsFalse(GetLastErrorText().Contains(KennitalaTok), 'No kennitala in the error.');
             SetRegistration('');
+            asserterror AuthMgt.Acknowledge(AuthRequest, true);
             asserterror AuthMgt.ActivateSingle(AuthRequest);
             SetRegistration(RegistrationTok);
+            Ack(AuthRequest);
             PermissionsMock.Stop();
             Link.Get(LinkIds.Get(1));
             Link."Customer No." := 'X-CHANGED';
@@ -261,6 +271,7 @@ codeunit 99605 "Mav P1b Tests ori"
             Initialize();
             LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
             PrepareRow(LinkIds, AuthRequest);
+            Ack(AuthRequest);
             Enqueue(200, TokenTok);
             Enqueue(400, '{"code":"invalid_request","message":"bift-secret-echo"}');
             GlobalLanguage(Lcid);
@@ -275,6 +286,7 @@ codeunit 99605 "Mav P1b Tests ori"
             Clear(LinkIds);
             LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
             PrepareRow(LinkIds, AuthRequest);
+            Ack(AuthRequest);
             Enqueue(200, TokenTok);
             Enqueue(0, '');
             asserterror AuthMgt.ActivateSingle(AuthRequest);
@@ -309,6 +321,7 @@ codeunit 99605 "Mav P1b Tests ori"
             AuthRequest.SetRange("Request Id", RequestId);
             AuthRequest.FindSet();
             repeat
+                Ack(AuthRequest);
                 AuthMgt.ConfirmRow(AuthRequest);
                 Commit();
             until AuthRequest.Next() = 0;
@@ -353,6 +366,7 @@ codeunit 99605 "Mav P1b Tests ori"
             GlobalLanguage(Lcid);
             AuthRequest.SetRange("Request Id", RequestId);
             AuthRequest.FindFirst();
+            Ack(AuthRequest);
             AuthMgt.ConfirmRow(AuthRequest);
             Commit();
             AuthRequest.SetRange("Link Id");
@@ -361,6 +375,7 @@ codeunit 99605 "Mav P1b Tests ori"
             Clear(LinkIds);
             LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
             PrepareRowLocale(LinkIds, 'FI', AuthRequest);
+            Ack(AuthRequest);
             AuthMgt.ConfirmRow(AuthRequest);
             Commit();
             AuthRequest.Reset();
@@ -369,6 +384,157 @@ codeunit 99605 "Mav P1b Tests ori"
             Assert.AreEqual(2, AuthRequest.Count(), 'Two confirmed rows with different locales.');
             asserterror AuthMgt.ActivateBatch(AuthRequest);
             Assert.AreEqual(0, Calls, 'Mixed locale refuses the batch before HTTP.');
+            GlobalLanguage(1033);
+            Cleanup();
+            Clear(LinkIds);
+        end;
+    end;
+
+    /// <summary>Ruling 7894680705 p5: no tick refuses Confirm and Activate with zero HTTP; MarkConfirmed never sets the acknowledgement.</summary>
+    [Test]
+    procedure Ack_NoTickRefusedNothingSent()
+    var
+        AuthRequest: Record "Maventa Auth Request ori";
+        LinkIds: List of [Guid];
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
+            PrepareRow(LinkIds, AuthRequest);
+            GlobalLanguage(Lcid);
+            asserterror AuthMgt.ConfirmRow(AuthRequest);
+            asserterror AuthMgt.ActivateSingle(AuthRequest);
+            Assert.AreEqual(0, Calls, 'Without the tick nothing is sent.');
+            AuthRequest.Get(AuthRequest."Request Id", AuthRequest."Link Id");
+            Assert.AreEqual(AuthRequest.State::Pending, AuthRequest.State, 'Row stays pending.');
+            Assert.IsFalse(AuthRequest."Registry Acknowledged", 'No acknowledgement was set.');
+            Assert.IsTrue(IsNullGuid(AuthRequest."Confirmed By"), 'Nobody confirmed.');
+            Ack(AuthRequest);
+            Ack(AuthRequest);
+            AuthMgt.Acknowledge(AuthRequest, false);
+            Commit();
+            AuthRequest.Get(AuthRequest."Request Id", AuthRequest."Link Id");
+            Assert.IsFalse(AuthRequest."Registry Acknowledged", 'Unticking clears the acknowledgement.');
+            Assert.AreEqual('', AuthRequest."Acknowledged By", 'Unticking clears the attribution.');
+            asserterror AuthMgt.ConfirmRow(AuthRequest);
+            Assert.AreEqual(0, Calls, 'Still nothing sent.');
+            GlobalLanguage(1033);
+            Cleanup();
+            Clear(LinkIds);
+        end;
+    end;
+
+    /// <summary>Ruling 7895795484 p2: tick then confirm keeps the acknowledgement and its attribution; authorization_method names the customer, the wording, the user and the UTC time, never the kennitala.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Ack_TickThenConfirmKeepsAttribution()
+    var
+        AuthRequest: Record "Maventa Auth Request ori";
+        LinkIds: List of [Guid];
+        AckBy: Code[50];
+        AckAt: DateTime;
+        Method: Text;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
+            PrepareRow(LinkIds, AuthRequest);
+            GlobalLanguage(Lcid);
+            Ack(AuthRequest);
+            AuthRequest.Get(AuthRequest."Request Id", AuthRequest."Link Id");
+            Assert.IsTrue(AuthRequest."Registry Acknowledged", 'Tick stored on the row.');
+            Assert.AreEqual(UserId(), AuthRequest."Acknowledged By", 'Acknowledging user stored.');
+            Assert.AreNotEqual(0DT, AuthRequest."Acknowledged At", 'Acknowledgement time stored.');
+            Assert.IsFalse(AuthRequest."Acknowledgement Key".Contains(KennitalaTok), 'The key is a hash, not the kennitala.');
+            AckBy := AuthRequest."Acknowledged By";
+            AckAt := AuthRequest."Acknowledged At";
+            AuthMgt.ConfirmRow(AuthRequest);
+            Commit();
+            AuthRequest.Get(AuthRequest."Request Id", AuthRequest."Link Id");
+            Assert.AreEqual(AuthRequest.State::Approved, AuthRequest.State, 'Confirmed.');
+            Assert.IsTrue(AuthRequest."Registry Acknowledged", 'MarkConfirmed keeps the tick.');
+            Assert.AreEqual(AckBy, AuthRequest."Acknowledged By", 'MarkConfirmed does not overwrite the acknowledging user.');
+            Assert.AreEqual(AckAt, AuthRequest."Acknowledged At", 'MarkConfirmed does not overwrite the acknowledgement time.');
+            Method := AuthMgt.AcknowledgementMethod(AuthRequest, CustomerNo, false);
+            Assert.IsTrue(Method.Contains('customer=' + CustomerNo), 'Method names the customer.');
+            Assert.IsTrue(Method.Contains('registry verified by user acknowledgement'), 'Method names the acknowledgement.');
+            Assert.IsTrue(Method.Contains('acknowledgedBy=' + UserId()), 'Method names the user.');
+            Assert.IsTrue(Method.Contains(';acknowledged=' + Format(AckAt, 0, 9)), 'Method names the UTC time.');
+            Assert.IsFalse(Method.Contains(KennitalaTok) or Method.Contains(RegistrationTok), 'Method never holds the kennitala.');
+            Assert.AreEqual(0, Calls, 'Ticking and confirming make no HTTP call.');
+            GlobalLanguage(1033);
+            Cleanup();
+            Clear(LinkIds);
+        end;
+    end;
+
+    /// <summary>Ruling 7894680705 p5: a batch with one unacknowledged row is refused with zero HTTP.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Ack_BatchWithUnacknowledgedRowRefused()
+    var
+        AuthRequest: Record "Maventa Auth Request ori";
+        LinkIds: List of [Guid];
+        RequestId: Guid;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
+            LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
+            PrepareRow(LinkIds, AuthRequest);
+            RequestId := AuthRequest."Request Id";
+            GlobalLanguage(Lcid);
+            AuthRequest.SetRange("Link Id");
+            AuthRequest.SetRange("Request Id", RequestId);
+            AuthRequest.FindSet();
+            repeat
+                Ack(AuthRequest);
+                AuthMgt.ConfirmRow(AuthRequest);
+                Commit();
+            until AuthRequest.Next() = 0;
+            AuthRequest.FindLast();
+            AuthMgt.Acknowledge(AuthRequest, false);
+            Commit();
+            asserterror AuthMgt.ActivateBatch(AuthRequest);
+            Assert.AreEqual(0, Calls, 'One unacknowledged row refuses the whole batch before HTTP.');
+            AuthRequest.FindSet();
+            repeat
+                Assert.AreEqual(AuthRequest.State::Approved, AuthRequest.State, 'Rows stay confirmed, nothing sent.');
+            until AuthRequest.Next() = 0;
+            GlobalLanguage(1033);
+            Cleanup();
+            Clear(LinkIds);
+        end;
+    end;
+
+    /// <summary>Ruling 7895795484 p2: a change to the company, customer or Registration Number clears the acknowledgement; nothing is sent.</summary>
+    [Test]
+    procedure Ack_ChangeClearsAcknowledgement()
+    var
+        AuthRequest: Record "Maventa Auth Request ori";
+        Link: Record "Maventa Company Link ori";
+        LinkIds: List of [Guid];
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
+            PrepareRow(LinkIds, AuthRequest);
+            GlobalLanguage(Lcid);
+            Ack(AuthRequest);
+            PermissionsMock.Stop();
+            Link.Get(LinkIds.Get(1));
+            Link."Business Id" := OtherKennitalaTok;
+            Link.Modify();
+            Commit();
+            PermissionsMock.Start();
+            SetRole('MAV PtnrAdmin ori');
+            SetRegistration(OtherKennitalaTok);
+            asserterror AuthMgt.ActivateSingle(AuthRequest);
+            Assert.AreEqual(0, Calls, 'Nothing sent after a change.');
+            AuthRequest.Get(AuthRequest."Request Id", AuthRequest."Link Id");
+            Assert.IsFalse(AuthRequest."Registry Acknowledged", 'Company and number change cleared the acknowledgement.');
+            Assert.AreEqual('', AuthRequest."Acknowledged By", 'Attribution cleared.');
+            Assert.AreEqual(AuthRequest.State::Pending, AuthRequest.State, 'Row stays pending.');
             GlobalLanguage(1033);
             Cleanup();
             Clear(LinkIds);
@@ -521,6 +687,12 @@ codeunit 99605 "Mav P1b Tests ori"
     begin
         Request.Add('partnerCode', PartnerCode);
         Request.Add('linkId', LowerCase(Format(LinkId, 0, 4)));
+    end;
+
+    local procedure Ack(var AuthRequest: Record "Maventa Auth Request ori")
+    begin
+        AuthMgt.Acknowledge(AuthRequest, true);
+        Commit();
     end;
 
     local procedure PrepareRow(LinkIds: List of [Guid]; var AuthRequest: Record "Maventa Auth Request ori")

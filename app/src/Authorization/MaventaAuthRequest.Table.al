@@ -72,6 +72,30 @@ table 10075931 "Maventa Auth Request ori"
             ToolTip = 'Specifies the last company state read from Maventa: UNVERIFIED, VERIFIED or UNKNOWN.', Comment = 'is-IS=Tilgreinir síðustu stöðu fyrirtækis sem lesin var frá Maventa: UNVERIFIED, VERIFIED eða UNKNOWN.';
             DataClassification = SystemMetadata;
         }
+        field(10077816; "Registry Acknowledged"; Boolean)
+        {
+            Caption = 'Registry Acknowledged', Comment = 'is-IS=Staðfest í skrá';
+            ToolTip = 'Specifies that the person verified that this Registration Number belongs to this company in the Icelandic company and VAT registry. Any change to the company, customer or Registration Number clears it.', Comment = 'is-IS=Tilgreinir að einstaklingurinn hafi staðfest í fyrirtækjaskrá og virðisaukaskattsskrá að þessi kennitala tilheyri þessu fyrirtæki. Allar breytingar á fyrirtækinu, viðskiptamanninum eða kennitölunni hreinsa hana.';
+            DataClassification = SystemMetadata;
+        }
+        field(10077817; "Acknowledged By"; Code[50])
+        {
+            Caption = 'Acknowledged By', Comment = 'is-IS=Staðfest í skrá af';
+            ToolTip = 'Specifies the user who acknowledged the registry verification.', Comment = 'is-IS=Tilgreinir notandann sem staðfesti athugunina í skránni.';
+            DataClassification = EndUserIdentifiableInformation;
+        }
+        field(10077818; "Acknowledged At"; DateTime)
+        {
+            Caption = 'Acknowledged At', Comment = 'is-IS=Staðfest í skrá þann';
+            ToolTip = 'Specifies when the registry verification was acknowledged.', Comment = 'is-IS=Tilgreinir hvenær athugunin í skránni var staðfest.';
+            DataClassification = SystemMetadata;
+        }
+        field(10077819; "Acknowledgement Key"; Text[64])
+        {
+            Caption = 'Acknowledgement Key', Comment = 'is-IS=Lykill staðfestingar';
+            ToolTip = 'Specifies a hash of the company, customer and Registration Number that were acknowledged. It never contains the registration number itself.', Comment = 'is-IS=Tilgreinir tætigildi fyrirtækisins, viðskiptamannsins og kennitölunnar sem voru staðfest. Það inniheldur aldrei kennitöluna sjálfa.';
+            DataClassification = SystemMetadata;
+        }
     }
 
     keys
