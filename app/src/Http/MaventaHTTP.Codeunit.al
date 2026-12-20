@@ -174,6 +174,23 @@ codeunit 10075951 "Maventa HTTP ori"
         exit(SendCore(false, Environment, 'POST', Path, Body, true, ContentType, EmptyToken, false, DefaultTimeout(), false, PublicBodyPart, StatusCode, ResponseText));
     end;
 
+    /// <summary>Sends one JSON authorization write with a bearer token. Only the two authorization paths are allowed and the write is never retried.</summary>
+    /// <param name="Environment">The connection environment.</param>
+    /// <param name="Path">/v1/company/authorization or /v1/companies/authorizations.</param>
+    /// <param name="Body">The JSON body.</param>
+    /// <param name="AccessToken">The company:write bearer token.</param>
+    /// <param name="PublicBodyPart">A description of the body without e-mail, reference or ids.</param>
+    /// <param name="StatusCode">The HTTP status.</param>
+    /// <param name="ResponseText">The response body.</param>
+    /// <returns>Integer. The number of requests sent.</returns>
+    [NonDebuggable]
+    procedure SendAuthorization(Environment: Enum "Maventa Environment ori"; Path: Text; Body: SecretText; AccessToken: SecretText; PublicBodyPart: Text; var StatusCode: Integer; var ResponseText: Text) Requests: Integer
+    begin
+        if not (Path in ['/v1/company/authorization', '/v1/companies/authorizations']) then
+            Error(HostNotAllowedErr);
+        exit(SendCore(false, Environment, 'POST', Path, Body, true, 'application/json', AccessToken, true, DefaultTimeout(), false, PublicBodyPart, StatusCode, ResponseText));
+    end;
+
     [NonDebuggable]
     local procedure SendCore(Validator: Boolean; Environment: Enum "Maventa Environment ori"; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; ContentType: Text; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; var StatusCode: Integer; var ResponseText: Text) Requests: Integer
     var

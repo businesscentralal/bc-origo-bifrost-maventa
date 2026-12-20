@@ -65,4 +65,16 @@ enumextension 10075950 "Maventa Message Types ori" extends "Message Type ori"
         Caption = 'Maventa.PartnerUser.Create', Locked = true;
         Implementation = "Msg Interface ori" = "Mav PtnrUser Create Impl ori", "Msg Discovery ori" = "Mav PtnrUser Create Impl ori", "Msg Contract ori" = "Mav PtnrUser Create Impl ori";
     }
+    /// <summary>Local preparation of a person-confirmed company authorization. No provider call; it cannot confirm or activate.</summary>
+    value(10076411; "Maventa.Authorization.Prepare")
+    {
+        Caption = 'Maventa.Authorization.Prepare', Locked = true;
+        Implementation = "Msg Interface ori" = "Mav Auth Prepare Impl ori", "Msg Discovery ori" = "Mav Auth Prepare Impl ori", "Msg Contract ori" = "Mav Auth Prepare Impl ori";
+    }
+    /// <summary>Chargeable partner read of a linked company's authorization state.</summary>
+    value(10076412; "Maventa.PartnerCompany.Status")
+    {
+        Caption = 'Maventa.PartnerCompany.Status', Locked = true;
+        Implementation = "Msg Interface ori" = "Mav PtnrCo Status Impl ori", "Msg Discovery ori" = "Mav PtnrCo Status Impl ori", "Msg Contract ori" = "Mav PtnrCo Status Impl ori";
+    }
 }

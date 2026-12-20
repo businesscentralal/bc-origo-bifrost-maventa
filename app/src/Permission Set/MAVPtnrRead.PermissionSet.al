@@ -14,5 +14,10 @@ permissionset 10075965 "MAV PtnrRead ori"
                   codeunit "Mav PtnrCos Lookup Impl ori" = X,
                   codeunit "Mav PtnrCos List Impl ori" = X,
                   codeunit "Maventa HTTP ori" = X,
-                  codeunit "Maventa Token ori" = X;
+                  codeunit "Maventa Token ori" = X,
+                  codeunit "Mav PtnrCo Status Impl ori" = X,
+                  codeunit "Maventa Auth Mgt ori" = X,
+                  table "Maventa Auth Request ori" = X,
+                  tabledata "Maventa Auth Request ori" = R,
+                  page "Maventa Authorizations ori" = X;
 }
