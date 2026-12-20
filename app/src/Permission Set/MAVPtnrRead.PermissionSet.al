@@ -1,5 +1,7 @@
 namespace Origo.Bifrost.Maventa;
 
+using Origo.Bifrost;
+
 /// <summary>Explicit partner read capability for company links; never included in a customer role.</summary>
 permissionset 10075965 "MAV PtnrRead ori"
 {
@@ -8,5 +10,11 @@ permissionset 10075965 "MAV PtnrRead ori"
     Caption = 'Maventa Partner Read', MaxLength = 30, Comment = 'is-IS=Maventa-samstarfsaðili lestur';
     IncludedPermissionSets = "BIFROST MAV ori";
     Permissions = table "Maventa Company Link ori" = X,
-                  tabledata "Maventa Company Link ori" = R;
+                  tabledata "Maventa Company Link ori" = R,
+                  table "App Secret ori" = X,
+                  codeunit "Mav BillCounts Get Impl ori" = X,
+                  codeunit "Maventa Billing Mgt ori" = X,
+                  codeunit "Maventa HTTP ori" = X,
+                  codeunit "Maventa Token ori" = X,
+                  page "Maventa Billing Counts ori" = X;
 }

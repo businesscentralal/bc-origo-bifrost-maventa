@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- P4 (#8): `Maventa.BillingCounts.Get` (enum value 10076462, codeunit 10076462 `Mav BillCounts Get Impl ori`) reads billed transaction counts and the latest complete month from the Billing API v2 on the fixed test host bling-stage.maventa.com. New objects: codeunit 10075961 `Maventa Billing Mgt ori`, page 10075967 `Maventa Billing Counts ori`, test codeunit 99619 and test permission set 99602. The `billing:reports` token uses Billing Company Reference as client id (blank is refused before HTTP; changing it clears the token cache). Partner Read (`MAV PtnrRead ori`) is the only capability.
 - M1b follow-up 2 (#4, Architect ruling 19.12.2026): tests `Help_DescriptionKeywordsAndSelection_1033_1039`, `Help_ContractChapters_BothTypes` and `Help_CapabilityRefusal_1033_1039` in 99603 for help, catalogue text and capability refusals of both message types in 1033 and 1039. Test-only; no new objects, no CI file.
 - M1b follow-up (#4, verify-close 17.12.2026): a token with `expires_in` inside the 60-second renew margin now records its scope set and expiry (the token itself is still not cached), so `Maventa.Connection.Get` reports the scopes of the token it used instead of an empty or older set. Test `AC1_ShortLivedTokenScopes` in 99603. No new objects.
 - M1b amendment (#4): Vendor.Link commits a refreshed token's cache metadata before the provider write and reconciliation read, so no database transaction is held across an external call. No new objects.

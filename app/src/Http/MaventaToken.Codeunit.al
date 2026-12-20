@@ -45,6 +45,9 @@ codeunit 10075952 "Maventa Token ori"
         CurrentRefusedErr: Label 'Maventa refused to read the account of connection %1 (HTTP %2, code %3). Check the scopes of the user key, then try again.', Comment = '%1 = connection code, %2 = HTTP status, %3 = sanitized provider code, is-IS=Maventa neitaði að lesa reikning tengingarinnar %1 (HTTP %2, kóði %3). Athugaðu heimildir notandalykilsins og reyndu svo aftur.';
         CurrentInvalidErr: Label 'Maventa answered the account read of connection %1 without a company. Try again later.', Comment = '%1 = connection code, is-IS=Maventa svaraði lestri reiknings tengingarinnar %1 án fyrirtækis. Reyndu aftur síðar.';
         ConnectionOkMsg: Label 'The connection %1 works. Maventa granted the scope %2 and the account could be read. No key or token is shown.', Comment = '%1 = connection code, %2 = scope names, is-IS=Tengingin %1 virkar. Maventa veitti heimildina %2 og hægt var að lesa reikninginn. Enginn lykill eða tóki er sýndur.';
+        BillingReferenceMissingErr: Label 'Billing Company Reference of partner connection %1 is blank. Open Maventa Partner Setup and fill it in; it may be the same company as the partner company.', Comment = '%1 = connection code, is-IS=Tilvísun reikningsfyrirtækis samstarfstengingarinnar %1 er auð. Opnaðu Uppsetningu Maventa-samstarfsaðila og fylltu hana út; hún má vera sama fyrirtæki og fyrirtæki samstarfsaðilans.';
+        BillingScopeAloneErr: Label 'The scope billing:reports is available only to partner connections.', Comment = 'is-IS=Heimildin billing:reports er aðeins í boði fyrir samstarfstengingar.';
+        BillingScopeTok: Label 'billing:reports', Locked = true;
         NoCodeTxt: Label 'none', Comment = 'is-IS=enginn';
 
     /// <summary>Refuses a connection code that cannot be part of a secret reference.</summary>
@@ -283,7 +286,18 @@ codeunit 10075952 "Maventa Token ori"
         exit(AcquireToken(false, ConnectionCode, 'global company:read company:write'));
     end;
 
+    /// <summary>Acquires the fixed billing:reports token of a partner connection after checking the partner read capability. client_id is Billing Company Reference.</summary>
+    internal procedure GetBillingToken(PartnerCode: Code[20]): SecretText
+    var
+        CompanyLink: Record "Maventa Company Link ori";
+    begin
+        if not CompanyLink.ReadPermission() then
+            Error(NoPartnerCapabilityErr);
+        exit(AcquireToken(true, PartnerCode, BillingScopeTok));
+    end;
+
     [NonDebuggable]
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Partner Setup ori", 'RM')]
     local procedure AcquireToken(Partner: Boolean; ConnectionCode: Code[20]; Scopes: Text): SecretText
     var
         SecretStore: Codeunit "Secret Store ori";
@@ -302,10 +316,19 @@ codeunit 10075952 "Maventa Token ori"
         ExpiresIn: Integer;
         StatusCode: Integer;
         AppId: Guid;
+        Billing: Boolean;
     begin
         AppId := GetAppId();
         RequestedSet := NormalizeScopes(Scopes);
+        Billing := RequestedSet = BillingScopeTok;
         ReadConnection(Partner, ConnectionCode, Environment, CompanyReference, TokenCode, ExpiresAt, CachedScopes);
+        if Billing then begin
+            if not Partner then
+                Error(BillingScopeAloneErr);
+            CompanyReference := ReadBillingReference(ConnectionCode);
+            if IsNullGuid(CompanyReference) then
+                Error(BillingReferenceMissingErr, ConnectionCode);
+        end;
         if Environment <> Environment::Test then
             Error(NotTestEnvironmentErr, ConnectionCode);
         if (CachedScopes = RequestedSet) and (ExpiresAt > CurrentDateTime() + RenewMarginMs()) then
@@ -606,6 +629,18 @@ codeunit 10075952 "Maventa Token ori"
         exit(MaventaSetup.Environment);
     end;
 
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Partner Setup ori", 'R')]
+    local procedure ReadBillingReference(ConnectionCode: Code[20]): Guid
+    var
+        PartnerSetup: Record "Maventa Partner Setup ori";
+    begin
+        PartnerSetup.ReadIsolation := IsolationLevel::ReadCommitted;
+        if not PartnerSetup.Get(ConnectionCode) then
+            Error(PartnerNotConfiguredErr, ConnectionCode);
+        exit(PartnerSetup."Billing Company Reference");
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Partner Setup ori", 'R')]
     local procedure ReadConnection(Partner: Boolean; ConnectionCode: Code[20]; var Environment: Enum "Maventa Environment ori"; var CompanyReference: Guid; var TokenCode: Code[50]; var ExpiresAt: DateTime; var CachedScopes: Text)
     var
         MaventaSetup: Record "Maventa Setup ori";
@@ -645,6 +680,7 @@ codeunit 10075952 "Maventa Token ori"
     end;
 
     [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Setup ori", 'RM')]
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Partner Setup ori", 'RM')]
     local procedure SaveTokenMetadata(Partner: Boolean; ConnectionCode: Code[20]; ExpiresAt: DateTime; ScopeSet: Text)
     var
         MaventaSetup: Record "Maventa Setup ori";

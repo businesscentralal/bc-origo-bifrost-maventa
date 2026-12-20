@@ -82,6 +82,12 @@ table 10075926 "Maventa Partner Setup ori"
             Caption = 'Billing Company Reference', Comment = 'is-IS=Tilvísun reikningsfyrirtækis';
             DataClassification = OrganizationIdentifiableInformation;
             ToolTip = 'Specifies the Maventa company UUID used for partner billing reports.', Comment = 'is-IS=Tilgreinir UUID Maventa-fyrirtækis sem er notað fyrir reikningsskýrslur samstarfsaðila.';
+
+            trigger OnValidate()
+            begin
+                if "Billing Company Reference" <> xRec."Billing Company Reference" then
+                    ClearTokenCache();
+            end;
         }
         field(10077813; "Token Secret Code"; Code[50])
         {

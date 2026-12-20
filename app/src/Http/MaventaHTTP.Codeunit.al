@@ -17,6 +17,8 @@ codeunit 10075951 "Maventa HTTP ori"
     var
         TestHostTok: Label 'https://ax-stage.maventa.com', Locked = true;
         ProductionHostTok: Label 'https://ax.maventa.com', Locked = true;
+        BillingTestHostTok: Label 'https://bling-stage.maventa.com', Locked = true;
+        BillingTestOnlyErr: Label 'Billing reports are available only in the Test environment until the production release of Bifrost Maventa.', Comment = 'is-IS=Reikningsskýrslur eru aðeins í boði í Prófunarumhverfi þar til útgáfa Bifrost Maventa í raunumhverfi liggur fyrir.';
         RetryAfterTok: Label 'Retry-After', Locked = true;
         BearerTok: Label 'Bearer %1', Locked = true;
         TimeoutRangeErr: Label 'The timeout must be between 1 and %1 milliseconds.', Comment = '%1 = the upper limit in milliseconds, is-IS=Tímamörkin verða að vera á bilinu 1 til %1 millisekúndur.';
@@ -115,6 +117,32 @@ codeunit 10075951 "Maventa HTTP ori"
     /// <returns>Integer. The number of HTTP requests this call sent.</returns>
     [NonDebuggable]
     procedure Send(Environment: Enum "Maventa Environment ori"; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; var StatusCode: Integer; var ResponseText: Text) Requests: Integer
+    begin
+        exit(SendTo(BaseUrl(Environment), Method, Path, FormBody, HasBody, AccessToken, HasToken, TimeoutMs, Retryable, PublicBodyPart, StatusCode, ResponseText));
+    end;
+
+    /// <summary>
+    /// Sends one bearer-token GET to the fixed Billing API host (bling-stage.maventa.com, Test only). No caller-controlled host or scope.
+    /// </summary>
+    /// <param name="Environment">The environment, already read back from the connection. Only Test is allowed.</param>
+    /// <param name="Path">The path below the host, starting with a slash.</param>
+    /// <param name="AccessToken">The bearer token.</param>
+    /// <param name="TimeoutMs">The timeout in milliseconds, 1 to 30,000.</param>
+    /// <param name="StatusCode">Receives the final HTTP status code.</param>
+    /// <param name="ResponseText">Receives the final answer body.</param>
+    /// <returns>Integer. The number of HTTP requests this call sent.</returns>
+    [NonDebuggable]
+    procedure SendBilling(Environment: Enum "Maventa Environment ori"; Path: Text; AccessToken: SecretText; TimeoutMs: Integer; var StatusCode: Integer; var ResponseText: Text): Integer
+    var
+        EmptyBody: SecretText;
+    begin
+        if Environment <> Environment::Test then
+            Error(BillingTestOnlyErr);
+        exit(SendTo(BillingTestHostTok, 'GET', Path, EmptyBody, false, AccessToken, true, TimeoutMs, true, '', StatusCode, ResponseText));
+    end;
+
+    [NonDebuggable]
+    local procedure SendTo(HostUrl: Text; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; var StatusCode: Integer; var ResponseText: Text) Requests: Integer
     var
         Client: HttpClient;
         Request: HttpRequestMessage;
@@ -132,8 +160,8 @@ codeunit 10075951 "Maventa HTTP ori"
         Attempt: Integer;
     begin
         CheckTimeout(TimeoutMs);
-        Url := BaseUrl(Environment) + Path;
-        if not IsAllowedUrl(Environment, Url) then
+        Url := HostUrl + Path;
+        if not (Url.StartsWith(HostUrl + '/') and (StrPos(Url, '@') = 0) and (StrPos(Url, '\') = 0)) then
             Error(HostNotAllowedErr);
         StatusCode := 0;
         ResponseText := '';
