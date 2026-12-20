@@ -201,6 +201,42 @@ codeunit 99619 "Mav P4 Tests ori"
         end;
     end;
 
+    /// <summary>AC3 (review 7893190005): retention and the current month use the UTC calendar date, never the session's time zone. 2026-10-16 00:30 UTC is October 16: July is refused and September named; 2026-10-15 23:30 UTC is still October 15: July is readable.</summary>
+    [Test]
+    procedure AC3_RetentionUsesUtcCalendarDate()
+    var
+        Billing: Codeunit "Maventa Billing Mgt ori";
+        AfterCutoff: DateTime;
+        BeforeCutoff: DateTime;
+        Response: Text;
+    begin
+        Evaluate(AfterCutoff, '2026-10-16T00:30:00Z', 9);
+        Evaluate(BeforeCutoff, '2026-10-15T23:30:00Z', 9);
+        Assert.AreEqual(DMY2Date(16, 10, 2026), Billing.UtcDate(AfterCutoff), 'UTC date after midnight UTC.');
+        Assert.AreEqual(DMY2Date(15, 10, 2026), Billing.UtcDate(BeforeCutoff), 'UTC date before midnight UTC.');
+        foreach Lcid in Languages() do begin
+            Initialize(2026, 10, 16);
+            ClockNow := AfterCutoff;
+            CreatePartner(true);
+            SetRole('MAV PtnrRead ori');
+            EnqueueToken();
+            Enqueue(200, StrSubstNo(AvailableTok, '2026-09'));
+            Response := DispatchText(Request(PartnerCode, 2026, 7));
+            Assert.IsTrue(Response.Contains('PeriodUnavailable') and Response.Contains('2026-09'), 'After 15 October UTC only September remains: ' + Response);
+            Assert.AreEqual(2, Calls, 'No report call.');
+            Cleanup();
+            Initialize(2026, 10, 15);
+            ClockNow := BeforeCutoff;
+            CreatePartner(true);
+            SetRole('MAV PtnrRead ori');
+            EnqueueToken();
+            Enqueue(200, StrSubstNo(AvailableTok, '2026-09'));
+            Enqueue(200, '[]');
+            Dispatch(Request(PartnerCode, 2026, 7));
+            Cleanup();
+        end;
+    end;
+
     /// <summary>AC3: missing, malformed and future markers are refused without a report call.</summary>
     [Test]
     procedure AC3_InvalidMarkerRefused()

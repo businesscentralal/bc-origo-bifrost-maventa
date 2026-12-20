@@ -50,7 +50,7 @@ codeunit 10075961 "Maventa Billing Mgt ori"
         Month := ReadInteger(Request, 'month', 2);
         if (Year < 1) or (Month < 1) or (Month > 12) then
             Error(InputErr);
-        if MonthIndex(Year, Month) > MonthIndex(Date2DMY(DT2Date(Now()), 3), Date2DMY(DT2Date(Now()), 2)) then
+        if MonthIndex(Year, Month) > CurrentIndex() then
             Error(FutureErr, MonthText(MonthIndex(Year, Month)));
     end;
 
@@ -95,7 +95,7 @@ codeunit 10075961 "Maventa Billing Mgt ori"
         Today: Date;
         Cutoff: Date;
     begin
-        Today := DT2Date(Now());
+        Today := UtcToday();
         QuarterStart := (Current div 12) * 12 + ((Current mod 12) div 3) * 3;
         Oldest := Current - 1;
         if QuarterStart < Oldest then
@@ -118,8 +118,33 @@ codeunit 10075961 "Maventa Billing Mgt ori"
     end;
 
     local procedure CurrentIndex(): Integer
+    var
+        UtcDay: Date;
     begin
-        exit(MonthIndex(Date2DMY(DT2Date(Now()), 3), Date2DMY(DT2Date(Now()), 2)));
+        UtcDay := UtcToday();
+        exit(MonthIndex(Date2DMY(UtcDay, 3), Date2DMY(UtcDay, 2)));
+    end;
+
+    /// <summary>The current UTC calendar date. All eligibility and staleness checks use it, never the session's time zone.</summary>
+    procedure UtcToday(): Date
+    begin
+        exit(UtcDate(Now()));
+    end;
+
+    /// <summary>The UTC calendar date of a point in time. DT2Date would return the date in the user's time zone.</summary>
+    procedure UtcDate(Value: DateTime): Date
+    var
+        UtcText: Text;
+        Year: Integer;
+        Month: Integer;
+        Day: Integer;
+    begin
+        // Format standard 9 writes the point in time as XML/ISO 8601 in UTC: YYYY-MM-DDThh:mm:ss[.fff]Z.
+        UtcText := Format(Value, 0, 9);
+        Evaluate(Year, CopyStr(UtcText, 1, 4));
+        Evaluate(Month, CopyStr(UtcText, 6, 2));
+        Evaluate(Day, CopyStr(UtcText, 9, 2));
+        exit(DMY2Date(Day, Month, Year));
     end;
 
     /// <summary>The current time. Server time, which is UTC in Business Central online. Subscribers may replace it in tests.</summary>

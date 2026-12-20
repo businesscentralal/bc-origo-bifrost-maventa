@@ -134,11 +134,14 @@ page 10075967 "Maventa Billing Counts ori"
     trigger OnOpenPage()
     var
         CompanyLink: Record "Maventa Company Link ori";
+        Billing: Codeunit "Maventa Billing Mgt ori";
+        UtcDay: Date;
     begin
         if not CompanyLink.ReadPermission() then
             Error(NoCapabilityErr);
-        Year := Date2DMY(Today(), 3);
-        Month := Date2DMY(Today(), 2);
+        UtcDay := Billing.UtcToday();
+        Year := Date2DMY(UtcDay, 3);
+        Month := Date2DMY(UtcDay, 2);
     end;
 
     local procedure ReadFromMaventa()
