@@ -108,5 +108,9 @@ table 10075927 "Maventa Company Link ori"
         {
             Clustered = true;
         }
+        key(PartnerProvider; "Partner Code", Environment, "Provider Company Id")
+        {
+            Unique = true;
+        }
     }
 }

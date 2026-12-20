@@ -298,6 +298,18 @@ codeunit 10075952 "Maventa Token ori"
         exit(AcquireToken(false, ConnectionCode, Scope));
     end;
 
+    /// <summary>Acquires only the fixed partner lookup or company-read scope after the real partner-read capability check.</summary>
+    internal procedure GetPartnerReadToken(ConnectionCode: Code[20]; Scopes: Text): SecretText
+    var
+        Link: Record "Maventa Company Link ori";
+    begin
+        if not Link.ReadPermission() then
+            Error(NoPartnerCapabilityErr);
+        if not (Scopes in ['partner:lookups', 'company:read']) then
+            Error(NoPartnerCapabilityErr);
+        exit(AcquireToken(true, ConnectionCode, Scopes));
+    end;
+
     [NonDebuggable]
     local procedure AcquireToken(Partner: Boolean; ConnectionCode: Code[20]; Scopes: Text): SecretText
     var
@@ -621,6 +633,7 @@ codeunit 10075952 "Maventa Token ori"
         exit(MaventaSetup.Environment);
     end;
 
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Partner Setup ori", 'R')]
     local procedure ReadConnection(Partner: Boolean; ConnectionCode: Code[20]; var Environment: Enum "Maventa Environment ori"; var CompanyReference: Guid; var TokenCode: Code[50]; var ExpiresAt: DateTime; var CachedScopes: Text)
     var
         MaventaSetup: Record "Maventa Setup ori";
@@ -660,6 +673,7 @@ codeunit 10075952 "Maventa Token ori"
     end;
 
     [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Setup ori", 'RM')]
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Partner Setup ori", 'RM')]
     local procedure SaveTokenMetadata(Partner: Boolean; ConnectionCode: Code[20]; ExpiresAt: DateTime; ScopeSet: Text)
     var
         MaventaSetup: Record "Maventa Setup ori";

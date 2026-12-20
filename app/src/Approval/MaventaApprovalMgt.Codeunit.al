@@ -30,6 +30,7 @@ codeunit 10075953 "Maventa Approval Mgt ori"
         NotApprovedErr: Label 'The request has no valid approval (state %1). A person with the capability for this connection must approve it on the Maventa Approvals page first.', Comment = '%1 = state, is-IS=Beiðnin hefur ekki gilda samþykkt (staða %1). Einstaklingur með heimild fyrir þessa tengingu verður fyrst að samþykkja hana á síðunni Maventa-samþykktir.';
         ConfirmApproveQst: Label 'Approve this Maventa request?\\%1\\Operation: %2, connection: %3. The approval is valid for this exact request only.', Comment = '%1 = summary, %2 = operation, %3 = connection code, is-IS=Samþykkja þessa Maventa-beiðni?\\%1\\Aðgerð: %2, tenging: %3. Samþykktin gildir aðeins fyrir nákvæmlega þessa beiðni.';
         RejectedErr: Label 'The approval was not confirmed. Nothing changed.', Comment = 'is-IS=Samþykktin var ekki staðfest. Engu var breytt.';
+        UnresolvedCreateErr: Label 'A previous create for this partner is still in progress or unknown. Resolve it on Maventa Approvals before preparing another request.', Comment = 'is-IS=Fyrri stofnun fyrir þennan samstarfsaðila er enn í vinnslu eða óviss. Leystu hana á síðunni Maventa-samþykktir áður en önnur beiðni er undirbúin.';
         NotPersonErr: Label 'Only a person can approve or refuse a Maventa request, on the Maventa Approvals page.', Comment = 'is-IS=Aðeins einstaklingur getur samþykkt eða hafnað Maventa-beiðni, á síðunni Maventa-samþykktir.';
 
     /// <summary>The connection kind text of customer connections.</summary>
@@ -73,6 +74,9 @@ codeunit 10075953 "Maventa Approval Mgt ori"
         Hash: Text[64];
         Revision: Integer;
     begin
+        MaventaToken.CheckCapability(Partner);
+        if Partner then
+            LockPartner(ConnectionCode);
         if Operation = '' then
             Error(OperationMissingErr);
         if IsNullGuid(RequestId) then
@@ -94,6 +98,9 @@ codeunit 10075953 "Maventa Approval Mgt ori"
                 Error(DuplicateChangedErr, Format(RequestId, 0, 4), Operation);
             exit(Approval."Approval Id");
         end;
+
+        if Partner and (Operation in ['Maventa.PartnerCompany.Create', 'Maventa.PartnerUser.Create']) then
+            CheckUnresolvedCreate(ConnectionCode, Operation, RequestId);
 
         Approval.Init();
         Approval."Approval Id" := CreateGuid();
@@ -229,19 +236,30 @@ codeunit 10075953 "Maventa Approval Mgt ori"
     [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Approval ori", 'RM')]
     procedure ConsumeByApprovalId(ApprovalId: Guid; ConnectionCode: Code[20]; CanonicalRequest: Text; TimeoutMs: Integer; var Approval: Record "Maventa Approval ori") SendWrite: Boolean
     begin
-        MaventaToken.CheckCapability(false);
+        exit(ConsumeOperationByApprovalId(false, 'Maventa.Vendor.Link', ApprovalId, ConnectionCode, CanonicalRequest, TimeoutMs, Approval));
+    end;
+
+    /// <summary>Claims a payload-bound operation once; committed outcomes are replayed without another provider write.</summary>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Approval ori", 'RM')]
+    procedure ConsumeOperationByApprovalId(Partner: Boolean; Operation: Text[100]; ApprovalId: Guid; ConnectionCode: Code[20]; CanonicalRequest: Text; TimeoutMs: Integer; var Approval: Record "Maventa Approval ori") SendWrite: Boolean
+    begin
+        MaventaToken.CheckCapability(Partner);
+        if Partner then
+            LockPartner(ConnectionCode);
         Approval.ReadIsolation := IsolationLevel::UpdLock;
         if not Approval.Get(ApprovalId) then
             Error(NotFoundErr);
-        if (Approval."Connection Kind" <> CustomerKindTok) or (Approval."Connection Code" <> ConnectionCode) or (Approval.Operation <> 'Maventa.Vendor.Link') then
+        if (Approval."Connection Kind" <> KindText(Partner)) or (Approval."Connection Code" <> ConnectionCode) or (Approval.Operation <> Operation) then
             Error(PayloadChangedErr);
         if Approval."Payload SHA256" <> PayloadHash(CanonicalRequest) then
             Error(PayloadChangedErr);
-        if Approval."Credential Revision" <> MaventaToken.GetCredentialRevision(false, ConnectionCode) then
+        if Approval."Credential Revision" <> MaventaToken.GetCredentialRevision(Partner, ConnectionCode) then
             Error(CredentialChangedErr, ConnectionCode);
         case Approval.State of
             Approval.State::Approved:
                 begin
+                    if Partner and (Operation in ['Maventa.PartnerCompany.Create', 'Maventa.PartnerUser.Create']) then
+                        CheckUnresolvedCreate(ConnectionCode, Operation, Approval."Request Id");
                     if ApprovalClock() > Approval."Expires At" then
                         Error(ExpiredErr);
                     Approval.State := Approval.State::Consumed;
@@ -266,9 +284,18 @@ codeunit 10075953 "Maventa Approval Mgt ori"
     [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Approval ori", 'RM')]
     procedure RecordOutcome(ApprovalId: Guid; State: Enum "Maventa Approval State ori"; StatusCode: Integer; var Approval: Record "Maventa Approval ori")
     begin
-        MaventaToken.CheckCapability(false);
+        RecordOperationOutcome(false, 'Maventa.Vendor.Link', ApprovalId, State, StatusCode, Approval);
+    end;
+
+    /// <summary>Records a bound operation outcome without overwriting a terminal result.</summary>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Approval ori", 'RM')]
+    procedure RecordOperationOutcome(Partner: Boolean; Operation: Text[100]; ApprovalId: Guid; State: Enum "Maventa Approval State ori"; StatusCode: Integer; var Approval: Record "Maventa Approval ori")
+    begin
+        MaventaToken.CheckCapability(Partner);
         Approval.ReadIsolation := IsolationLevel::UpdLock;
         Approval.Get(ApprovalId);
+        if (Approval."Connection Kind" <> KindText(Partner)) or (Approval.Operation <> Operation) then
+            Error(PayloadChangedErr);
         if not (Approval.State in [Approval.State::Completed, Approval.State::Failed]) then begin
             Approval.State := State;
             Approval."Outcome At" := ApprovalClock();
@@ -276,6 +303,28 @@ codeunit 10075953 "Maventa Approval Mgt ori"
             Approval.Modify();
         end;
         Commit();
+    end;
+
+    local procedure CheckUnresolvedCreate(ConnectionCode: Code[20]; Operation: Text[100]; RequestId: Guid)
+    var
+        OtherApproval: Record "Maventa Approval ori";
+    begin
+        OtherApproval.ReadIsolation := IsolationLevel::UpdLock;
+        OtherApproval.SetRange("Connection Kind", PartnerKindTok);
+        OtherApproval.SetRange("Connection Code", ConnectionCode);
+        OtherApproval.SetRange(Operation, Operation);
+        OtherApproval.SetFilter("Request Id", '<>%1', RequestId);
+        OtherApproval.SetFilter(State, '%1|%2', OtherApproval.State::Consumed, OtherApproval.State::Unknown);
+        if not OtherApproval.IsEmpty() then
+            Error(UnresolvedCreateErr);
+    end;
+
+    local procedure LockPartner(ConnectionCode: Code[20])
+    var
+        PartnerSetup: Record "Maventa Partner Setup ori";
+    begin
+        PartnerSetup.ReadIsolation := IsolationLevel::UpdLock;
+        PartnerSetup.Get(ConnectionCode);
     end;
 
     local procedure ApprovalClock() Now: DateTime

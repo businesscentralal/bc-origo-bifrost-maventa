@@ -5,6 +5,11 @@ using Origo.Bifrost.Maventa;
 using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
 using System.Utilities;
+using Microsoft.Finance.GeneralLedger.Ledger;
+using Microsoft.Purchases.Document;
+using Microsoft.Purchases.History;
+using Microsoft.Sales.Document;
+using Microsoft.Sales.History;
 
 /// <summary>M2 public-dispatch tests (receiver, endpoint, operator lookups and Validator) in 1033 and 1039, with real capabilities, synthetic HTTP and no network.</summary>
 codeunit 99606 "Mav M2 Tests ori"
@@ -122,6 +127,8 @@ codeunit 99606 "Mav M2 Tests ori"
             Payloads.Add(Prefix + '"networks":["PEPPOL"],"query":"Alpha","pageSize":101}');
             Payloads.Add(Prefix + '"networks":["PEPPOL"],"query":"Alpha","pageSize":"5"}');
             Payloads.Add(Prefix + '"networks":["PEPPOL"],"query":"Alpha","bid":"123"}');
+            Payloads.Add(Prefix + '"networks":["PEPPOL"],"query":"Alpha","connectionCode|networks":true}');
+            Payloads.Add(Prefix + '"networks":["PEPPOL"],"query":"Alpha","networks|query":true}');
             Payloads.Add('{"networks":["PEPPOL"],"query":"Alpha"}');
             Payloads.Add('{"connectionCode":"XNONE","networks":["PEPPOL"],"query":"Alpha"}');
             foreach Payload in Payloads do
@@ -256,9 +263,11 @@ codeunit 99606 "Mav M2 Tests ori"
         Token: JsonToken;
         Text: Text;
         Outcome: Text;
+        State: Text;
     begin
         foreach Lcid in Languages() do begin
             Initialize();
+            State := BusinessState();
             foreach Outcome in ValidatorOutcomes() do begin
                 StagingId := Stage(XmlTok, 'invoice.xml', 'application/xml');
                 Enqueue(200, ValidatorBody(Outcome));
@@ -279,6 +288,7 @@ codeunit 99606 "Mav M2 Tests ori"
                 Assert.IsFalse(BlobExists(StagingId), 'The staged file is consumed after an answer.');
                 Result.WriteTo(Text);
                 Assert.IsFalse(Text.Contains('bift-test-secret-leak'), 'Unknown provider fields ignored.');
+                Assert.AreEqual(State, BusinessState(), 'A validation creates no invoice, business record or approval.');
             end;
             Assert.AreEqual(3, Calls, 'One provider call per validation.');
             Assert.AreEqual('POST', Methods.Get(1), 'POST.');
@@ -293,13 +303,18 @@ codeunit 99606 "Mav M2 Tests ori"
     procedure AC3_ValidateUnknownDocumentRefusal()
     var
         StagingId: Guid;
+        State: Text;
         Text: Text;
     begin
         foreach Lcid in Languages() do begin
             Initialize();
+            State := BusinessState();
             StagingId := Stage('<Incomplete/>', 'incomplete.xml', 'application/xml');
+            Assert.IsTrue(BlobExists(StagingId), 'The staged file exists before the call.');
             Enqueue(400, UnknownDocTok);
             Text := Refused(4, ValidatePayload(StagingId, 'incomplete.xml'));
+            Assert.AreEqual(BlobExistsAfterRefusal(), BlobExists(StagingId), 'Staged file restored by the dispatch rollback after the provider refusal.');
+            Assert.AreEqual(State, BusinessState(), 'No invoice, business record or approval after the refusal.');
             Assert.AreEqual(1, Calls, 'Exactly one provider call, never retried.');
             Assert.IsTrue(Text.Contains('UNKNOWN_DOCUMENT'), 'Code named.');
             Assert.IsTrue(Text.Contains('400'), 'Status named.');
@@ -310,6 +325,7 @@ codeunit 99606 "Mav M2 Tests ori"
             Text := Refused(4, ValidatePayload(StagingId, 'incomplete.xml'));
             Assert.AreEqual(2, Calls, 'Other 400 is not retried.');
             Assert.IsFalse(Text.Contains('bift-test-secret-leak'), 'No provider text.');
+            Assert.AreEqual(State, BusinessState(), 'No business state after the other 400 refusal.');
         end;
     end;
 
@@ -319,9 +335,11 @@ codeunit 99606 "Mav M2 Tests ori"
     var
         Setup: Record "Maventa Setup ori";
         StagingId: Guid;
+        State: Text;
     begin
         foreach Lcid in Languages() do begin
             Initialize();
+            State := BusinessState();
             StagingId := Stage(XmlTok, 'invoice.xml', 'application/xml');
             Refused(4, ValidatePayload(StagingId, 'invoice.pdf'));
             Refused(4, ValidatePayload(StagingId, '.xml'));
@@ -343,6 +361,7 @@ codeunit 99606 "Mav M2 Tests ori"
             Refused(4, ValidatePayload(Stage(XmlTok, 'big.xml', 'application/xml'), 'big.xml'));
             Assert.AreEqual(0, Calls, 'No provider call, not even a token request.');
             Assert.AreEqual(0, TokenScopes.Count(), 'No token request.');
+            Assert.AreEqual(State, BusinessState(), 'No business state after the refusals.');
         end;
     end;
 
@@ -483,6 +502,28 @@ codeunit 99606 "Mav M2 Tests ori"
         Assert.IsFalse(HttpMgt.IsAllowedValidatorUrl(Environment::Test, 'https://validator-stage.maventa.com/@evil'), 'No @.');
         Assert.IsFalse(HttpMgt.IsAllowedValidatorUrl(Environment::Test, 'https://validator-stage.maventa.com.evil.test/v1/validate'), 'No look-alike host.');
         Assert.IsFalse(HttpMgt.IsAllowedValidatorUrl(Environment::Test, 'http://validator-stage.maventa.com/v1/validate'), 'HTTPS only.');
+    end;
+
+    /// <summary>Whether the staged blob is expected to exist after a provider refusal: the dispatch rollback restores the taken blob (ruling 7809409641, point 3); Foundation retention removes it later.</summary>
+    local procedure BlobExistsAfterRefusal(): Boolean
+    begin
+        exit(true);
+    end;
+
+    /// <summary>Counts the business records and Maventa approvals that a read must never create.</summary>
+    local procedure BusinessState() State: Text
+    var
+        SalesHeader: Record "Sales Header";
+        PurchaseHeader: Record "Purchase Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        GLEntry: Record "G/L Entry";
+        Approval: Record "Maventa Approval ori";
+    begin
+        SetRole('MAV Admin ori');
+        LowerPermissions.AddPermissionSet('D365 READ');
+        State := StrSubstNo('%1|%2|%3|%4|%5|%6', SalesHeader.Count(), PurchaseHeader.Count(), SalesInvoiceHeader.Count(), PurchInvHeader.Count(), GLEntry.Count(), Approval.Count());
+        SetRole('BIFROST MAVRead ori');
     end;
 
     local procedure Languages() Values: List of [Integer]

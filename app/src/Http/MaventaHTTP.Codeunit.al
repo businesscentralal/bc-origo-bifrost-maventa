@@ -163,6 +163,17 @@ codeunit 10075951 "Maventa HTTP ori"
         exit(SendCore(true, Environment, 'POST', Path, MultipartBody, true, 'multipart/form-data; boundary=' + Boundary, AccessToken, true, TimeoutMs, true, 'content-type=multipart/form-data;part=file', StatusCode, ResponseText));
     end;
 
+    /// <summary>Sends one non-retryable onboarding write using its provider-declared content type.</summary>
+    [NonDebuggable]
+    procedure SendCreate(Environment: Enum "Maventa Environment ori"; Path: Text; Body: SecretText; ContentType: Text; PublicBodyPart: Text; var StatusCode: Integer; var ResponseText: Text) Requests: Integer
+    var
+        EmptyToken: SecretText;
+    begin
+        if not (Path in ['/v1/users', '/v1/companies']) then
+            Error(HostNotAllowedErr);
+        exit(SendCore(false, Environment, 'POST', Path, Body, true, ContentType, EmptyToken, false, DefaultTimeout(), false, PublicBodyPart, StatusCode, ResponseText));
+    end;
+
     [NonDebuggable]
     local procedure SendCore(Validator: Boolean; Environment: Enum "Maventa Environment ori"; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; ContentType: Text; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; var StatusCode: Integer; var ResponseText: Text) Requests: Integer
     var

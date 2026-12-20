@@ -56,6 +56,13 @@ Allocated objects (record every new id here):
 | Codeunit | 10076416 | Mav Doc Validate Impl ori |
 | Enum value | 10076413-10076416 | Maventa Message Types ori (Maventa.Receivers.Lookup, Maventa.Endpoints.Lookup, Maventa.Operators.List, Maventa.Document.Validate) |
 | Test codeunit | 99606 | Mav M2 Tests ori |
+| Page | 10075935 | Maventa Company Links ori |
+| Codeunit | 10075959 | Maventa Partner Mgt ori |
+| Codeunit | 10076407 | Mav PtnrCos Lookup Impl ori |
+| Codeunit | 10076408 | Mav PtnrCos List Impl ori |
+| Codeunit | 10076409 | Mav PtnrCo Create Impl ori |
+| Codeunit | 10076410 | Mav PtnrUser Create Impl ori |
+| Test codeunit | 99604 | Mav P1a Tests ori |
 
 The test permission set 99601 was ruled on 16.12.2026 (issue #1). Its name is "Maventa Test ori" because permission set names are limited to 20 characters.
 

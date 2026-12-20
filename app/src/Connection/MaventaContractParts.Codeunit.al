@@ -298,7 +298,7 @@ codeunit 10075969 "Maventa Contract Parts ori"
         Name: Text;
     begin
         foreach Name in Request.Keys() do
-            if not Allowed.Contains('|' + Name + '|') then
+            if (StrPos(Name, '|') > 0) or not Allowed.Contains('|' + Name + '|') then
                 Error(UnknownFieldErr);
     end;
 
