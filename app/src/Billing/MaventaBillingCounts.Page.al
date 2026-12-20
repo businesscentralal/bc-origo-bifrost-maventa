@@ -52,13 +52,18 @@ page 10075967 "Maventa Billing Counts ori"
             group(Completeness)
             {
                 Caption = 'Completeness', Comment = 'is-IS=Fullgerð gögn';
-                field(StaleNotice; StaleNoticeText)
+                group(StaleGroup)
                 {
                     ShowCaption = false;
-                    Editable = false;
                     Visible = StaleVisible;
-                    Style = Unfavorable;
-                    ToolTip = 'Specifies that the latest complete month at Maventa is older than the previous month.', Comment = 'is-IS=Tilgreinir að síðasti fullgerði mánuður hjá Maventa er eldri en síðasti mánuður.';
+                    field(StaleNotice; StaleNoticeText)
+                    {
+                        ShowCaption = false;
+                        Editable = false;
+                        MultiLine = true;
+                        Style = Unfavorable;
+                        ToolTip = 'Specifies that the latest complete month at Maventa is older than the previous month.', Comment = 'is-IS=Tilgreinir að síðasti fullgerði mánuður hjá Maventa er eldri en síðasti mánuður.';
+                    }
                 }
                 field(LatestCompleteMonthField; LatestCompleteMonth)
                 {
