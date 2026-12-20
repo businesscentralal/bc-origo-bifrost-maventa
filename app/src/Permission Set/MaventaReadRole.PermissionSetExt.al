@@ -15,6 +15,10 @@ permissionsetextension 10075924 "Maventa Read Role ori" extends "BIFROST Read or
         table "Maventa Setup ori" = X,
         tabledata "Maventa Setup ori" = R,
         codeunit "Mav Conn Get Impl ori" = X,
+        codeunit "Mav Receivers Lookup Impl ori" = X,
+        codeunit "Mav Endpoints Lookup Impl ori" = X,
+        codeunit "Mav Operators List Impl ori" = X,
+        codeunit "Mav Doc Validate Impl ori" = X,
         codeunit "Maventa Contract Parts ori" = X,
         codeunit "Maventa HTTP ori" = X,
         codeunit "Maventa Token ori" = X;

@@ -50,6 +50,12 @@ Allocated objects (record every new id here):
 | Codeunit | 10076405 | Mav Conn Get Impl ori |
 | Codeunit | 10076406 | Mav Vendor Link Impl ori |
 | Test codeunit | 99603 | Mav M1b Tests ori |
+| Codeunit | 10076413 | Mav Receivers Lookup Impl ori |
+| Codeunit | 10076414 | Mav Endpoints Lookup Impl ori |
+| Codeunit | 10076415 | Mav Operators List Impl ori |
+| Codeunit | 10076416 | Mav Doc Validate Impl ori |
+| Enum value | 10076413-10076416 | Maventa Message Types ori (Maventa.Receivers.Lookup, Maventa.Endpoints.Lookup, Maventa.Operators.List, Maventa.Document.Validate) |
+| Test codeunit | 99606 | Mav M2 Tests ori |
 | Page | 10075935 | Maventa Company Links ori |
 | Codeunit | 10075959 | Maventa Partner Mgt ori |
 | Codeunit | 10076407 | Mav PtnrCos Lookup Impl ori |

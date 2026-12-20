@@ -15,6 +15,10 @@ permissionset 10075922 "BIFROST MAVRead ori"
                   tabledata "Maventa Setup ori" = R,
                   table "App Secret ori" = X,
                   codeunit "Mav Conn Get Impl ori" = X,
+                  codeunit "Mav Receivers Lookup Impl ori" = X,
+                  codeunit "Mav Endpoints Lookup Impl ori" = X,
+                  codeunit "Mav Operators List Impl ori" = X,
+                  codeunit "Mav Doc Validate Impl ori" = X,
                   codeunit "Maventa Contract Parts ori" = X,
                   codeunit "Maventa HTTP ori" = X,
                   codeunit "Maventa Token ori" = X;
