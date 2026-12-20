@@ -356,6 +356,17 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         StatusCode: Integer;
         i: Integer;
     begin
+        // Claim every row (Approved -> Unknown) under UpdLock and commit before the non-idempotent POST,
+        // so a second partner-admin session finds the row no longer eligible and cannot repeat the write.
+        for i := 1 to Rows.Count() do begin
+            AuthRequest.ReadIsolation := IsolationLevel::UpdLock;
+            AuthRequest.Get(RequestIds.Get(i), Rows.Get(i));
+            if not (AuthRequest.State in [AuthRequest.State::Pending, AuthRequest.State::Approved]) then
+                Error(StateErr);
+            AuthRequest.State := AuthRequest.State::Unknown;
+            AuthRequest.Modify(true);
+        end;
+        Commit();
         if not TrySend(Setup.Environment, Path, BodyText, AccessToken, StatusCode, ResponseText) then
             StatusCode := 0;
         case true of

@@ -29,6 +29,7 @@ codeunit 99605 "Mav P1b Tests ori"
         PublicParts: List of [Text];
         Calls: Integer;
         Writes: Integer;
+        ApprovedAtWrite: Integer;
         Bound: Boolean;
         ConfirmAnswer: Boolean;
         Lcid: Integer;
@@ -190,6 +191,7 @@ codeunit 99605 "Mav P1b Tests ori"
             AuthMgt.ActivateSingle(AuthRequest);
             Assert.AreEqual(4, Calls, 'Token, one authorization, token, one status re-read.');
             Assert.AreEqual(1, Writes, 'Exactly one authorization write.');
+            Assert.AreEqual(0, ApprovedAtWrite, 'The row is claimed (no longer Approved) and committed before the provider write, so a second session cannot repeat it.');
             Assert.IsTrue(PublicParts.Get(1).Contains('scope=company:write'), 'Exact write scope.');
             Assert.AreEqual('POST', Methods.Get(2), 'Authorization is POST.');
             Assert.IsTrue(Paths.Get(2).EndsWith('/v1/company/authorization'), 'Single endpoint.');
@@ -334,6 +336,7 @@ codeunit 99605 "Mav P1b Tests ori"
             AuthMgt.ActivateBatch(AuthRequest);
             Assert.AreEqual(5, Calls, 'Token, one batch write, token, two status re-reads.');
             Assert.AreEqual(1, Writes, 'One batch write.');
+            Assert.AreEqual(0, ApprovedAtWrite, 'Every batch row is claimed before the provider write.');
             Assert.IsTrue(PublicParts.Get(1).Contains('scope=company:write'), 'Exact write scope.');
             Assert.IsTrue(Paths.Get(2).EndsWith('/v1/companies/authorizations'), 'Batch endpoint.');
             Assert.IsTrue(PublicParts.Get(2).Contains('company_ids'), 'company_ids sent.');
@@ -767,6 +770,7 @@ codeunit 99605 "Mav P1b Tests ori"
         Clear(PublicParts);
         Calls := 0;
         Writes := 0;
+        ApprovedAtWrite := 0;
     end;
 
     local procedure Enqueue(Status: Integer; Body: Text)
@@ -787,12 +791,21 @@ codeunit 99605 "Mav P1b Tests ori"
         if (Method = 'POST') and Url.Contains('authorization') then begin
             Assert.IsFalse(Database.IsInWriteTransaction(), 'The provider write follows a committed confirmation.');
             Writes += 1;
+            ApprovedAtWrite += CountApproved();
         end;
         Sent := Statuses.Get(Calls) <> 0;
         StatusCode := Statuses.Get(Calls);
         Body := Bodies.Get(Calls);
         RetryAfter := '0';
         Handled := true;
+    end;
+
+    local procedure CountApproved(): Integer
+    var
+        AuthRequest: Record "Maventa Auth Request ori";
+    begin
+        AuthRequest.SetRange(State, AuthRequest.State::Approved);
+        exit(AuthRequest.Count());
     end;
 
     /// <summary>Exercises real person confirmation with explicit yes or cancel.</summary>
