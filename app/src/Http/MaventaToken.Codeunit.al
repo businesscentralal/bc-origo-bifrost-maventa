@@ -283,6 +283,21 @@ codeunit 10075952 "Maventa Token ori"
         exit(AcquireToken(false, ConnectionCode, 'global company:read company:write'));
     end;
 
+    /// <summary>Acquires a fixed read scope of the M2 lookups and validation (lookup or validate), after checking the customer read capability.</summary>
+    /// <param name="ConnectionCode">The customer connection code.</param>
+    /// <param name="Scope">Exactly lookup or validate.</param>
+    /// <returns>SecretText. The bearer token.</returns>
+    internal procedure GetCustomerScopeToken(ConnectionCode: Code[20]; Scope: Text): SecretText
+    var
+        Setup: Record "Maventa Setup ori";
+    begin
+        if not Setup.ReadPermission() then
+            Error(NoCustomerCapabilityErr);
+        if not (Scope in ['lookup', 'validate']) then
+            Error(NoCustomerCapabilityErr);
+        exit(AcquireToken(false, ConnectionCode, Scope));
+    end;
+
     [NonDebuggable]
     local procedure AcquireToken(Partner: Boolean; ConnectionCode: Code[20]; Scopes: Text): SecretText
     var
@@ -455,7 +470,7 @@ codeunit 10075952 "Maventa Token ori"
     local procedure IsDocumentedScope(Item: Text): Boolean
     begin
         // AutoXChange 0.85.760 /oauth2/token scope names and aliases.
-        exit(Item in ['global', 'company', 'eui', 'company:read', 'company:write', 'document:receive', 'document:send', 'lookup',
+        exit(Item in ['global', 'company', 'eui', 'company:read', 'company:write', 'document:receive', 'document:send', 'lookup', 'validate',
             'eui:open', 'receivables:assignments', 'invoice:receive', 'invoice:send', 'analysis']);
     end;
 

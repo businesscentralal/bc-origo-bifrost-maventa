@@ -1461,6 +1461,120 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Maventa-samstarfsaðili lestur</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet MAV PtnrRead ori - Property Caption</note>
         </trans-unit>
+            <trans-unit id="Codeunit 2722048044 - NamedType 2454344001" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Assign the customer read capability (BIFROST MAVRead ori) to the user.</source>
+          <target>Úthlutaðu notandanum viðskiptavinaheimild til lesturs (BIFROST MAVRead ori).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Úthlutaðu notandanum viðskiptavinaheimild til lesturs (BIFROST MAVRead ori).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Doc Validate Impl ori - NamedType CapabilityNextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2722048044 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Validate one staged XML e-invoice file with the Maventa Validator without creating any document.</source>
+          <target>Sannreyna eina XML-rafreikningsskrá úr millivistun með Maventa Validator án þess að búa til skjal.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sannreyna eina XML-rafreikningsskrá úr millivistun með Maventa Validator án þess að búa til skjal.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Doc Validate Impl ori - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2722048044 - NamedType 3352172482" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The Maventa Validator refused the file (HTTP %1, code %2). The file is not validated. Stage it again and retry later.</source>
+          <target>Maventa Validator hafnaði skránni (HTTP %1, kóði %2). Skráin er ekki sannreynd. Settu hana aftur í millivistun og reyndu síðar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Maventa Validator hafnaði skránni (HTTP %1, kóði %2). Skráin er ekki sannreynd. Settu hana aftur í millivistun og reyndu síðar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Doc Validate Impl ori - NamedType FailedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2722048044 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa validate, validator, UBL, Peppol BIS, e-invoice check, XML</source>
+          <target>Maventa-sannreynsla, sannreynir, UBL, Peppol BIS, athugun rafreiknings, XML</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Maventa-sannreynsla, sannreynir, UBL, Peppol BIS, athugun rafreiknings, XML</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Doc Validate Impl ori - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2722048044 - NamedType 2973112908" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The staged file does not exist, is not yours or was already used. Stage the XML file again and retry.</source>
+          <target>Skráin í millivistun er ekki til, er ekki þín eða hefur þegar verið notuð. Settu XML-skrána aftur í millivistun og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skráin í millivistun er ekki til, er ekki þín eða hefur þegar verið notuð. Settu XML-skrána aftur í millivistun og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Doc Validate Impl ori - NamedType NotStagedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2722048044 - NamedType 2935312819" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The staged file is not a well-formed XML file of a supported type. Stage a well-formed XML e-invoice file and retry.</source>
+          <target>Skráin í millivistun er ekki rétt mótuð XML-skrá af studdri gerð. Settu rétt mótaða XML-rafreikningsskrá í millivistun og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skráin í millivistun er ekki rétt mótuð XML-skrá af studdri gerð. Settu rétt mótaða XML-rafreikningsskrá í millivistun og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Doc Validate Impl ori - NamedType NotXmlErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2722048044 - NamedType 2296006256" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The staged file is larger than the limit of %1 bytes of the connection. No request was sent.</source>
+          <target>Skráin í millivistun er stærri en mörk tengingarinnar, %1 bæti. Engin beiðni var send.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skráin í millivistun er stærri en mörk tengingarinnar, %1 bæti. Engin beiðni var send.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Doc Validate Impl ori - NamedType TooLargeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2722048044 - NamedType 734802198" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa refused the file (HTTP 400, code UNKNOWN_DOCUMENT): the document format could not be detected. Check that the file is a supported e-invoice format, stage it again and retry.</source>
+          <target>Maventa hafnaði skránni (HTTP 400, kóði UNKNOWN_DOCUMENT): ekki tókst að greina snið skjalsins. Athugaðu að skráin sé á studdu rafreikningssniði, settu hana aftur í millivistun og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Maventa hafnaði skránni (HTTP 400, kóði UNKNOWN_DOCUMENT): ekki tókst að greina snið skjalsins. Athugaðu að skráin sé á studdu rafreikningssniði, settu hana aftur í millivistun og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Doc Validate Impl ori - NamedType UnknownDocumentErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1105240688 - NamedType 2454344001" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Assign the customer read capability (BIFROST MAVRead ori) to the user.</source>
+          <target>Úthlutaðu notandanum viðskiptavinaheimild til lesturs (BIFROST MAVRead ori).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Úthlutaðu notandanum viðskiptavinaheimild til lesturs (BIFROST MAVRead ori).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Endpoints Lookup Impl ori - NamedType CapabilityNextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1105240688 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Look up the sending options Maventa offers for one to ten business ids.</source>
+          <target>Fletta upp sendingarmöguleikum sem Maventa býður fyrir eitt til tíu viðskiptakenni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fletta upp sendingarmöguleikum sem Maventa býður fyrir eitt til tíu viðskiptakenni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Endpoints Lookup Impl ori - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1105240688 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa endpoint lookup, business id, sending options, invoice</source>
+          <target>Maventa-uppflettiþjónusta endapunkta, viðskiptakenni, sendingarmöguleikar, reikningur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Maventa-uppflettiþjónusta endapunkta, viðskiptakenni, sendingarmöguleikar, reikningur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Endpoints Lookup Impl ori - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2495943609 - NamedType 2454344001" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Assign the customer read capability (BIFROST MAVRead ori) to the user.</source>
+          <target>Úthlutaðu notandanum viðskiptavinaheimild til lesturs (BIFROST MAVRead ori).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Úthlutaðu notandanum viðskiptavinaheimild til lesturs (BIFROST MAVRead ori).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Operators List Impl ori - NamedType CapabilityNextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2495943609 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>List the operators defined by Maventa.</source>
+          <target>Birta rekstraraðila sem Maventa skilgreinir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Birta rekstraraðila sem Maventa skilgreinir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Operators List Impl ori - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2495943609 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa operators, operator list, definitions</source>
+          <target>Maventa-rekstraraðilar, rekstraraðilalisti, skilgreiningar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Maventa-rekstraraðilar, rekstraraðilalisti, skilgreiningar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Operators List Impl ori - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1776340066 - NamedType 2454344001" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Assign the customer read capability (BIFROST MAVRead ori) to the user.</source>
+          <target>Úthlutaðu notandanum viðskiptavinaheimild til lesturs (BIFROST MAVRead ori).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Úthlutaðu notandanum viðskiptavinaheimild til lesturs (BIFROST MAVRead ori).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Receivers Lookup Impl ori - NamedType CapabilityNextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1776340066 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Look up Maventa receivers by name and network and return every candidate address.</source>
+          <target>Fletta upp móttakendum í Maventa eftir nafni og neti og skila öllum mögulegum vistföngum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fletta upp móttakendum í Maventa eftir nafni og neti og skila öllum mögulegum vistföngum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Receivers Lookup Impl ori - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1776340066 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa receiver lookup, recipient, address, network, Peppol, name search</source>
+          <target>Maventa-uppflettiþjónusta móttakenda, móttakandi, vistfang, net, Peppol, nafnaleit</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Maventa-uppflettiþjónusta móttakenda, móttakandi, vistfang, net, Peppol, nafnaleit</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Receivers Lookup Impl ori - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 584968970 - NamedType 3326744153" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The request contains a field that is not part of the contract. Remove it and try again.</source>
+          <target>Beiðnin inniheldur reit sem er ekki hluti samningsins. Fjarlægðu hann og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Beiðnin inniheldur reit sem er ekki hluti samningsins. Fjarlægðu hann og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Contract Parts ori - NamedType UnknownFieldErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 584968970 - NamedType 3555830849" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The field %1 is missing or not valid. Correct the request to match the contract and try again.</source>
+          <target>Reiturinn %1 vantar eða er ógildur. Leiðréttu beiðnina þannig að hún passi við samninginn og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = field name, is-IS=Reiturinn %1 vantar eða er ógildur. Leiðréttu beiðnina þannig að hún passi við samninginn og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Contract Parts ori - NamedType FieldErr</note>
+        </trans-unit>
       </group>
     </body>
   </file>

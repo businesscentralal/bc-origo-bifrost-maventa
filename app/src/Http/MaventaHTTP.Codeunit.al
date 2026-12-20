@@ -17,6 +17,9 @@ codeunit 10075951 "Maventa HTTP ori"
     var
         TestHostTok: Label 'https://ax-stage.maventa.com', Locked = true;
         ProductionHostTok: Label 'https://ax.maventa.com', Locked = true;
+        ValidatorTestHostTok: Label 'https://validator-stage.maventa.com', Locked = true;
+        ValidatorProductionHostTok: Label 'https://validator.maventa.com', Locked = true;
+        FormContentTypeTok: Label 'application/x-www-form-urlencoded', Locked = true;
         RetryAfterTok: Label 'Retry-After', Locked = true;
         BearerTok: Label 'Bearer %1', Locked = true;
         TimeoutRangeErr: Label 'The timeout must be between 1 and %1 milliseconds.', Comment = '%1 = the upper limit in milliseconds, is-IS=Tímamörkin verða að vera á bilinu 1 til %1 millisekúndur.';
@@ -87,6 +90,28 @@ codeunit 10075951 "Maventa HTTP ori"
         end;
     end;
 
+    /// <summary>Returns the fixed Validator base address of an environment (M2).</summary>
+    /// <param name="Environment">The Maventa environment.</param>
+    /// <returns>Text. The base address, without a trailing slash.</returns>
+    procedure ValidatorBaseUrl(Environment: Enum "Maventa Environment ori"): Text
+    begin
+        case Environment of
+            Environment::Test:
+                exit(ValidatorTestHostTok);
+            Environment::Production:
+                exit(ValidatorProductionHostTok);
+        end;
+    end;
+
+    /// <summary>Tells whether an address is on the fixed HTTPS Validator host of the environment.</summary>
+    /// <param name="Environment">The Maventa environment.</param>
+    /// <param name="Url">The full address.</param>
+    /// <returns>Boolean. True when the address starts with the fixed Validator host followed by a slash.</returns>
+    procedure IsAllowedValidatorUrl(Environment: Enum "Maventa Environment ori"; Url: Text): Boolean
+    begin
+        exit(Url.StartsWith(ValidatorBaseUrl(Environment) + '/') and (StrPos(Url, '@') = 0) and (StrPos(Url, '\') = 0));
+    end;
+
     /// <summary>Tells whether an address is on the fixed HTTPS host of the environment.</summary>
     /// <param name="Environment">The Maventa environment.</param>
     /// <param name="Url">The full address.</param>
@@ -115,6 +140,31 @@ codeunit 10075951 "Maventa HTTP ori"
     /// <returns>Integer. The number of HTTP requests this call sent.</returns>
     [NonDebuggable]
     procedure Send(Environment: Enum "Maventa Environment ori"; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; var StatusCode: Integer; var ResponseText: Text) Requests: Integer
+    begin
+        exit(SendCore(false, Environment, Method, Path, FormBody, HasBody, FormContentTypeTok, AccessToken, HasToken, TimeoutMs, Retryable, PublicBodyPart, StatusCode, ResponseText));
+    end;
+
+    /// <summary>
+    /// Sends one multipart/form-data file upload (part name file) to the fixed Validator host of the environment, with the bearer token.
+    /// Same host, redirect, size, retry (429, 500, 503, transport) and secret rules as Send.
+    /// </summary>
+    /// <param name="Environment">The environment, already read back from the connection.</param>
+    /// <param name="Path">The path below the Validator host, starting with a slash.</param>
+    /// <param name="MultipartBody">The complete multipart body.</param>
+    /// <param name="Boundary">The boundary used in the body.</param>
+    /// <param name="AccessToken">The bearer token.</param>
+    /// <param name="TimeoutMs">The timeout in milliseconds, 1 to 30,000.</param>
+    /// <param name="StatusCode">Receives the final HTTP status code.</param>
+    /// <param name="ResponseText">Receives the final answer body.</param>
+    /// <returns>Integer. The number of HTTP requests this call sent.</returns>
+    [NonDebuggable]
+    procedure SendValidate(Environment: Enum "Maventa Environment ori"; Path: Text; MultipartBody: SecretText; Boundary: Text; AccessToken: SecretText; TimeoutMs: Integer; var StatusCode: Integer; var ResponseText: Text): Integer
+    begin
+        exit(SendCore(true, Environment, 'POST', Path, MultipartBody, true, 'multipart/form-data; boundary=' + Boundary, AccessToken, true, TimeoutMs, true, 'content-type=multipart/form-data;part=file', StatusCode, ResponseText));
+    end;
+
+    [NonDebuggable]
+    local procedure SendCore(Validator: Boolean; Environment: Enum "Maventa Environment ori"; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; ContentType: Text; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; var StatusCode: Integer; var ResponseText: Text) Requests: Integer
     var
         Client: HttpClient;
         Request: HttpRequestMessage;
@@ -132,9 +182,15 @@ codeunit 10075951 "Maventa HTTP ori"
         Attempt: Integer;
     begin
         CheckTimeout(TimeoutMs);
-        Url := BaseUrl(Environment) + Path;
-        if not IsAllowedUrl(Environment, Url) then
-            Error(HostNotAllowedErr);
+        if Validator then begin
+            Url := ValidatorBaseUrl(Environment) + Path;
+            if not IsAllowedValidatorUrl(Environment, Url) then
+                Error(HostNotAllowedErr);
+        end else begin
+            Url := BaseUrl(Environment) + Path;
+            if not IsAllowedUrl(Environment, Url) then
+                Error(HostNotAllowedErr);
+        end;
         StatusCode := 0;
         ResponseText := '';
 
@@ -154,7 +210,7 @@ codeunit 10075951 "Maventa HTTP ori"
                 Content.WriteFrom(FormBody);
                 Content.GetHeaders(ContentHeaders);
                 ContentHeaders.Clear();
-                ContentHeaders.Add('Content-Type', 'application/x-www-form-urlencoded');
+                ContentHeaders.Add('Content-Type', ContentType);
                 Request.Content(Content);
             end;
 
