@@ -109,9 +109,9 @@ codeunit 10076414 "Mav Endpoints Lookup Impl ori" implements "Msg Interface ori"
 
         Path := '/v1/lookup/endpoints?';
         foreach Entry in BusinessIds do
-            Path += 'business_ids=' + Parts.QueryValue(Entry) + '&';
+            Path += 'business_ids[]=' + Parts.QueryValue(Entry) + '&';
         foreach Entry in Sending do
-            Path += 'sending=' + Parts.QueryValue(Entry) + '&';
+            Path += 'sending[]=' + Parts.QueryValue(Entry) + '&';
         Path := Path.TrimEnd('&');
         if Country <> '' then
             Path += '&country=' + Country;

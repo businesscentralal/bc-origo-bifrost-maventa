@@ -119,10 +119,10 @@ codeunit 10076413 "Mav Receivers Lookup Impl ori" implements "Msg Interface ori"
 
         Path := '/v1/lookup/receivers?';
         foreach Entry in Networks do
-            Path += 'network=' + Entry + '&';
+            Path += 'network[]=' + Entry + '&';
         Path += 'name=' + Parts.QueryValue(QueryText);
         foreach Entry in Countries do
-            Path += '&country=' + Entry;
+            Path += '&country[]=' + Entry;
         if HasPage then
             Path += '&page=' + Format(Page, 0, 9);
         if HasPageSize then

@@ -68,7 +68,7 @@ codeunit 99606 "Mav M2 Tests ori"
             Assert.AreEqual(4, Result.GetInteger('nextPage'), 'Full page: next page is page + 1.');
             Assert.AreEqual(1, Calls, 'One provider call.');
             Assert.AreEqual('GET', Methods.Get(1), 'GET.');
-            Assert.AreEqual('https://ax-stage.maventa.com/v1/lookup/receivers?network=PEPPOL&network=INTERNAL&name=Alpha&country=IS&page=3&per_page=2', Urls.Get(1), 'Exact path and query.');
+            Assert.AreEqual('https://ax-stage.maventa.com/v1/lookup/receivers?network[]=PEPPOL&network[]=INTERNAL&name=Alpha&country[]=IS&page=3&per_page=2', Urls.Get(1), 'Exact path and query.');
             Assert.IsFalse(Urls.Get(1).Contains('bid='), 'Never bid for a name search.');
             Assert.AreEqual('grant_type=client_credentials&scope=lookup', TokenScopes.Get(1), 'Scope lookup.');
             Result.WriteTo(Text);
@@ -204,13 +204,13 @@ codeunit 99606 "Mav M2 Tests ori"
             Assert.AreEqual(2, Token.AsObject().GetArray('sending').Count(), 'sending kept.');
             Rows.Get(1, Token);
             Assert.AreEqual(0, Token.AsObject().GetArray('sending').Count(), 'Missing sending is empty.');
-            Assert.AreEqual('https://ax-stage.maventa.com/v1/lookup/endpoints?business_ids=biz-1&business_ids=biz%202&sending=invoice&country=IS', Urls.Get(1), 'Exact path, default sending.');
+            Assert.AreEqual('https://ax-stage.maventa.com/v1/lookup/endpoints?business_ids[]=biz-1&business_ids[]=biz%202&sending[]=invoice&country=IS', Urls.Get(1), 'Exact path, default sending.');
             Result.WriteTo(Text);
             Assert.IsFalse(Text.Contains('bift-test-secret-leak'), 'Unknown provider fields are ignored.');
             Enqueue(200, '[]');
             Result := Success(2, '{"connectionCode":"' + ConnectionCode + '","businessIds":["biz-1"],"sending":["invoice","credit_note"]}');
             Assert.AreEqual(0, Result.GetArray('endpoints').Count(), 'Empty answer is an empty list.');
-            Assert.IsTrue(Urls.Get(2).EndsWith('sending=invoice&sending=credit_note'), 'Explicit sending.');
+            Assert.IsTrue(Urls.Get(2).EndsWith('sending[]=invoice&sending[]=credit_note'), 'Explicit sending.');
             Prefix := '{"connectionCode":"' + ConnectionCode + '",';
             Payloads.Add(Prefix + '"businessIds":[]}');
             Payloads.Add(Prefix + '"businessIds":["a","b","c","d","e","f","g","h","i","j","k"]}');
