@@ -553,6 +553,42 @@ codeunit 99604 "Mav P1a Tests ori"
         end;
     end;
 
+    /// <summary>Partner admins can enter an adoption draft in both languages while persisted link fields stay read-only.</summary>
+    [Test]
+    procedure AdoptionDraft_EditableReadOnlyLinks()
+    var
+        Link: Record "Maventa Company Link ori";
+        LinksPage: TestPage "Maventa Company Links ori";
+        OriginalLanguage: Integer;
+    begin
+        OriginalLanguage := GlobalLanguage();
+        foreach Lcid in Languages() do begin
+            GlobalLanguage(Lcid);
+            Initialize();
+            SeedLink();
+            SetRole('MAV PtnrAdmin ori');
+            LinksPage.OpenEdit();
+            Assert.IsTrue(LinksPage.PartnerCode.Editable(), 'Partner selection is editable.');
+            Assert.IsTrue(LinksPage.CustomerNo.Editable(), 'Customer selection is editable.');
+            Assert.IsTrue(LinksPage.AdoptionCountry.Editable(), 'Country draft is editable.');
+            Assert.IsTrue(LinksPage.BusinessId.Editable(), 'Business identifier draft is editable.');
+            LinksPage.PartnerCode.SetValue(PartnerCode);
+            LinksPage.CustomerNo.SetValue(CustomerNo);
+            LinksPage.AdoptionCountry.SetValue('IS');
+            LinksPage.BusinessId.SetValue('X-DRAFT');
+            Assert.IsFalse(LinksPage.Adopted.Editable(), 'Stored adoption flag stays read-only.');
+            Assert.IsFalse(LinksPage.LinkCountry.Editable(), 'Stored country stays read-only.');
+            LinksPage.Close();
+            Link.SetRange("Partner Code", PartnerCode);
+            Assert.AreEqual(1, Link.Count(), 'Draft edits do not insert a link.');
+            Link.FindFirst();
+            Assert.AreEqual('X-BID', Link."Business Id", 'Draft edits do not modify a link.');
+            Assert.AreEqual(0, Calls, 'Draft edits perform no provider call.');
+            Cleanup();
+        end;
+        GlobalLanguage(OriginalLanguage);
+    end;
+
     /// <summary>Self-seeds one mocked Unknown user intent for the coordinated Web Client check; UI_CleanupFixture removes it.</summary>
     [Test]
     [HandlerFunctions('ConfirmPerson')]
