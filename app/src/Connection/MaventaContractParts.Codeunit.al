@@ -1,6 +1,7 @@
 namespace Origo.Bifrost.Maventa;
 
 using Origo.Bifrost;
+using System.Utilities;
 
 /// <summary>Shared validation, provider reads and contract chapters for customer connection messages.</summary>
 codeunit 10075969 "Maventa Contract Parts ori"
@@ -10,6 +11,7 @@ codeunit 10075969 "Maventa Contract Parts ori"
     InherentEntitlements = X;
 
     var
+        UriHelper: Codeunit Uri;
         TokenMgt: Codeunit "Maventa Token ori";
         Http: Codeunit "Maventa HTTP ori";
         InputErr: Label 'The request must contain connectionCode (1 to 20 characters) and only the documented fields. Correct the request and try again.', Comment = 'is-IS=Beiðnin verður að innihalda connectionCode (1 til 20 stafi) og aðeins skjalfesta reiti. Leiðréttu beiðnina og reyndu aftur.';
@@ -17,6 +19,8 @@ codeunit 10075969 "Maventa Contract Parts ori"
         ReadErr: Label 'Maventa read %1 failed (HTTP %2, code %3). Check the connection and its scopes, then read again later.', Comment = '%1 = fixed read path, %2 = status, %3 = sanitized code, is-IS=Maventa-lestur %1 mistókst (HTTP %2, kóði %3). Athugaðu tenginguna og heimildir hennar og lestu aftur síðar.';
         InvalidAnswerErr: Label 'Maventa read %1 returned an invalid answer. No partial result was returned. Read again later.', Comment = '%1 = fixed read path, is-IS=Maventa-lestur %1 skilaði ógildu svari. Engu hlutasvari var skilað. Lestu aftur síðar.';
         NotConfiguredErr: Label 'The Maventa connection is not enabled and complete. Complete Maventa Setup before linking.', Comment = 'is-IS=Maventa-tengingin er ekki virk og fullbúin. Ljúktu uppsetningu Maventa áður en þú tengir.';
+        FieldErr: Label 'The field %1 is missing or not valid. Correct the request to match the contract and try again.', Comment = '%1 = field name, is-IS=Reiturinn %1 vantar eða er ógildur. Leiðréttu beiðnina þannig að hún passi við samninginn og reyndu aftur.';
+        UnknownFieldErr: Label 'The request contains a field that is not part of the contract. Remove it and try again.', Comment = 'is-IS=Beiðnin inniheldur reit sem er ekki hluti samningsins. Fjarlægðu hann og reyndu aftur.';
         CountriesTok: Label '|AD|AE|AF|AG|AI|AL|AM|AO|AQ|AR|AS|AT|AU|AW|AX|AZ|BA|BB|BD|BE|BF|BG|BH|BI|BJ|BL|BM|BN|BO|BQ|BR|BS|BT|BV|BW|BY|BZ|CA|CC|CD|CF|CG|CH|CI|CK|CL|CM|CN|CO|CR|CU|CV|CW|CX|CY|CZ|DE|DJ|DK|DM|DO|DZ|EC|EE|EG|EH|ER|ES|ET|FI|FJ|FK|FM|FO|FR|GA|GB|GD|GE|GF|GG|GH|GI|GL|GM|GN|GP|GQ|GR|GS|GT|GU|GW|GY|HK|HM|HN|HR|HT|HU|ID|IE|IL|IM|IN|IO|IQ|IR|IS|IT|JE|JM|JO|JP|KE|KG|KH|KI|KM|KN|KP|KR|KW|KY|KZ|LA|LB|LC|LI|LK|LR|LS|LT|LU|LV|LY|MA|MC|MD|ME|MF|MG|MH|MK|ML|MM|MN|MO|MP|MQ|MR|MS|MT|MU|MV|MW|MX|MY|MZ|NA|NC|NE|NF|NG|NI|NL|NO|NP|NR|NU|NZ|OM|PA|PE|PF|PG|PH|PK|PL|PM|PN|PR|PS|PT|PW|PY|QA|RE|RO|RS|RU|RW|SA|SB|SC|SD|SE|SG|SH|SI|SJ|SK|SL|SM|SN|SO|SR|SS|ST|SV|SX|SY|SZ|TC|TD|TF|TG|TH|TJ|TK|TL|TM|TN|TO|TR|TT|TV|TW|TZ|UA|UG|UM|US|UY|UZ|VA|VC|VE|VG|VI|VN|VU|WF|WS|YE|YT|ZA|ZM|ZW|', Locked = true;
 
     /// <summary>Rejects every unknown field and validates the complete customer request before any HTTP.</summary>
@@ -286,6 +290,199 @@ codeunit 10075969 "Maventa Contract Parts ori"
             Notes := 'Every read retries only 429, 500, 503 and transport timeouts, at most three attempts. The result is all or nothing. current.scopes and undocumented current.company_state are ignored. Unknown provider states never imply a link.';
         exit(true);
     end;
+    /// <summary>Refuses a request field that is not in the allowed list (for example "|connectionCode|query|"), before any HTTP.</summary>
+    /// <param name="Request">The request.</param>
+    /// <param name="Allowed">The allowed field names, each between vertical bars.</param>
+    procedure ValidateFieldNames(Request: JsonObject; Allowed: Text)
+    var
+        Name: Text;
+    begin
+        foreach Name in Request.Keys() do
+            if (StrPos(Name, '|') > 0) or not Allowed.Contains('|' + Name + '|') then
+                Error(UnknownFieldErr);
+    end;
+
+    /// <summary>Validates and returns connectionCode of a request that may carry other (already checked) fields.</summary>
+    /// <param name="Request">The request.</param>
+    /// <returns>Code[20]. The connection code.</returns>
+    procedure ParseConnectionCode(Request: JsonObject) ConnectionCode: Code[20]
+    var
+        Only: JsonObject;
+        Value: JsonToken;
+        ApprovalId: Guid;
+    begin
+        if Request.Get('connectionCode', Value) then
+            Only.Add('connectionCode', Value.Clone());
+        ValidateRequest(Only, false, ConnectionCode, ApprovalId);
+    end;
+
+    /// <summary>Raises the standard refusal for an invalid or missing field.</summary>
+    /// <param name="Name">The field name.</param>
+    procedure RefuseField(Name: Text)
+    begin
+        Error(FieldErr, Name);
+    end;
+
+    /// <summary>Raises the refusal for an answer that does not match the pinned shape. Nothing partial is returned.</summary>
+    /// <param name="Path">The fixed read path.</param>
+    procedure RefuseInvalidAnswer(Path: Text)
+    begin
+        Error(InvalidAnswerErr, Path);
+    end;
+
+    /// <summary>Reads a text field: a JSON string of MinLen to MaxLen characters, not padded with blanks.</summary>
+    /// <returns>Boolean. False when the field is absent and not required; an invalid value is refused.</returns>
+    procedure GetText(Request: JsonObject; Name: Text; Required: Boolean; MinLen: Integer; MaxLen: Integer; var Result: Text): Boolean
+    var
+        Value: JsonToken;
+    begin
+        if not Request.Get(Name, Value) then begin
+            if Required then
+                RefuseField(Name);
+            exit(false);
+        end;
+        if not Value.IsValue() then
+            RefuseField(Name);
+        if not IsText(Value) then
+            RefuseField(Name);
+        Result := Value.AsValue().AsText();
+        if (StrLen(Result) < MinLen) or (StrLen(Result) > MaxLen) or (Result.Trim() <> Result) then
+            RefuseField(Name);
+        exit(true);
+    end;
+
+    /// <summary>Reads an array of text items (MinCount to MaxCount items of MinLen to MaxLen characters).</summary>
+    /// <returns>Boolean. False when the field is absent and not required; an invalid value is refused.</returns>
+    procedure GetTextList(Request: JsonObject; Name: Text; Required: Boolean; MinCount: Integer; MaxCount: Integer; MinLen: Integer; MaxLen: Integer; var Items: List of [Text]): Boolean
+    var
+        Value: JsonToken;
+        Item: JsonToken;
+        Entry: Text;
+    begin
+        Clear(Items);
+        if not Request.Get(Name, Value) then begin
+            if Required then
+                RefuseField(Name);
+            exit(false);
+        end;
+        if not Value.IsArray() then
+            RefuseField(Name);
+        if (Value.AsArray().Count() < MinCount) or (Value.AsArray().Count() > MaxCount) then
+            RefuseField(Name);
+        foreach Item in Value.AsArray() do begin
+            if not Item.IsValue() then
+                RefuseField(Name);
+            if not IsText(Item) then
+                RefuseField(Name);
+            Entry := Item.AsValue().AsText();
+            if (StrLen(Entry) < MinLen) or (StrLen(Entry) > MaxLen) or (Entry.Trim() <> Entry) then
+                RefuseField(Name);
+            Items.Add(Entry);
+        end;
+        exit(true);
+    end;
+
+    /// <summary>Reads an integer field between Minimum and Maximum (a JSON number without fraction or exponent).</summary>
+    /// <returns>Boolean. False when the field is absent; an invalid value is refused.</returns>
+    procedure GetInteger(Request: JsonObject; Name: Text; Minimum: Integer; Maximum: Integer; var Result: Integer): Boolean
+    var
+        Value: JsonToken;
+        Serialized: Text;
+    begin
+        if not Request.Get(Name, Value) then
+            exit(false);
+        if not Value.IsValue() then
+            RefuseField(Name);
+        Value.WriteTo(Serialized);
+        if (Serialized = '') or (Serialized.StartsWith('"')) or (StrLen(Serialized) > 9) or (DelChr(Serialized, '=', '0123456789') <> '') then
+            RefuseField(Name);
+        Evaluate(Result, Serialized, 9);
+        if (Result < Minimum) or (Result > Maximum) then
+            RefuseField(Name);
+        exit(true);
+    end;
+
+    /// <summary>Tells whether a text is an ISO 3166-1 alpha-2 country code in the pinned list (upper case).</summary>
+    /// <param name="Country">The code to check.</param>
+    /// <returns>Boolean. True for a known code.</returns>
+    procedure IsCountry(Country: Text): Boolean
+    begin
+        exit((StrLen(Country) = 2) and (Country = UpperCase(Country)) and CountriesTok.Contains('|' + Country + '|'));
+    end;
+
+    /// <summary>Percent-encodes one query value.</summary>
+    /// <param name="Value">The raw value.</param>
+    /// <returns>Text. The encoded value.</returns>
+    procedure QueryValue(Value: Text): Text
+    begin
+        exit(UriHelper.EscapeDataString(Value));
+    end;
+
+    /// <summary>Clips an untrusted provider string to the contract length.</summary>
+    /// <param name="Value">The provider string.</param>
+    /// <param name="MaxLen">The contract length.</param>
+    /// <returns>Text. The clipped string.</returns>
+    procedure Clip(Value: Text; MaxLen: Integer): Text
+    begin
+        exit(CopyStr(Value, 1, MaxLen));
+    end;
+
+    /// <summary>Returns the provider error code only when it looks like a code (upper case letters, digits and underscore, 3 to 40 characters); otherwise "none".</summary>
+    /// <param name="ResponseText">The provider answer body.</param>
+    /// <returns>Text. The code or none.</returns>
+    procedure ProviderCode(ResponseText: Text): Text
+    var
+        Answer: JsonObject;
+        Candidate: Text;
+    begin
+        if not Answer.ReadFrom(ResponseText) then
+            exit('none');
+        Candidate := TextProperty(Answer, 'code');
+        if (StrLen(Candidate) < 3) or (StrLen(Candidate) > 40) or (DelChr(Candidate, '=', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_') <> '') then
+            exit('none');
+        exit(Candidate);
+    end;
+
+    /// <summary>Reads a fixed lookup resource that answers a JSON array, with the shared bounded retry policy (429, 500, 503, transport; never 400 or 404).</summary>
+    /// <param name="Setup">The configured connection.</param>
+    /// <param name="AccessToken">The bearer token.</param>
+    /// <param name="FixedPath">The fixed path without query, used in errors.</param>
+    /// <param name="FullPath">The path with the encoded query.</param>
+    /// <returns>JsonArray. The rows of the answer.</returns>
+    procedure ReadList(Setup: Record "Maventa Setup ori"; AccessToken: SecretText; FixedPath: Text; FullPath: Text) Rows: JsonArray
+    var
+        Body: Text;
+        Status: Integer;
+    begin
+        if not TryRead(Setup, AccessToken, FullPath, Status, Body) then
+            Error(ReadErr, FixedPath, Status, 'none');
+        if Status <> 200 then
+            Error(ReadErr, FixedPath, Status, ProviderCode(Body));
+        if not Rows.ReadFrom(Body) then
+            Error(InvalidAnswerErr, FixedPath);
+    end;
+
+    /// <summary>Sends the validation upload with the shared bounded retry policy; a failure returns false and leaves a sanitized last error.</summary>
+    /// <param name="Setup">The configured connection.</param>
+    /// <param name="Multipart">The complete multipart body.</param>
+    /// <param name="Boundary">The boundary of the body.</param>
+    /// <param name="AccessToken">The bearer token (scope validate).</param>
+    /// <param name="Status">Receives the HTTP status.</param>
+    /// <param name="ResponseText">Receives the answer body.</param>
+    [TryFunction]
+    procedure TrySendValidate(Setup: Record "Maventa Setup ori"; Multipart: Text; Boundary: Text; AccessToken: SecretText; var Status: Integer; var ResponseText: Text)
+    begin
+        Http.SendValidate(Setup.Environment, '/v1/validate', Multipart, Boundary, AccessToken, Setup."Timeout Milliseconds", Status, ResponseText);
+    end;
+
+    /// <summary>Tells whether a JSON token is a text value.</summary>
+    /// <param name="Value">The token.</param>
+    /// <returns>Boolean. True for a string.</returns>
+    procedure IsTextToken(Value: JsonToken): Boolean
+    begin
+        exit(IsText(Value));
+    end;
+
     local procedure IsText(Value: JsonToken): Boolean
     var
         Serialized: Text;
