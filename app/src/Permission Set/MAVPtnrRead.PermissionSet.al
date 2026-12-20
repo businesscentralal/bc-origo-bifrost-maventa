@@ -16,5 +16,9 @@ permissionset 10075965 "MAV PtnrRead ori"
                   codeunit "Maventa Billing Mgt ori" = X,
                   codeunit "Maventa HTTP ori" = X,
                   codeunit "Maventa Token ori" = X,
-                  page "Maventa Billing Counts ori" = X;
+                  page "Maventa Billing Counts ori" = X,
+                  page "Maventa Company Links ori" = X,
+                  codeunit "Maventa Partner Mgt ori" = X,
+                  codeunit "Mav PtnrCos Lookup Impl ori" = X,
+                  codeunit "Mav PtnrCos List Impl ori" = X;
 }

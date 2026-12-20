@@ -296,6 +296,18 @@ codeunit 10075952 "Maventa Token ori"
         exit(AcquireToken(true, PartnerCode, BillingScopeTok));
     end;
 
+    /// <summary>Acquires only the fixed partner lookup or company-read scope after the real partner-read capability check.</summary>
+    internal procedure GetPartnerReadToken(ConnectionCode: Code[20]; Scopes: Text): SecretText
+    var
+        Link: Record "Maventa Company Link ori";
+    begin
+        if not Link.ReadPermission() then
+            Error(NoPartnerCapabilityErr);
+        if not (Scopes in ['partner:lookups', 'company:read']) then
+            Error(NoPartnerCapabilityErr);
+        exit(AcquireToken(true, ConnectionCode, Scopes));
+    end;
+
     [NonDebuggable]
     [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Partner Setup ori", 'RM')]
     local procedure AcquireToken(Partner: Boolean; ConnectionCode: Code[20]; Scopes: Text): SecretText
