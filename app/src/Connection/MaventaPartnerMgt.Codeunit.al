@@ -1,0 +1,1038 @@
+namespace Origo.Bifrost.Maventa;
+
+using Microsoft.Sales.Customer;
+using Origo.Bifrost;
+using System.Utilities;
+
+/// <summary>Validates partner requests and owns their typed provider mapping and durable onboarding recovery.</summary>
+codeunit 10075959 "Maventa Partner Mgt ori"
+{
+    Access = Internal;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    trigger OnRun()
+    begin
+        if StagedLink then
+            InsertCompanyLink(StagedSetup, StagedRequest, StagedProviderId, StagedApprovalId)
+        else
+            StoreStagedUserKey();
+    end;
+
+    var
+        StagedSetup: Record "Maventa Partner Setup ori";
+        TokenMgt: Codeunit "Maventa Token ori";
+        Http: Codeunit "Maventa HTTP ori";
+        ApprovalMgt: Codeunit "Maventa Approval Mgt ori";
+        Parts: Codeunit "Maventa Contract Parts ori";
+        StagedUserKey: SecretText;
+        StagedReference: Code[50];
+        StagedRequest: JsonObject;
+        StagedProviderId: Guid;
+        StagedApprovalId: Guid;
+        StagedLink: Boolean;
+        InputErr: Label 'The partner request has a missing, unknown or invalid field. Check the contract and prepare the request again.', Comment = 'is-IS=Í beiðni samstarfsaðila vantar reit eða reitur er óþekktur eða ógildur. Athugaðu samninginn og undirbúðu beiðnina aftur.';
+        SetupErr: Label 'An enabled Test partner connection with its keys is required in this Business Central company.', Comment = 'is-IS=Virk prófunartenging samstarfsaðila með lyklum þarf að vera í þessu Business Central-fyrirtæki.';
+        ProviderErr: Label 'Maventa refused the partner operation (HTTP %1, code %2). Check the connection and reconcile before trying another create.', Comment = '%1 = HTTP status, %2 = sanitized code, is-IS=Maventa hafnaði aðgerð samstarfsaðila (HTTP %1, kóði %2). Athugaðu tenginguna og stemmdu af áður en önnur stofnun er reynd.';
+        AnswerErr: Label 'The Maventa answer did not match the contract. Reconcile this request before creating another.', Comment = 'is-IS=Svar Maventa samræmdist ekki samningnum. Stemdu þessa beiðni af áður en önnur er stofnuð.';
+        CapabilityErr: Label 'Assign the explicit Maventa partner capability for this operation.', Comment = 'is-IS=Úthlutaðu sérstakri Maventa-samstarfsaðilaheimild fyrir þessa aðgerð.';
+        NotFreeErr: Label 'This company is not confirmed FREE, or is already reachable. List reachable companies and use the confirmed local linking action instead.', Comment = 'is-IS=Ekki hefur verið staðfest að fyrirtækið sé laust eða það er þegar aðgengilegt. Sýndu aðgengileg fyrirtæki og notaðu staðfesta staðbundna tengiaðgerð í staðinn.';
+        ExistingErr: Label 'A company link or onboarding already exists. Reconcile the existing intent; do not create another.', Comment = 'is-IS=Fyrirtækjatenging eða skráning er þegar til. Stemdu fyrirliggjandi beiðni af; stofnaðu ekki aðra.';
+        SecretErr: Label 'The secure user reference is missing or belongs to another connection. Resolve it before preparing company creation.', Comment = 'is-IS=Örugga notandatilvísun vantar eða hún tilheyrir annarri tengingu. Leystu það áður en stofnun fyrirtækis er undirbúin.';
+        PendingLbl: Label 'Approve the exact draft on Maventa Approvals, then call again with the same payload and approvalId. This type always commits.', Comment = 'is-IS=Samþykktu nákvæmlega þessi drög á síðunni Maventa-samþykktir og kallaðu aftur með sömu gögnum og approvalId. Þessi tegund framkvæmir alltaf Commit.';
+        UnknownLbl: Label 'The create outcome is unknown. Reconcile the existing approval; never repeat the provider write. Resolve a user key on Maventa Approvals.', Comment = 'is-IS=Niðurstaða stofnunar er óviss. Stemdu fyrirliggjandi samþykkt af; endurtaktu aldrei stofnun hjá þjónustuveitanda. Leystu notandalykil á síðunni Maventa-samþykktir.';
+        FailedLbl: Label 'The create was refused. Check the connection and prepare a new onboardingId only after correcting the cause.', Comment = 'is-IS=Stofnun var hafnað. Athugaðu tenginguna og undirbúðu nýtt onboardingId aðeins eftir að orsökin hefur verið leiðrétt.';
+        StatusLbl: Label 'The company link was stored. Call again with the same approvalId to read its actual state.', Comment = 'is-IS=Fyrirtækjatengingin var vistuð. Kallaðu aftur með sama approvalId til að lesa raunverulega stöðu hennar.';
+        UserSecretLbl: Label 'Maventa created-user API key', Comment = 'is-IS=API-lykill stofnaðs Maventa-notanda';
+        PersonErr: Label 'Only a person with the partner administration capability can resolve or adopt a company from the app page.', Comment = 'is-IS=Aðeins einstaklingur með stjórnunarheimild samstarfsaðila getur leyst beiðni eða tengt fyrirtæki af síðu forritsins.';
+        AdoptQst: Label 'Link this reachable Maventa company to the selected local customer? No company is created or authorized.', Comment = 'is-IS=Tengja þetta aðgengilega Maventa-fyrirtæki við valinn staðbundinn viðskiptamann? Ekkert fyrirtæki er stofnað eða auðkennt.';
+        NotCreatedQst: Label 'Have you confirmed with Maventa that no user was created? Closing this intent allows a new create. Cancel unless confirmed.', Comment = 'is-IS=Hefurðu staðfest við Maventa að enginn notandi hafi verið stofnaður? Lokun þessarar beiðni leyfir nýja stofnun. Hættu við nema það hafi verið staðfest.';
+
+    /// <summary>Adopts exactly one reachable RESERVED company after a person confirms; existing provider resources are unchanged.</summary>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Company Link ori", 'RI')]
+    procedure Adopt(PartnerCode: Code[20]; CustomerNo: Code[20]; Country: Code[2]; BusinessId: Text): Guid
+    var
+        Setup: Record "Maventa Partner Setup ori";
+        Customer: Record Customer;
+        Link: Record "Maventa Company Link ori";
+        Request: JsonObject;
+        Availability: JsonObject;
+        BusinessIds: JsonArray;
+        Companies: JsonArray;
+        Match: JsonObject;
+        Item: JsonToken;
+        Seen: List of [Guid];
+        ProviderState: Text[30];
+        OnboardingId: Guid;
+        ApprovalId: Guid;
+        ProviderId: Guid;
+    begin
+        CheckPerson();
+        if (BusinessId = '') or (StrLen(BusinessId) > 30) then
+            Error(InputErr);
+        Request.Add('partnerCode', PartnerCode);
+        Request.Add('country', Country);
+        BusinessIds.Add(BusinessId);
+        Request.Add('businessIds', BusinessIds);
+        Validate(Request, 0, PartnerCode, OnboardingId, ApprovalId);
+        RequireConnection(PartnerCode, true, Setup);
+        if not Customer.Get(CustomerNo) then
+            Error(InputErr);
+        Availability := Lookup(PartnerCode, Country, BusinessIds);
+        if Availability.GetArray('companies').GetObject(0).GetText('availability') <> 'RESERVED' then
+            Error(NotFreeErr);
+        Companies := Reachable(Setup, BusinessId, Country);
+        foreach Item in Companies do begin
+            if not Item.IsObject() then
+                Error(AnswerErr);
+            Match := Item.AsObject();
+            if RequireText(Match, 'bid', 30, true) <> BusinessId then
+                Error(AnswerErr);
+            ProviderId := ProviderGuid(Match);
+            if not Seen.Contains(ProviderId) then
+                Seen.Add(ProviderId);
+        end;
+        if Seen.Count() <> 1 then
+            Error(NotFreeErr);
+        if not Confirm(AdoptQst, false) then
+            exit;
+        Link.ReadIsolation := IsolationLevel::UpdLock;
+        Link.SetRange("Partner Code", PartnerCode);
+        Link.SetRange(Environment, Setup.Environment);
+        Link.SetRange("Provider Company Id", Seen.Get(1));
+        if Link.FindFirst() then begin
+            if (Link."Customer No." <> CustomerNo) or (Link."Business Id" <> BusinessId) then
+                Error(ExistingErr);
+            exit(Link."Link Id");
+        end;
+        Link.Init();
+        Link."Link Id" := CreateGuid();
+        Link."Partner Code" := PartnerCode;
+        Link.Environment := Setup.Environment;
+        Link."Provider Company Id" := Seen.Get(1);
+        Link."BC Company Id" := CompanyProperty.Id();
+        Link."Customer No." := CustomerNo;
+        Link.Country := Country;
+        Link."Business Id" := CopyStr(BusinessId, 1, 30);
+        Link."User Secret Code" := Setup."User Secret Code";
+        Link."Owner Verified" := true;
+        Link.Adopted := true;
+        if not TryReadState(Setup, Link, ProviderState) then
+            Error(AnswerErr);
+        Link."Provider State" := ProviderState;
+        Link.Insert(true);
+        exit(Link."Link Id");
+    end;
+
+    /// <summary>Resolves only an Unknown User.Create from the person-only approvals page. No message exposes this operation.</summary>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Approval ori", 'RM')]
+    procedure ResolveUser(ApprovalId: Guid; StoreKey: Boolean)
+    var
+        Approval: Record "Maventa Approval ori";
+        SecretStore: Codeunit "Secret Store ori";
+        Reference: Code[50];
+    begin
+        CheckPerson();
+        Approval.ReadIsolation := IsolationLevel::UpdLock;
+        Approval.Get(ApprovalId);
+        if (Approval."Connection Kind" <> ApprovalMgt.PartnerKind()) or (Approval.Operation <> TypeName(3)) or (Approval.State <> Approval.State::Unknown) then
+            Error(InputErr);
+        Reference := UserReference(Approval."Request Id");
+        if StoreKey then begin
+            SecretStore.Register(AppId(), Reference, UserSecretLbl, Enum::"Secret Scope ori"::Company);
+            if not SecretStore.SetFromDialog(AppId(), Reference) then
+                exit;
+            if not SecretStore.IsSet(AppId(), Reference) then
+                Error(SecretErr);
+            ApprovalMgt.RecordOperationOutcome(true, TypeName(3), ApprovalId, Approval.State::Completed, Approval."Outcome HTTP Status", Approval);
+        end else begin
+            if not Confirm(NotCreatedQst, false) then
+                exit;
+            ApprovalMgt.RecordOperationOutcome(true, TypeName(3), ApprovalId, Approval.State::Failed, Approval."Outcome HTTP Status", Approval);
+        end;
+    end;
+
+    local procedure CheckPerson()
+    begin
+        if not GuiAllowed() then
+            Error(PersonErr);
+        TokenMgt.CheckCapability(true);
+    end;
+
+    /// <summary>Executes the validated operation. Company creation is also callable by the customer administration page.</summary>
+    procedure Execute(Operation: Integer; Request: JsonObject) Result: JsonObject
+    var
+        PartnerCode: Code[20];
+        OnboardingId: Guid;
+        ApprovalId: Guid;
+    begin
+        if not IsEnabled(Operation >= 2) then
+            Error(CapabilityErr);
+        Validate(Request, Operation, PartnerCode, OnboardingId, ApprovalId);
+        case Operation of
+            0:
+                exit(Lookup(PartnerCode, Request.GetText('country'), Request.GetArray('businessIds')));
+            1:
+                exit(ListCompanies(PartnerCode, RequireText(Request, 'businessId', 250, false), RequireText(Request, 'country', 2, false)));
+            2, 3:
+                exit(Create(Operation, Request, PartnerCode, OnboardingId, ApprovalId));
+        end;
+        Error(InputErr);
+    end;
+
+    local procedure Create(Operation: Integer; Request: JsonObject; PartnerCode: Code[20]; OnboardingId: Guid; ApprovalId: Guid) Result: JsonObject
+    var
+        Setup: Record "Maventa Partner Setup ori";
+        Approval: Record "Maventa Approval ori";
+        SecretStore: Codeunit "Secret Store ori";
+        Canonical: Text;
+        OperationName: Text[100];
+        Reference: Code[50];
+        SendWrite: Boolean;
+    begin
+        RequireConnection(PartnerCode, true, Setup);
+        OperationName := TypeName(Operation);
+        Canonical := CanonicalRequest(Request, Operation);
+        Reference := UserReference(OnboardingId);
+        if IsNullGuid(ApprovalId) then begin
+            if Operation = 2 then
+                CheckCompanyDraft(Setup, Request, OnboardingId);
+            ApprovalId := ApprovalMgt.CreatePending(true, PartnerCode, OperationName, OnboardingId, CopyStr(OperationName, 1, 250), Canonical);
+            Result.Add('approvalId', LowerCase(Format(ApprovalId, 0, 4)));
+            Result.Add('status', 'PendingApproval');
+            Result.Add('nextStep', PendingLbl);
+            exit;
+        end;
+        // Read the bound state first, so terminal replay never repeats the FREE preflight.
+        Approval.Get(ApprovalId);
+        if (Approval."Request Id" <> OnboardingId) or (Approval."Connection Kind" <> ApprovalMgt.PartnerKind()) or
+           (Approval."Connection Code" <> PartnerCode) or (Approval.Operation <> OperationName) or
+           (Approval."Payload SHA256" <> ApprovalMgt.PayloadHash(Canonical)) then
+            Error(InputErr);
+        if (Operation = 2) and (Approval.State = Approval.State::Approved) then
+            CheckCompanyDraft(Setup, Request, OnboardingId);
+        SendWrite := ApprovalMgt.ConsumeOperationByApprovalId(true, OperationName, ApprovalId, PartnerCode, Canonical, Http.DefaultTimeout(), Approval);
+        if SendWrite then
+            if Operation = 3 then
+                CreateUser(Setup, Request, Reference, Approval)
+            else
+                CreateCompany(Setup, Request, Approval);
+        if (Operation = 3) and (Approval.State = Approval.State::Unknown) then
+            if SecretStore.IsSet(AppId(), Reference) then
+                ApprovalMgt.RecordOperationOutcome(true, OperationName, ApprovalId, Approval.State::Completed, Approval."Outcome HTTP Status", Approval);
+        if (Operation = 2) and (Approval.State = Approval.State::Unknown) then
+            ReconcileCompany(Setup, Request, Approval);
+        if Operation = 3 then begin
+            Result.Add('userReference', Reference);
+            Result.Add('secretStored', SecretStore.IsSet(AppId(), Reference));
+            Result.Add('created', Approval.State = Approval.State::Completed);
+            if (Approval.State = Approval.State::Completed) and not SecretStore.IsSet(AppId(), Reference) then begin
+                Result.Add('status', 'Unknown');
+                Result.Add('nextStep', UnknownLbl);
+                exit;
+            end;
+        end else
+            if Approval.State = Approval.State::Completed then
+                exit(CompanyResult(Setup, Approval));
+        if Approval.State = Approval.State::Completed then
+            exit;
+        case Approval.State of
+            Approval.State::Consumed:
+                begin
+                    Result.Add('status', 'InProgress');
+                    Result.Add('nextStep', UnknownLbl);
+                end;
+            Approval.State::Failed:
+                begin
+                    Result.Add('status', 'Failed');
+                    Result.Add('nextStep', FailedLbl);
+                end;
+            else begin
+                Result.Add('status', 'Unknown');
+                Result.Add('nextStep', UnknownLbl);
+            end;
+        end;
+    end;
+
+    [NonDebuggable]
+    local procedure CreateUser(Setup: Record "Maventa Partner Setup ori"; Request: JsonObject; Reference: Code[50]; var Approval: Record "Maventa Approval ori")
+    var
+        Body: SecretText;
+        Answer: JsonObject;
+        KeyValue: SecretText;
+        ResponseText: Text;
+        Status: Integer;
+        Stored: Boolean;
+    begin
+        // All failures after the committed claim remain Unknown; the key is never returned or logged.
+        if TryUserWrite(Setup, Request, Body, Status, ResponseText) then
+            if Status = 201 then
+                if Answer.ReadFrom(ResponseText) then
+                    if Parts.TextProperty(Answer, 'user_api_key') <> '' then begin
+                        KeyValue := Parts.TextProperty(Answer, 'user_api_key');
+                        Clear(Answer);
+                        Clear(ResponseText);
+                        Stored := TryStoreUserKey(Reference, KeyValue);
+                    end;
+        Clear(Body);
+        Clear(KeyValue);
+        Clear(Answer);
+        Clear(ResponseText);
+        if Stored then
+            ApprovalMgt.RecordOperationOutcome(true, TypeName(3), Approval."Approval Id", Approval.State::Completed, Status, Approval)
+        else
+            ApprovalMgt.RecordOperationOutcome(true, TypeName(3), Approval."Approval Id", FailureState(Status), Status, Approval);
+    end;
+
+    [TryFunction]
+    [NonDebuggable]
+    local procedure TryUserWrite(Setup: Record "Maventa Partner Setup ori"; Request: JsonObject; var Body: SecretText; var Status: Integer; var ResponseText: Text)
+    var
+        SecretStore: Codeunit "Secret Store ori";
+        VendorKey: SecretText;
+        Payload: JsonObject;
+    begin
+        if not SecretStore.TryGet(AppId(), Setup."Vendor Secret Code", VendorKey) then
+            Error(SetupErr);
+        Payload.Add('vendor_api_key', '');
+        Payload.Add('email', Request.GetText('email'));
+        Payload.Add('first_name', RequireText(Request, 'firstName', 50, false));
+        Payload.Add('last_name', RequireText(Request, 'lastName', 50, false));
+        Payload.WriteWithSecretsTo('$.vendor_api_key', VendorKey, Body);
+        Clear(Payload);
+        Clear(VendorKey);
+        Http.SendCreate(Setup.Environment, '/v1/users', Body, 'application/json', '', Status, ResponseText);
+    end;
+
+    [NonDebuggable]
+    local procedure TryStoreUserKey(Reference: Code[50]; KeyValue: SecretText) Stored: Boolean
+    var
+        StorageRunner: Codeunit "Maventa Partner Mgt ori";
+    begin
+        StorageRunner.StageUserKey(Reference, KeyValue);
+        Stored := StorageRunner.Run();
+        Clear(StorageRunner);
+    end;
+
+    /// <summary>Stages an in-memory secret for a separate atomic storage transaction; no provider call or message exposes it.</summary>
+    [NonDebuggable]
+    internal procedure StageUserKey(Reference: Code[50]; KeyValue: SecretText)
+    begin
+        TokenMgt.CheckCapability(true);
+        StagedReference := Reference;
+        StagedUserKey := KeyValue;
+    end;
+
+    [NonDebuggable]
+    local procedure StoreStagedUserKey()
+    var
+        SecretStore: Codeunit "Secret Store ori";
+        Refuse: Boolean;
+    begin
+        TokenMgt.CheckCapability(true);
+        if (StagedReference = '') or StagedUserKey.IsEmpty() then
+            Error(SecretErr);
+        OnBeforeStoreUserKey(Refuse);
+        if Refuse then
+            Error(SecretErr);
+        SecretStore.Register(AppId(), StagedReference, UserSecretLbl, Enum::"Secret Scope ori"::Company);
+        SecretStore.Set(AppId(), StagedReference, StagedUserKey);
+        if not SecretStore.IsSet(AppId(), StagedReference) then
+            Error(SecretErr);
+        Clear(StagedUserKey);
+        Clear(StagedReference);
+    end;
+
+    /// <summary>Derives the stable company-scoped secret reference before the provider write.</summary>
+    procedure UserReference(OnboardingId: Guid): Code[50]
+    begin
+        exit(CopyStr('P/U/' + UpperCase(DelChr(Format(OnboardingId, 0, 4), '=', '-')), 1, 50));
+    end;
+
+    local procedure CheckCompanyDraft(Setup: Record "Maventa Partner Setup ori"; Request: JsonObject; OnboardingId: Guid)
+    var
+        Customer: Record Customer;
+        Link: Record "Maventa Company Link ori";
+        UserApproval: Record "Maventa Approval ori";
+        SecretStore: Codeunit "Secret Store ori";
+        Reference: Code[50];
+        BusinessIds: JsonArray;
+        Availability: JsonObject;
+        Company: JsonObject;
+        ReachableCompanies: JsonArray;
+    begin
+        if not Customer.Get(Request.GetText('customerNo')) then
+            Error(InputErr);
+        Reference := CopyStr(Request.GetText('userReference'), 1, 50);
+        if Reference <> Setup."User Secret Code" then begin
+            UserApproval.SetRange("Connection Kind", ApprovalMgt.PartnerKind());
+            UserApproval.SetRange("Connection Code", Setup.Code);
+            UserApproval.SetRange(Operation, TypeName(3));
+            UserApproval.SetRange(State, UserApproval.State::Completed);
+            if UserApproval.FindSet() then
+                repeat
+                    if UserReference(UserApproval."Request Id") = Reference then
+                        break;
+                until UserApproval.Next() = 0;
+            if UserReference(UserApproval."Request Id") <> Reference then
+                Error(SecretErr);
+        end;
+        if not SecretStore.IsSet(AppId(), Reference) then
+            Error(SecretErr);
+        Link.SetRange("Partner Code", Setup.Code);
+        Link.SetRange(Environment, Setup.Environment);
+        Link.SetRange("Business Id", Request.GetText('businessId'));
+        if not Link.IsEmpty() then
+            Error(ExistingErr);
+        Link.SetRange("Business Id");
+        Link.SetRange("Onboarding Id", OnboardingId);
+        if not Link.IsEmpty() then
+            Error(ExistingErr);
+        BusinessIds.Add(Request.GetText('businessId'));
+        Availability := Lookup(Setup.Code, Request.GetText('country'), BusinessIds);
+        Company := Availability.GetArray('companies').GetObject(0);
+        if Company.GetText('availability') <> 'FREE' then
+            Error(NotFreeErr);
+        ReachableCompanies := Reachable(Setup, Request.GetText('businessId'), Request.GetText('country'));
+        if ReachableCompanies.Count() <> 0 then
+            Error(NotFreeErr);
+    end;
+
+    local procedure CreateCompany(Setup: Record "Maventa Partner Setup ori"; Request: JsonObject; var Approval: Record "Maventa Approval ori")
+    var
+        ProviderId: Guid;
+        Status: Integer;
+        ResponseText: Text;
+    begin
+        if TryCompanyWrite(Setup, Request, Status, ResponseText) then
+            if Status = 201 then
+                if TryCompanyId(ResponseText, ProviderId) then
+                    if TryInsertLink(Setup, Request, ProviderId, Approval."Approval Id") then begin
+                        Commit();
+                        ApprovalMgt.RecordOperationOutcome(true, TypeName(2), Approval."Approval Id", Approval.State::Completed, Status, Approval);
+                        exit;
+                    end;
+        Clear(ResponseText);
+        ApprovalMgt.RecordOperationOutcome(true, TypeName(2), Approval."Approval Id", FailureState(Status), Status, Approval);
+    end;
+
+    [TryFunction]
+    [NonDebuggable]
+    local procedure TryCompanyWrite(Setup: Record "Maventa Partner Setup ori"; Request: JsonObject; var Status: Integer; var ResponseText: Text)
+    var
+        SecretStore: Codeunit "Secret Store ori";
+        VendorKey: SecretText;
+        UserKey: SecretText;
+        Body: SecretText;
+        PublicBody: Text;
+        Boundary: Text;
+        FieldName: Text;
+        ProviderName: Text;
+        NewLine: Text[2];
+        CR: Char;
+        LF: Char;
+    begin
+        if not SecretStore.TryGet(AppId(), Setup."Vendor Secret Code", VendorKey) then
+            Error(SetupErr);
+        if not SecretStore.TryGet(AppId(), CopyStr(Request.GetText('userReference'), 1, 50), UserKey) then
+            Error(SecretErr);
+        CR := 13;
+        LF := 10;
+        NewLine := Format(CR) + Format(LF);
+        Boundary := 'maventa-' + DelChr(Format(CreateGuid(), 0, 4), '=', '-');
+        foreach FieldName in FieldNames(2) do begin
+            ProviderName := CompanyProviderField(FieldName);
+            if ProviderName <> '' then
+                PublicBody += MultipartPart(Boundary, ProviderName, RequireText(Request, FieldName, 254, false), NewLine);
+        end;
+        Body := SecretStrSubstNo('%1%2%3%4%5%6%7', PublicBody,
+            MultipartHeader(Boundary, 'vendor_api_key', NewLine), VendorKey, NewLine,
+            MultipartHeader(Boundary, 'user_api_key', NewLine), UserKey, NewLine + '--' + Boundary + '--' + NewLine);
+        Clear(VendorKey);
+        Clear(UserKey);
+        Http.SendCreate(Setup.Environment, '/v1/companies', Body, 'multipart/form-data; boundary=' + Boundary, '', Status, ResponseText);
+        Clear(Body);
+    end;
+
+    local procedure MultipartPart(Boundary: Text; Name: Text; Value: Text; NewLine: Text): Text
+    begin
+        exit(MultipartHeader(Boundary, Name, NewLine) + Value + NewLine);
+    end;
+
+    local procedure MultipartHeader(Boundary: Text; Name: Text; NewLine: Text): Text
+    begin
+        exit('--' + Boundary + NewLine + 'Content-Disposition: form-data; name="' + Name + '"' + NewLine + NewLine);
+    end;
+
+    local procedure CompanyProviderField(FieldName: Text): Text
+    begin
+        case FieldName of
+            'businessId': exit('bid');
+            'postCode': exit('post_code');
+            'postOffice': exit('post_office');
+            'contactEmail': exit('email');
+            'name', 'address1', 'address2', 'city', 'state', 'country': exit(FieldName);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryCompanyId(ResponseText: Text; var ProviderId: Guid)
+    var
+        Answer: JsonObject;
+    begin
+        if not Answer.ReadFrom(ResponseText) then
+            Error(AnswerErr);
+        ProviderId := ProviderGuid(Answer);
+    end;
+
+    local procedure TryInsertLink(Setup: Record "Maventa Partner Setup ori"; Request: JsonObject; ProviderId: Guid; ApprovalId: Guid) Inserted: Boolean
+    var
+        InsertRunner: Codeunit "Maventa Partner Mgt ori";
+    begin
+        InsertRunner.StageCompanyLink(Setup, Request, ProviderId, ApprovalId);
+        Inserted := InsertRunner.Run();
+        Clear(InsertRunner);
+    end;
+
+    /// <summary>Stages a validated link for an atomic local insert transaction after provider acceptance.</summary>
+    internal procedure StageCompanyLink(Setup: Record "Maventa Partner Setup ori"; Request: JsonObject; ProviderId: Guid; ApprovalId: Guid)
+    begin
+        TokenMgt.CheckCapability(true);
+        StagedSetup := Setup;
+        StagedRequest := Request;
+        StagedProviderId := ProviderId;
+        StagedApprovalId := ApprovalId;
+        StagedLink := true;
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Company Link ori", 'RI')]
+    local procedure InsertCompanyLink(Setup: Record "Maventa Partner Setup ori"; Request: JsonObject; ProviderId: Guid; ApprovalId: Guid)
+    var
+        Link: Record "Maventa Company Link ori";
+        Customer: Record Customer;
+        OnboardingId: Guid;
+    begin
+        TokenMgt.CheckCapability(true);
+        OnboardingId := RequireGuid(Request, 'onboardingId', true);
+        if not Customer.Get(Request.GetText('customerNo')) then
+            Error(InputErr);
+        Link.ReadIsolation := IsolationLevel::UpdLock;
+        Link.SetRange("Partner Code", Setup.Code);
+        Link.SetRange("Onboarding Id", OnboardingId);
+        if Link.FindFirst() then begin
+            if (Link."Provider Company Id" <> ProviderId) or (Link."Created By Run" <> ApprovalId) then
+                Error(ExistingErr);
+            exit;
+        end;
+        Link.Init();
+        Link."Link Id" := CreateGuid();
+        Link."Partner Code" := Setup.Code;
+        Link.Environment := Setup.Environment;
+        Link."Provider Company Id" := ProviderId;
+        Link."BC Company Id" := CompanyProperty.Id();
+        Link."Customer No." := Customer."No.";
+        Link.Country := CopyStr(Request.GetText('country'), 1, 2);
+        Link."Business Id" := CopyStr(RequireText(Request, 'businessId', 30, true), 1, 30);
+        Link."Contact Email" := CopyStr(Request.GetText('contactEmail'), 1, 254);
+        Link."User Secret Code" := CopyStr(Request.GetText('userReference'), 1, 50);
+        Link."Onboarding Id" := OnboardingId;
+        Link."Created By Run" := ApprovalId;
+        Link.Adopted := false;
+        Link."Owner Verified" := true;
+        Link.Insert(true);
+    end;
+
+    local procedure ReconcileCompany(Setup: Record "Maventa Partner Setup ori"; Request: JsonObject; var Approval: Record "Maventa Approval ori")
+    var
+        Companies: JsonArray;
+        Match: JsonObject;
+        Item: JsonToken;
+        ProviderId: Guid;
+        Seen: List of [Guid];
+        BusinessIds: JsonArray;
+        Availability: JsonObject;
+    begin
+        if not TryReachable(Setup, Request, Companies) then
+            exit;
+        foreach Item in Companies do begin
+            if not Item.IsObject() then
+                exit;
+            Match := Item.AsObject();
+            if Parts.TextProperty(Match, 'bid') <> Request.GetText('businessId') then
+                exit;
+            if not TryProviderGuid(Match, ProviderId) then
+                exit;
+            if not Seen.Contains(ProviderId) then
+                Seen.Add(ProviderId);
+        end;
+        if Seen.Count() = 1 then begin
+            if TryInsertLink(Setup, Request, Seen.Get(1), Approval."Approval Id") then begin
+                Commit();
+                ApprovalMgt.RecordOperationOutcome(true, TypeName(2), Approval."Approval Id", Approval.State::Completed, Approval."Outcome HTTP Status", Approval);
+            end;
+            exit;
+        end;
+        if Seen.Count() <> 0 then
+            exit;
+        BusinessIds.Add(Request.GetText('businessId'));
+        if TryLookup(Setup.Code, Request.GetText('country'), BusinessIds, Availability) then
+            if Availability.GetArray('companies').GetObject(0).GetText('availability') = 'FREE' then
+                ApprovalMgt.RecordOperationOutcome(true, TypeName(2), Approval."Approval Id", Approval.State::Failed, Approval."Outcome HTTP Status", Approval);
+    end;
+
+    local procedure TryReachable(Setup: Record "Maventa Partner Setup ori"; Request: JsonObject; var Companies: JsonArray): Boolean
+    begin
+        exit(TryReadArray(Setup, '/v1/companies?bid=' + Encode(Request.GetText('businessId')) + '&country=' + Encode(Request.GetText('country')), 'company:read', Companies));
+    end;
+
+    [TryFunction]
+    local procedure TryProviderGuid(Answer: JsonObject; var ProviderId: Guid)
+    begin
+        ProviderId := ProviderGuid(Answer);
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Partner Setup ori", 'R')]
+    local procedure TryLookup(PartnerCode: Code[20]; Country: Text; BusinessIds: JsonArray; var Availability: JsonObject): Boolean
+    var
+        Setup: Record "Maventa Partner Setup ori";
+        Answer: JsonArray;
+        Company: JsonObject;
+        Companies: JsonArray;
+        Item: JsonToken;
+        BusinessId: Text;
+        State: Text;
+    begin
+        Setup.Get(PartnerCode);
+        BusinessIds.Get(0, Item);
+        BusinessId := Item.AsValue().AsText();
+        if not TryReadArray(Setup, '/v1/partner/lookups/companies?bids[]=' + Encode(BusinessId) + '&country=' + Encode(Country), 'partner:lookups', Answer) then
+            exit(false);
+        if Answer.Count() <> 1 then
+            exit(false);
+        Answer.Get(0, Item);
+        if not Item.IsObject() then
+            exit(false);
+        Company := Item.AsObject();
+        if Parts.TextProperty(Company, 'company_bid') <> BusinessId then
+            exit(false);
+        State := Parts.TextProperty(Company, 'company_status');
+        if not (State in ['FREE', 'RESERVED']) then
+            exit(false);
+        Clear(Company);
+        Company.Add('businessId', BusinessId);
+        Company.Add('availability', State);
+        Companies.Add(Company);
+        Availability.Add('companies', Companies);
+        exit(true);
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Company Link ori", 'RM')]
+    local procedure CompanyResult(Setup: Record "Maventa Partner Setup ori"; Approval: Record "Maventa Approval ori") Result: JsonObject
+    var
+        Link: Record "Maventa Company Link ori";
+        State: Text[30];
+    begin
+        Link.SetRange("Partner Code", Setup.Code);
+        Link.SetRange(Environment, Setup.Environment);
+        Link.SetRange("Onboarding Id", Approval."Request Id");
+        Link.SetRange("Created By Run", Approval."Approval Id");
+        if not Link.FindFirst() then begin
+            Result.Add('status', 'Unknown');
+            Result.Add('nextStep', UnknownLbl);
+            exit;
+        end;
+        Result.Add('linkId', LowerCase(Format(Link."Link Id", 0, 4)));
+        Result.Add('created', true);
+        if TryReadState(Setup, Link, State) then begin
+            Link."Provider State" := State;
+            Link.Modify();
+            Result.Add('state', State);
+        end
+        else begin
+            Result.Add('status', 'Unknown');
+            Result.Add('nextStep', StatusLbl);
+        end;
+    end;
+
+    local procedure TryReadState(Setup: Record "Maventa Partner Setup ori"; Link: Record "Maventa Company Link ori"; var ProviderState: Text[30]): Boolean
+    var
+        Answer: JsonObject;
+        AccessToken: SecretText;
+        Body: Text;
+        Status: Integer;
+        State: Text;
+    begin
+        AccessToken := TokenMgt.GetPartnerReadToken(Setup.Code, 'company:read');
+        Commit();
+        if not TryRead(Setup.Environment, '/v1/companies/' + LowerCase(Format(Link."Provider Company Id", 0, 4)) + '/status', AccessToken, Status, Body) then
+            exit(false);
+        if Status <> 200 then
+            exit(false);
+        if not Answer.ReadFrom(Body) then
+            exit(false);
+        State := UpperCase(Parts.TextProperty(Answer, 'company_state'));
+        if not (State in ['UNVERIFIED', 'VERIFIED', 'UNKNOWN']) then
+            exit(false);
+        ProviderState := CopyStr(State, 1, 30);
+        exit(true);
+    end;
+
+    local procedure TryReadArray(Setup: Record "Maventa Partner Setup ori"; Path: Text; Scopes: Text; var Answer: JsonArray): Boolean
+    var
+        AccessToken: SecretText;
+        Body: Text;
+        Status: Integer;
+    begin
+        AccessToken := TokenMgt.GetPartnerReadToken(Setup.Code, Scopes);
+        Commit();
+        if not TryRead(Setup.Environment, Path, AccessToken, Status, Body) then
+            exit(false);
+        if Status <> 200 then
+            exit(false);
+        exit(Answer.ReadFrom(Body));
+    end;
+
+    local procedure FailureState(Status: Integer): Enum "Maventa Approval State ori"
+    begin
+        if Status in [400, 401, 403, 404, 409, 422] then
+            exit(Enum::"Maventa Approval State ori"::Failed);
+        exit(Enum::"Maventa Approval State ori"::Unknown);
+    end;
+
+    local procedure CanonicalRequest(Request: JsonObject; Operation: Integer) Canonical: Text
+    var
+        Payload: JsonObject;
+        Value: JsonToken;
+        FieldName: Text;
+    begin
+        foreach FieldName in FieldNames(Operation) do
+            if FieldName <> 'approvalId' then
+                if Request.Get(FieldName, Value) then
+                    Payload.Add(FieldName, Value);
+        Payload.WriteTo(Canonical);
+    end;
+
+    /// <summary>Returns the stable published type name.</summary>
+    procedure TypeName(Operation: Integer): Text[100]
+    begin
+        case Operation of
+            0: exit('Maventa.PartnerCompanies.Lookup');
+            1: exit('Maventa.PartnerCompanies.List');
+            2: exit('Maventa.PartnerCompany.Create');
+            3: exit('Maventa.PartnerUser.Create');
+        end;
+        Error(InputErr);
+    end;
+
+    local procedure AppId(): Guid
+    var
+        Info: ModuleInfo;
+    begin
+        NavApp.GetCurrentModuleInfo(Info);
+        exit(Info.Id());
+    end;
+
+    /// <summary>Internal failure seam contains no key or payload; public dispatch tests prove durable partial failure.</summary>
+    [InternalEvent(false)]
+    local procedure OnBeforeStoreUserKey(var Refuse: Boolean)
+    begin
+    end;
+
+    /// <summary>Checks the actual capability before provider data or secrets are read.</summary>
+    procedure IsEnabled(WriteOperation: Boolean): Boolean
+    var
+        Link: Record "Maventa Company Link ori";
+    begin
+        if WriteOperation then
+            exit(TokenMgt.HasPartnerCapability());
+        exit(Link.ReadPermission());
+    end;
+
+    /// <summary>Validates the complete external schema before any provider call or business effect.</summary>
+    procedure Validate(Request: JsonObject; Operation: Integer; var PartnerCode: Code[20]; var OnboardingId: Guid; var ApprovalId: Guid)
+    var
+        Value: JsonToken;
+        Item: JsonToken;
+        BusinessIds: JsonArray;
+        PropertyName: Text;
+        Allowed: List of [Text];
+        Country: Text;
+    begin
+        Allowed := FieldNames(Operation);
+        foreach PropertyName in Request.Keys() do
+            if not Allowed.Contains(PropertyName) then
+                Error(InputErr);
+        PartnerCode := CopyStr(RequireText(Request, 'partnerCode', 20, true), 1, 20);
+        if PartnerCode <> RequireText(Request, 'partnerCode', 20, true) then
+            Error(InputErr);
+        TokenMgt.CheckConnectionCode(PartnerCode);
+        if Operation <> 3 then begin
+            Country := RequireText(Request, 'country', 2, Operation <> 1);
+            if Country <> '' then
+                if (StrLen(Country) <> 2) or (Country <> UpperCase(Country)) or (DelChr(Country, '=', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') <> '') then
+                    Error(InputErr);
+        end;
+        if Operation = 0 then begin
+            if not Request.Get('businessIds', Value) then
+                Error(InputErr);
+            if not Value.IsArray() then
+                Error(InputErr);
+            BusinessIds := Value.AsArray();
+            if (BusinessIds.Count() < 1) or (BusinessIds.Count() > 10) then
+                Error(InputErr);
+            foreach Item in BusinessIds do
+                CheckText(Item, 250, true);
+        end;
+        if Operation = 1 then
+            RequireText(Request, 'businessId', 250, false);
+        Clear(OnboardingId);
+        Clear(ApprovalId);
+        if Operation < 2 then
+            exit;
+        OnboardingId := RequireGuid(Request, 'onboardingId', true);
+        ApprovalId := RequireGuid(Request, 'approvalId', false);
+        if Operation = 3 then begin
+            CheckEmail(RequireText(Request, 'email', 254, true));
+            RequireText(Request, 'firstName', 50, false);
+            RequireText(Request, 'lastName', 50, false);
+            exit;
+        end;
+        RequireText(Request, 'customerNo', 20, true);
+        RequireText(Request, 'userReference', 50, true);
+        RequireText(Request, 'businessId', 30, true);
+        if not (Country in ['FI', 'SE', 'NO', 'DK', 'NL', 'EE', 'BE', 'IT', 'DE', 'LV', 'PL', 'FR', 'IS', 'SK']) then
+            Error(InputErr);
+        if StrLen(RequireText(Request, 'name', 100, true)) < 3 then
+            Error(InputErr);
+        RequireText(Request, 'address1', 100, true);
+        RequireText(Request, 'address2', 100, false);
+        RequireText(Request, 'postCode', 20, true);
+        RequireText(Request, 'postOffice', 50, true);
+        RequireText(Request, 'city', 50, true);
+        RequireText(Request, 'state', 50, false);
+        CheckEmail(RequireText(Request, 'contactEmail', 254, true));
+    end;
+
+    /// <summary>Returns only typed availability for the requested identifiers. RESERVED never proves ownership.</summary>
+    procedure Lookup(PartnerCode: Code[20]; Country: Text; BusinessIds: JsonArray) Result: JsonObject
+    var
+        Setup: Record "Maventa Partner Setup ori";
+        Answer: JsonArray;
+        Companies: JsonArray;
+        Item: JsonToken;
+        Requested: JsonToken;
+        Company: JsonObject;
+        SafeCompany: JsonObject;
+        Found: Dictionary of [Text, Text];
+        Query: Text;
+        BusinessId: Text;
+        Availability: Text;
+    begin
+        RequireConnection(PartnerCode, false, Setup);
+        foreach Requested in BusinessIds do begin
+            if Query <> '' then
+                Query += '&';
+            Query += 'bids[]=' + Encode(Requested.AsValue().AsText());
+        end;
+        Answer := ReadArray(Setup, '/v1/partner/lookups/companies?' + Query + '&country=' + Encode(Country), 'partner:lookups');
+        foreach Item in Answer do begin
+            if not Item.IsObject() then
+                Error(AnswerErr);
+            Company := Item.AsObject();
+            BusinessId := Parts.TextProperty(Company, 'company_bid');
+            Availability := Parts.TextProperty(Company, 'company_status');
+            if not (Availability in ['FREE', 'RESERVED']) or Found.ContainsKey(BusinessId) then
+                Error(AnswerErr);
+            Found.Add(BusinessId, Availability);
+        end;
+        foreach Requested in BusinessIds do begin
+            BusinessId := Requested.AsValue().AsText();
+            if not Found.Get(BusinessId, Availability) then
+                Error(AnswerErr);
+            Clear(SafeCompany);
+            SafeCompany.Add('businessId', BusinessId);
+            SafeCompany.Add('availability', Availability);
+            Companies.Add(SafeCompany);
+        end;
+        Result.Add('companies', Companies);
+    end;
+
+    /// <summary>Lists only provider companies backed by a locally permitted link in the current company.</summary>
+    procedure ListCompanies(PartnerCode: Code[20]; BusinessId: Text; Country: Text) Result: JsonObject
+    var
+        Setup: Record "Maventa Partner Setup ori";
+        Link: Record "Maventa Company Link ori";
+        Answer: JsonArray;
+        Companies: JsonArray;
+        Item: JsonToken;
+        Company: JsonObject;
+        SafeCompany: JsonObject;
+        Seen: List of [Guid];
+        ProviderId: Guid;
+        CompanyName: Text;
+    begin
+        RequireConnection(PartnerCode, false, Setup);
+        Answer := Reachable(Setup, BusinessId, Country);
+        foreach Item in Answer do begin
+            if not Item.IsObject() then
+                Error(AnswerErr);
+            Company := Item.AsObject();
+            ProviderId := ProviderGuid(Company);
+            if not Seen.Contains(ProviderId) then begin
+                Seen.Add(ProviderId);
+                Link.SetRange("Partner Code", PartnerCode);
+                Link.SetRange(Environment, Setup.Environment);
+                Link.SetRange("Provider Company Id", ProviderId);
+                Link.SetRange("BC Company Id", CompanyProperty.Id());
+                Link.SetRange("Owner Verified", true);
+                if Country <> '' then
+                    Link.SetRange(Country, Country);
+                if BusinessId <> '' then
+                    Link.SetRange("Business Id", BusinessId);
+                if Link.FindFirst() then begin
+                    CompanyName := Parts.TextProperty(Company, 'name');
+                    if (CompanyName = '') or (StrLen(CompanyName) > 250) then
+                        Error(AnswerErr);
+                    Clear(SafeCompany);
+                    SafeCompany.Add('linkId', LowerCase(Format(Link."Link Id", 0, 4)));
+                    SafeCompany.Add('name', CompanyName);
+                    SafeCompany.Add('country', Link.Country);
+                    SafeCompany.Add('cachedState', Link."Provider State");
+                    Companies.Add(SafeCompany);
+                end;
+            end;
+        end;
+        Result.Add('companies', Companies);
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Partner Setup ori", 'R')]
+    local procedure RequireConnection(PartnerCode: Code[20]; WriteOperation: Boolean; var Setup: Record "Maventa Partner Setup ori")
+    begin
+        if not IsEnabled(WriteOperation) then
+            Error(CapabilityErr);
+        if not Setup.Get(PartnerCode) then
+            Error(SetupErr);
+        if not Setup.Enabled or (Setup.Environment <> Setup.Environment::Test) then
+            Error(SetupErr);
+    end;
+
+    local procedure Reachable(Setup: Record "Maventa Partner Setup ori"; BusinessId: Text; Country: Text): JsonArray
+    begin
+        exit(ReadArray(Setup, '/v1/companies?bid=' + Encode(BusinessId) + '&country=' + Encode(Country), 'company:read'));
+    end;
+
+    local procedure ReadArray(Setup: Record "Maventa Partner Setup ori"; Path: Text; Scopes: Text) Answer: JsonArray
+    var
+        Body: Text;
+        Status: Integer;
+    begin
+        Read(Setup, Path, Scopes, Status, Body);
+        if not Answer.ReadFrom(Body) then
+            Error(AnswerErr);
+    end;
+
+    local procedure Read(Setup: Record "Maventa Partner Setup ori"; Path: Text; Scopes: Text; var Status: Integer; var Body: Text)
+    var
+        AccessToken: SecretText;
+    begin
+        AccessToken := TokenMgt.GetPartnerReadToken(Setup.Code, Scopes);
+        Commit(); // Never hold token-cache writes across provider reads.
+        if not TryRead(Setup.Environment, Path, AccessToken, Status, Body) then
+            Error(ProviderErr, Status, 'none');
+        if Status <> 200 then
+            Error(ProviderErr, Status, TokenMgt.SanitizedCode(Body));
+    end;
+
+    [TryFunction]
+    local procedure TryRead(Environment: Enum "Maventa Environment ori"; Path: Text; AccessToken: SecretText; var Status: Integer; var Body: Text)
+    var
+        EmptyBody: SecretText;
+    begin
+        Http.Send(Environment, 'GET', Path, EmptyBody, false, AccessToken, true, Http.DefaultTimeout(), true, '', Status, Body);
+    end;
+
+    local procedure RequireText(Request: JsonObject; Name: Text; MaxLength: Integer; Required: Boolean): Text
+    var
+        Value: JsonToken;
+    begin
+        if not Request.Get(Name, Value) then begin
+            if Required then
+                Error(InputErr);
+            exit('');
+        end;
+        CheckText(Value, MaxLength, Required);
+        exit(Value.AsValue().AsText());
+    end;
+
+    local procedure CheckText(Value: JsonToken; MaxLength: Integer; Required: Boolean)
+    var
+        Serialized: Text;
+        TextValue: Text;
+    begin
+        if not Value.IsValue() then
+            Error(InputErr);
+        Value.WriteTo(Serialized);
+        if not Serialized.StartsWith('"') then
+            Error(InputErr);
+        TextValue := Value.AsValue().AsText();
+        if (StrLen(TextValue) > MaxLength) or (Required and (TextValue = '')) or (TextValue <> TextValue.Trim()) then
+            Error(InputErr);
+    end;
+
+    local procedure RequireGuid(Request: JsonObject; Name: Text; Required: Boolean) Value: Guid
+    var
+        GuidText: Text;
+    begin
+        GuidText := RequireText(Request, Name, 36, Required);
+        if GuidText = '' then
+            exit;
+        if not Evaluate(Value, GuidText) then
+            Error(InputErr);
+        if IsNullGuid(Value) or (LowerCase(GuidText) <> LowerCase(Format(Value, 0, 4))) then
+            Error(InputErr);
+    end;
+
+    local procedure ProviderGuid(Answer: JsonObject) Value: Guid
+    var
+        IdText: Text;
+    begin
+        IdText := Parts.TextProperty(Answer, 'id');
+        if not Evaluate(Value, IdText) then
+            Error(AnswerErr);
+        if IsNullGuid(Value) or (LowerCase(IdText) <> LowerCase(Format(Value, 0, 4))) then
+            Error(AnswerErr);
+    end;
+
+    local procedure CheckEmail(Value: Text)
+    begin
+        if (StrPos(Value, '@') < 2) or Value.EndsWith('@') or (StrPos(Value, ' ') > 0) then
+            Error(InputErr);
+    end;
+
+    local procedure Encode(Value: Text): Text
+    var
+        Uri: Codeunit Uri;
+    begin
+        exit(Uri.EscapeDataString(Value));
+    end;
+
+    local procedure FieldNames(Operation: Integer) Names: List of [Text]
+    var
+        Name: Text;
+        Fields: Text;
+    begin
+        Fields := 'partnerCode';
+        case Operation of
+            0:
+                Fields += ',country,businessIds';
+            1:
+                Fields += ',country,businessId';
+            2:
+                Fields += ',onboardingId,approvalId,customerNo,userReference,country,businessId,name,address1,address2,postCode,postOffice,city,state,contactEmail';
+            3:
+                Fields += ',onboardingId,approvalId,email,firstName,lastName';
+        end;
+        foreach Name in Fields.Split(',') do
+            Names.Add(Name);
+    end;
+}

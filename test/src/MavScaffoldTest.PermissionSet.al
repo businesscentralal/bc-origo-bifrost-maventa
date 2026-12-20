@@ -21,6 +21,7 @@ permissionset 99601 "Maventa Test ori"
         codeunit "Maventa Scaffold Tst ori" = X,
         codeunit "Mav M1a Tests ori" = X,
         codeunit "Mav M1b Tests ori" = X,
+        codeunit "Mav P1a Tests ori" = X,
         codeunit "Library Assert" = X,
         codeunit "Library - Lower Permissions" = X,
         codeunit "Permissions Mock" = X;

@@ -17,4 +17,28 @@ enumextension 10075950 "Maventa Message Types ori" extends "Message Type ori"
         Caption = 'Maventa.Vendor.Link', Locked = true;
         Implementation = "Msg Interface ori" = "Mav Vendor Link Impl ori", "Msg Discovery ori" = "Mav Vendor Link Impl ori", "Msg Contract ori" = "Mav Vendor Link Impl ori";
     }
+    /// <summary>Explicit partner operation with company-scoped capabilities.</summary>
+    value(10076407; "Maventa.PartnerCompanies.Lookup")
+    {
+        Caption = 'Maventa.PartnerCompanies.Lookup', Locked = true;
+        Implementation = "Msg Interface ori" = "Mav PtnrCos Lookup Impl ori", "Msg Discovery ori" = "Mav PtnrCos Lookup Impl ori", "Msg Contract ori" = "Mav PtnrCos Lookup Impl ori";
+    }
+    /// <summary>Explicit partner operation with company-scoped capabilities.</summary>
+    value(10076408; "Maventa.PartnerCompanies.List")
+    {
+        Caption = 'Maventa.PartnerCompanies.List', Locked = true;
+        Implementation = "Msg Interface ori" = "Mav PtnrCos List Impl ori", "Msg Discovery ori" = "Mav PtnrCos List Impl ori", "Msg Contract ori" = "Mav PtnrCos List Impl ori";
+    }
+    /// <summary>Explicit partner operation with company-scoped capabilities.</summary>
+    value(10076409; "Maventa.PartnerCompany.Create")
+    {
+        Caption = 'Maventa.PartnerCompany.Create', Locked = true;
+        Implementation = "Msg Interface ori" = "Mav PtnrCo Create Impl ori", "Msg Discovery ori" = "Mav PtnrCo Create Impl ori", "Msg Contract ori" = "Mav PtnrCo Create Impl ori";
+    }
+    /// <summary>Explicit partner operation with company-scoped capabilities.</summary>
+    value(10076410; "Maventa.PartnerUser.Create")
+    {
+        Caption = 'Maventa.PartnerUser.Create', Locked = true;
+        Implementation = "Msg Interface ori" = "Mav PtnrUser Create Impl ori", "Msg Discovery ori" = "Mav PtnrUser Create Impl ori", "Msg Contract ori" = "Mav PtnrUser Create Impl ori";
+    }
 }

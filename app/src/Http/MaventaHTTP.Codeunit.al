@@ -115,6 +115,23 @@ codeunit 10075951 "Maventa HTTP ori"
     /// <returns>Integer. The number of HTTP requests this call sent.</returns>
     [NonDebuggable]
     procedure Send(Environment: Enum "Maventa Environment ori"; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; var StatusCode: Integer; var ResponseText: Text) Requests: Integer
+    begin
+        exit(SendTyped(Environment, Method, Path, FormBody, HasBody, AccessToken, HasToken, TimeoutMs, Retryable, PublicBodyPart, 'application/x-www-form-urlencoded', StatusCode, ResponseText));
+    end;
+
+    /// <summary>Sends one non-retryable onboarding write using its provider-declared content type.</summary>
+    [NonDebuggable]
+    procedure SendCreate(Environment: Enum "Maventa Environment ori"; Path: Text; Body: SecretText; ContentType: Text; PublicBodyPart: Text; var StatusCode: Integer; var ResponseText: Text) Requests: Integer
+    var
+        EmptyToken: SecretText;
+    begin
+        if not (Path in ['/v1/users', '/v1/companies']) then
+            Error(HostNotAllowedErr);
+        exit(SendTyped(Environment, 'POST', Path, Body, true, EmptyToken, false, DefaultTimeout(), false, PublicBodyPart, ContentType, StatusCode, ResponseText));
+    end;
+
+    [NonDebuggable]
+    local procedure SendTyped(Environment: Enum "Maventa Environment ori"; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; ContentType: Text; var StatusCode: Integer; var ResponseText: Text) Requests: Integer
     var
         Client: HttpClient;
         Request: HttpRequestMessage;
@@ -154,7 +171,7 @@ codeunit 10075951 "Maventa HTTP ori"
                 Content.WriteFrom(FormBody);
                 Content.GetHeaders(ContentHeaders);
                 ContentHeaders.Clear();
-                ContentHeaders.Add('Content-Type', 'application/x-www-form-urlencoded');
+                ContentHeaders.Add('Content-Type', ContentType);
                 Request.Content(Content);
             end;
 

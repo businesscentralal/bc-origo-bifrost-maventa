@@ -1,5 +1,6 @@
 namespace Origo.Bifrost.Maventa;
 
+using Microsoft.Sales.Customer;
 using Origo.Bifrost;
 using System.Security.AccessControl;
 
@@ -15,6 +16,10 @@ permissionset 10075966 "MAV PtnrAdmin ori"
     IncludedPermissionSets = "MAV PtnrRead ori";
     Permissions =
         table "App Secret ori" = X,
+        table Customer = X,
+        tabledata Customer = R,
+        codeunit "Mav PtnrCo Create Impl ori" = X,
+        codeunit "Mav PtnrUser Create Impl ori" = X,
         tabledata User = R,
         table "Maventa Partner Setup ori" = X,
         tabledata "Maventa Partner Setup ori" = RIMD,
