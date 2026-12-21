@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- M3a (part of #20): send exported posted invoices and credit memos with a person-approved immutable intent, binary payload persistence and UUID-based recovery. New table 10075928, page 10075936, enum 10075947, send manager 10075955, capability 10075962, handler/enum value 10076417 and test codeunit 99620. Customer Full includes Send; partner capabilities stay separate. Omit Commit refuses before effects; uncertain writes reconcile before any retry.
+
 - PR #18 F2: bind authorization preparation to payload, company and credential revision; expire requests after the existing 15-minute approval lifetime and recheck before the provider write.
 
 - P1b amend (#10, review 7896999449): `Send` claims every row (Approved to Unknown) under UpdLock and commits before the non-idempotent authorization POST, so a second partner-admin session cannot repeat it; tests 99605 assert no row is Approved at write time.

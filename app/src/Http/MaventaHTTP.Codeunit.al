@@ -1,6 +1,7 @@
 namespace Origo.Bifrost.Maventa;
 
 using System.Environment.Configuration;
+using System.Utilities;
 
 /// <summary>
 /// The only HTTP adapter of Bifrost Maventa. Requests go only to the fixed Maventa host of the connection's environment,
@@ -220,8 +221,61 @@ codeunit 10075951 "Maventa HTTP ori"
     end;
 
     [NonDebuggable]
-    local procedure SendTyped(HostUrl: Text; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; ContentType: Text; var StatusCode: Integer; var ResponseText: Text) Requests: Integer
+    local procedure SendTyped(HostUrl: Text; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; ContentType: Text; var StatusCode: Integer; var ResponseText: Text) : Integer
     var
+        BinaryBody: Codeunit "Temp Blob";
+    begin
+        exit(SendTypedContent(HostUrl, Method, Path, FormBody, HasBody, AccessToken, HasToken, TimeoutMs, Retryable,
+            PublicBodyPart, ContentType, BinaryBody, StatusCode, ResponseText));
+    end;
+
+    /// <summary>Sends the exact persisted invoice bytes once as multipart data; writes never use the adapter retry loop.</summary>
+    internal procedure SendInvoice(Environment: Enum "Maventa Environment ori"; var File: Codeunit "Temp Blob"; FileName: Text; InvoiceId: Guid; Route: JsonObject; AccessToken: SecretText; TimeoutMs: Integer; var StatusCode: Integer; var ResponseText: Text)
+    var
+        Multipart: Codeunit "Temp Blob";
+        InStr: InStream;
+        OutStr: OutStream;
+        Boundary: Text;
+        CRLF: Text[2];
+        Empty: SecretText;
+        Routes: JsonArray;
+        RouteValue: JsonToken;
+    begin
+        CRLF[1] := 13;
+        CRLF[2] := 10;
+        Boundary := 'bift' + DelChr(Format(InvoiceId, 0, 4), '=', '-');
+        Multipart.CreateOutStream(OutStr, TextEncoding::UTF8);
+        WritePart(OutStr, Boundary, 'uuid', LowerCase(Format(InvoiceId, 0, 4)), CRLF);
+        WritePart(OutStr, Boundary, 'format', 'PEPPOLBIS30', CRLF);
+        WritePart(OutStr, Boundary, 'recipient_type', 'b2b', CRLF);
+        WritePart(OutStr, Boundary, 'recipient_eia', Route.GetText('recipientAddress'), CRLF);
+        WritePart(OutStr, Boundary, 'recipient_operator', Route.GetText('recipientOperator'), CRLF);
+        Routes := Route.GetArray('disabledRoutes');
+        foreach RouteValue in Routes do
+            WritePart(OutStr, Boundary, 'disabled_routes[]', RouteValue.AsValue().AsText(), CRLF);
+        OutStr.WriteText('--' + Boundary + CRLF + 'Content-Disposition: form-data; name="file"; filename="' + FileName + '"' + CRLF +
+            'Content-Type: application/xml' + CRLF + CRLF);
+        File.CreateInStream(InStr);
+        CopyStream(OutStr, InStr);
+        OutStr.WriteText(CRLF + '--' + Boundary + '--' + CRLF);
+        OnBeforeInvoiceSend(Multipart, Boundary);
+        SendTypedContent(BaseUrl(Environment), 'POST', '/v1/invoices', Empty, true, AccessToken, true, TimeoutMs, false,
+            'invoice=' + LowerCase(Format(InvoiceId, 0, 4)), 'multipart/form-data; boundary=' + Boundary, Multipart, StatusCode, ResponseText);
+    end;
+
+    local procedure WritePart(var OutStr: OutStream; Boundary: Text; Name: Text; Value: Text; CRLF: Text)
+    begin
+        OutStr.WriteText('--' + Boundary + CRLF + 'Content-Disposition: form-data; name="' + Name + '"' + CRLF + CRLF + Value + CRLF);
+    end;
+
+    [InternalEvent(false)]
+    local procedure OnBeforeInvoiceSend(var Multipart: Codeunit "Temp Blob"; Boundary: Text)
+    begin
+    end;
+
+    local procedure SendTypedContent(HostUrl: Text; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; ContentType: Text; var BinaryBody: Codeunit "Temp Blob"; var StatusCode: Integer; var ResponseText: Text) Requests: Integer
+    var
+        BinaryStream: InStream;
         Client: HttpClient;
         Request: HttpRequestMessage;
         Response: HttpResponseMessage;
@@ -261,7 +315,11 @@ codeunit 10075951 "Maventa HTTP ori"
             if HasToken then
                 RequestHeaders.Add('Authorization', SecretStrSubstNo(BearerTok, AccessToken));
             if HasBody then begin
-                Content.WriteFrom(FormBody);
+                if BinaryBody.HasValue() then begin
+                    BinaryBody.CreateInStream(BinaryStream);
+                    Content.WriteFrom(BinaryStream);
+                end else
+                    Content.WriteFrom(FormBody);
                 Content.GetHeaders(ContentHeaders);
                 ContentHeaders.Clear();
                 ContentHeaders.Add('Content-Type', ContentType);

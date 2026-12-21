@@ -74,7 +74,7 @@ codeunit 10075953 "Maventa Approval Mgt ori"
         Hash: Text[64];
         Revision: Integer;
     begin
-        MaventaToken.CheckCapability(Partner);
+        CheckOperationCapability(Partner, Operation);
         if Partner then
             LockPartner(ConnectionCode);
         if Operation = '' then
@@ -208,7 +208,7 @@ codeunit 10075953 "Maventa Approval Mgt ori"
         if ConnectionKind = PartnerKindTok then
             exit(MaventaToken.HasPartnerCapability());
         if ConnectionKind = CustomerKindTok then
-            exit(MaventaToken.HasCustomerCapability());
+            exit(MaventaToken.HasCustomerCapability() or MaventaToken.HasSendCapability());
         exit(false);
     end;
 
@@ -217,13 +217,22 @@ codeunit 10075953 "Maventa Approval Mgt ori"
         Approval.ReadIsolation := IsolationLevel::UpdLock;
         if not Approval.Get(ApprovalId) then
             Error(NotFoundErr);
-        MaventaToken.CheckCapability(Approval."Connection Kind" = PartnerKindTok);
+        CheckOperationCapability(Approval."Connection Kind" = PartnerKindTok, Approval.Operation);
         if Approval.State <> Approval.State::Pending then
             Error(NotPendingErr, Format(Approval.State));
         if ApprovalClock() > Approval."Expires At" then
             Error(ExpiredErr);
         if Approval."Credential Revision" <> MaventaToken.GetCredentialRevision(Approval."Connection Kind" = PartnerKindTok, Approval."Connection Code") then
             Error(CredentialChangedErr, Approval."Connection Code");
+    end;
+
+    local procedure CheckOperationCapability(Partner: Boolean; Operation: Text[100])
+    begin
+        if not Partner and (Operation = 'Maventa.Invoice.Send') then begin
+            MaventaToken.CheckSendCapability();
+            exit;
+        end;
+        MaventaToken.CheckCapability(Partner);
     end;
 
     local procedure KindText(Partner: Boolean): Text[10]
@@ -243,7 +252,7 @@ codeunit 10075953 "Maventa Approval Mgt ori"
     [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Approval ori", 'RM')]
     procedure ConsumeOperationByApprovalId(Partner: Boolean; Operation: Text[100]; ApprovalId: Guid; ConnectionCode: Code[20]; CanonicalRequest: Text; TimeoutMs: Integer; var Approval: Record "Maventa Approval ori") SendWrite: Boolean
     begin
-        MaventaToken.CheckCapability(Partner);
+        CheckOperationCapability(Partner, Operation);
         if Partner then
             LockPartner(ConnectionCode);
         Approval.ReadIsolation := IsolationLevel::UpdLock;
@@ -291,7 +300,7 @@ codeunit 10075953 "Maventa Approval Mgt ori"
     [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Approval ori", 'RM')]
     procedure RecordOperationOutcome(Partner: Boolean; Operation: Text[100]; ApprovalId: Guid; State: Enum "Maventa Approval State ori"; StatusCode: Integer; var Approval: Record "Maventa Approval ori")
     begin
-        MaventaToken.CheckCapability(Partner);
+        CheckOperationCapability(Partner, Operation);
         Approval.ReadIsolation := IsolationLevel::UpdLock;
         Approval.Get(ApprovalId);
         if (Approval."Connection Kind" <> KindText(Partner)) or (Approval.Operation <> Operation) then
