@@ -597,6 +597,9 @@ codeunit 99620 "Mav M3a Tests ori"
         EnglishNotes: Text;
         EnglishParameter: Text;
         OriginalLanguage: Integer;
+        MessageId: Guid;
+        EmptyTask: Guid;
+        ResponseTime: Duration;
     begin
         // Story #20 AC02 | Time: none | Risk: runtime contract validation must run through public help dispatch.
         OriginalLanguage := GlobalLanguage();
@@ -609,8 +612,8 @@ codeunit 99620 "Mav M3a Tests ori"
             RequestContent.AddText('{"detail":"full"}');
 
             // [WHEN] Foundation validates and renders this type's complete contract.
-            Dispatcher.Execute(Enum::"Message Type ori"::"Help.Implementation.Get", Enum::"Message Version ori"::"1.0",
-                'Maventa.Invoice.Send', 'X-M3A-TEST', 'text/json', RequestContent, ResponseContent, ContentType, false);
+            Dispatcher.EnqueueAndProcess(Enum::"Message Type ori"::"Help.Implementation.Get", Enum::"Message Version ori"::"1.0",
+                'Maventa.Invoice.Send', 'X-M3A-TEST', 'text/json', RequestContent, EmptyTask, Lcid, MessageId, ResponseContent, ContentType, ResponseTime);
             ResponseContent.GetSubText(ResponseText, 1);
             Response.ReadFrom(ResponseText);
 
