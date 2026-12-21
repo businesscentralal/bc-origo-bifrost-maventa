@@ -287,7 +287,7 @@ codeunit 10075969 "Maventa Contract Parts ori"
         if Link then
             Notes := 'Writes are sent once per approval, with no automatic retry. A timeout or uncertain HTTP result is preserved as Unknown and reconciled with one bounded vendor-status read. A young claim returns InProgress. A claim older than timeout plus 60 seconds is reconciled. Completed returns Linked; Failed returns the recorded HTTP refusal and needs a new request and approval. Unlink exists only on the Setup page: a person confirms, default Cancel, then one DELETE and one bounded status read. Refresh later if Unknown.'
         else
-            Notes := 'Every read retries only 429, 500, 503 and transport timeouts, at most three attempts. The result is all or nothing. current.scopes and undocumented current.company_state are ignored. Unknown provider states never imply a link.';
+            Notes := 'A request that Business Central blocks (Allow HttpClient Requests off for Bifrost Maventa in Extension Management) is refused at once, with no retry. Every read retries only 429, 500, 503 and transport failures, at most three attempts; a failure reports timeout only when the timeout was reached, else no connection. The result is all or nothing. current.scopes and undocumented current.company_state are ignored. Unknown provider states never imply a link.';
         exit(true);
     end;
     /// <summary>Refuses a request field that is not in the allowed list (for example "|connectionCode|query|"), before any HTTP.</summary>

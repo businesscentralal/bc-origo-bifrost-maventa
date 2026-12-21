@@ -11,7 +11,6 @@ page 10075935 "Maventa Company Links ori"
     UsageCategory = Lists;
     ApplicationArea = All;
     InsertAllowed = false;
-    ModifyAllowed = false;
     DeleteAllowed = false;
     Extensible = false;
 
