@@ -2283,6 +2283,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Reikningur þjónustuveitanda hefur enga skrá til að flytja inn. Glugganum er ekki lokið og bendillinn helst. Athugaðu reikninginn í Maventa og endurtaktu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Receive Mgt ori - NamedType NoFilesErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3718112039 - NamedType 432560705" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The provider answer does not show this invoice as received (no valid received time). Nothing was imported for it. Use ids of received invoices.</source>
+          <target>Svar þjónustuveitanda sýnir ekki að þessi reikningur hafi verið móttekinn (enginn gildur móttökutími). Ekkert var flutt inn fyrir hann. Notaðu auðkenni móttekinna reikninga.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Svar þjónustuveitanda sýnir ekki að þessi reikningur hafi verið móttekinn (enginn gildur móttökutími). Ekkert var flutt inn fyrir hann. Notaðu auðkenni móttekinna reikninga.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Receive Mgt ori - NamedType NotReceivedErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3718112039 - NamedType 2744244088" size-unit="char" translate="yes" xml:space="preserve">
           <source>Maventa is not the receiving owner of this company. Select Maventa as Receiving Owner in Maventa Setup first. Nothing was received.</source>
           <target>Maventa er ekki eigandi móttöku í þessu fyrirtæki. Veldu Maventa sem eiganda móttöku í Maventa-uppsetningu fyrst. Engu var veitt móttaka.</target>

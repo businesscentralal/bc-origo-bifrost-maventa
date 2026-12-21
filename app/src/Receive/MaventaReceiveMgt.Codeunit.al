@@ -43,6 +43,7 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         LeaseErr: Label 'Another receive is running for this connection. Wait for it to finish and repeat this request.', Comment = 'is-IS=Önnur móttaka er í gangi fyrir þessa tengingu. Bíddu eftir að hún ljúki og endurtaktu beiðnina.';
         NoFilesErr: Label 'The provider invoice has no file to import. The window is not completed and the cursor stays. Check the invoice in Maventa and repeat.', Comment = 'is-IS=Reikningur þjónustuveitanda hefur enga skrá til að flytja inn. Glugganum er ekki lokið og bendillinn helst. Athugaðu reikninginn í Maventa og endurtaktu.';
         StagedErr: Label 'A staged file is missing or does not match. Nothing was imported for this invoice. Repeat the request.', Comment = 'is-IS=Vistuð skrá vantar eða passar ekki. Engu var flutt inn fyrir þennan reikning. Endurtaktu beiðnina.';
+        NotReceivedErr: Label 'The provider answer does not show this invoice as received (no valid received time). Nothing was imported for it. Use ids of received invoices.', Comment = 'is-IS=Svar þjónustuveitanda sýnir ekki að þessi reikningur hafi verið móttekinn (enginn gildur móttökutími). Ekkert var flutt inn fyrir hann. Notaðu auðkenni móttekinna reikninga.';
         OwnSentErr: Label 'The invoice id belongs to a document sent from this company, not to a received one. Use ids of received invoices.', Comment = 'is-IS=Reikningsauðkennið tilheyrir skjali sem var sent úr þessu fyrirtæki en ekki móttekið. Notaðu auðkenni móttekinna reikninga.';
         SummaryLbl: Label 'Receive Maventa invoices (%1) into Incoming Documents. Provider charges may apply; nothing is posted. HANDLED is sent only when acknowledgment is enabled.', Comment = '%1 = window or id list, is-IS=Móttaka Maventa-reikninga (%1) í innkomin skjöl. Gjöld þjónustuveitanda geta átt við; ekkert er bókað. HANDLED er aðeins sent ef staðfesting er virk.';
         ApprovalLbl: Label 'Review the window or id list on Maventa Approvals, approve, and repeat with approvalId.', Comment = 'is-IS=Yfirfarðu gluggann eða reikningalistann í Maventa-samþykktum, samþykktu og endurtaktu með approvalId.';
@@ -179,6 +180,12 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         DetailRequest.Add('connectionCode', Setup.Code);
         DetailRequest.Add('invoiceId', InvoiceText);
         Detail := Parts.GetInvoice(DetailRequest);
+        // The invoiceIds path has no provider direction filter: only an answer with a valid received time counts as a received document.
+        // It is checked before any file is staged and before any claim or Incoming Document is written.
+        if not Evaluate(ReceivedAt, Detail.GetObject('invoice').GetObject('dates').GetText('receivedAt'), 9) then
+            Error(NotReceivedErr);
+        if ReceivedAt = 0DT then
+            Error(NotReceivedErr);
         Detail.Get('files', Files);
         if Files.AsArray().Count() = 0 then
             Error(NoFilesErr);
@@ -193,7 +200,6 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         Payload.Add('files', Staged);
         Payload.Add('number', Detail.GetObject('invoice').GetText('number'));
         Payload.WriteTo(PayloadText);
-        if Evaluate(ReceivedAt, Detail.GetObject('invoice').GetObject('dates').GetText('receivedAt'), 9) then;
         Entry.Init();
         Entry."Entry Id" := CreateGuid();
         Entry."Connection Code" := Setup.Code;
@@ -236,7 +242,7 @@ codeunit 10075956 "Maventa Receive Mgt ori"
 
     local procedure ImportAtomically(var Entry: Record "Maventa Exchange Entry ori")
     var
-        Cursor: Record "Maventa Poll Cursor ori";
+        CompanyLock: Record "Maventa Setup ori";
         Existing: Record "Maventa Exchange Entry ori";
         IncomingDocument: Record "Incoming Document";
         LastDocument: Record "Incoming Document";
@@ -260,10 +266,15 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         Position: Integer;
         FileName: Text;
         Extension: Text;
+        LockCode: Code[20];
     begin
         WasDuplicate := false;
-        Cursor.ReadIsolation := IsolationLevel::UpdLock;
-        Cursor.Get(Entry."Connection Code", StreamTok); // serializes claim check and insert for the whole company connection
+        // The claim is unique per Environment + Provider Company Id, and several connection codes may share one Company Reference.
+        // Every connection of that Environment + Company Reference takes an update lock on the same row, the one with the lowest Code,
+        // so the claim check and insert below are serialized for the provider company, whatever connection code is used.
+        LockCode := CanonicalConnection(Entry);
+        CompanyLock.ReadIsolation := IsolationLevel::UpdLock;
+        CompanyLock.Get(LockCode);
         if FindClaimRaw(Entry, Existing) then begin
             WasDuplicate := true;
             exit;
@@ -327,6 +338,19 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         Entry."Incoming Document Id" := IncomingDocument.SystemId;
         Entry."Payload SHA256" := CopyStr(FirstHash, 1, MaxStrLen(Entry."Payload SHA256"));
         Entry.Insert();
+    end;
+
+    /// <summary>The connection with the lowest Code among those with the entry's Environment + Company Reference; every such connection locks this one row.</summary>
+    local procedure CanonicalConnection(Entry: Record "Maventa Exchange Entry ori"): Code[20]
+    var
+        Setup: Record "Maventa Setup ori";
+    begin
+        Setup.ReadIsolation := IsolationLevel::ReadCommitted;
+        Setup.SetLoadFields(Code);
+        Setup.SetRange(Environment, Entry.Environment);
+        Setup.SetRange("Company Reference", Entry."Provider Company Id");
+        Setup.FindFirst();
+        exit(Setup.Code);
     end;
 
     local procedure FindClaim(Setup: Record "Maventa Setup ori"; InvoiceId: Guid; var Existing: Record "Maventa Exchange Entry ori"): Boolean
@@ -501,7 +525,7 @@ codeunit 10075956 "Maventa Receive Mgt ori"
     begin
         HasFrom := Parts.GetText(Request, 'from', false, 20, 30, FromText);
         HasTo := Parts.GetText(Request, 'to', false, 20, 30, ToText);
-        HasIds := Parts.GetTextList(Request, 'invoiceIds', false, 1, 100, 36, 36, Ids);
+        HasIds := Parts.GetTextList(Request, 'invoiceIds', false, 1, MaxIdCount(), 36, 36, Ids);
         if Request.Contains('invoiceIds') and not HasIds then
             Error(ModeErr);
         if HasIds and (HasFrom or HasTo) then
@@ -544,6 +568,13 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         Canonical.Add('to', Iso(ToAt));
     end;
 
+    /// <summary>No whole-workload cap on invoiceIds (clarify answer 1, ruling 7896690373): the canonical request is stored in a BLOB and
+    /// every id is fetched, staged and imported on its own with a commit per id, so the only bound is the platform's integer range.</summary>
+    local procedure MaxIdCount(): Integer
+    begin
+        exit(2147483647);
+    end;
+
     local procedure OverlapMilliseconds(): Integer
     begin
         exit(60000);
@@ -565,7 +596,7 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         if Request.Contains('invoiceIds') then begin
             if Canonical.GetText('mode') <> 'IDS' then
                 Error(ApprovalMismatchErr);
-            Parts.GetTextList(Request, 'invoiceIds', true, 1, 100, 36, 36, Ids);
+            Parts.GetTextList(Request, 'invoiceIds', true, 1, MaxIdCount(), 36, 36, Ids);
             Canonical.Get('invoiceIds', Stored);
             StoredIds := Stored.AsArray();
             if Ids.Count() <> StoredIds.Count() then

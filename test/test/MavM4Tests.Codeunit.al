@@ -30,6 +30,9 @@ codeunit 99609 "Mav M4 Tests ori"
         ListRows: Integer;
         ListPages: Integer;
         NoFiles: Boolean;
+        NoReceivedAt: Boolean;
+        FileGets: Integer;
+        SecondCode: Code[20];
         HandledAction: Boolean;
         Unexpected: Boolean;
         Bound: Boolean;
@@ -243,12 +246,98 @@ codeunit 99609 "Mav M4 Tests ori"
         Cleanup();
     end;
 
+    /// <summary>Finding 1 (ruling 7911588467): two connection codes for one Environment + Company Reference give one Incoming Document; the second import is a duplicate.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Scenario_AC02_TwoConnectionsOneCompanyOneDocument()
+    var
+        Response: JsonObject;
+        Ids: JsonArray;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa, false);
+            AddSecondConnection();
+            Window();
+            Response := RunApproved();
+            Assert.AreEqual(1, Response.GetArray('imported').Count(), 'First connection imports.');
+            Assert.AreEqual(1, Documents(), 'One document.');
+            Clear(Request);
+            Request.Add('connectionCode', SecondCode);
+            Ids.Add(LowerCase(Format(InvoiceId, 0, 4)));
+            Request.Add('invoiceIds', Ids);
+            Response := RunApproved();
+            Assert.AreEqual(0, Response.GetArray('imported').Count(), 'Second connection imports nothing.');
+            Assert.AreEqual(1, Response.GetArray('duplicates').Count(), 'Second connection sees a duplicate.');
+            Assert.AreEqual(1, Documents(), 'Exactly one Incoming Document for the provider document.');
+            Assert.AreEqual(1, Claims(), 'Exactly one claim for the provider document.');
+            Clear(Ids);
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>Finding 2 (ruling 7911588467): an explicit id whose provider answer has no received time (a sent invoice without a local SENT row) is refused before staging.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Scenario_AC02_SentInvoiceWithoutReceivedAtRefused()
+    var
+        Ids: JsonArray;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa, true);
+            NoReceivedAt := true;
+            Clear(Request);
+            Request.Add('connectionCode', ConnectionCode);
+            Clear(Ids);
+            Ids.Add(LowerCase(Format(InvoiceId, 0, 4)));
+            Request.Add('invoiceIds', Ids);
+            PrepareAndApprove();
+            Refused(Request);
+            Assert.IsTrue(Calls >= 2, 'The provider invoice detail was read before the refusal.');
+            Assert.AreEqual(0, FileGets, 'No file is fetched or staged.');
+            Assert.AreEqual(0, Documents(), 'No Incoming Document.');
+            Assert.AreEqual(0, Claims(), 'No claim.');
+            Assert.AreEqual(0, Patches, 'No acknowledgment PATCH.');
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>Finding 3 (ruling 7911588467): more than 100 ids are accepted and bound to the approval; a different list is refused without HTTP.</summary>
+    [Test]
+    procedure Scenario_AC04_MoreThan100IdsAcceptedAndBound()
+    var
+        Response: JsonObject;
+        Ids: JsonArray;
+        Shorter: JsonArray;
+        Index: Integer;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa, false);
+            for Index := 1 to 150 do begin
+                Ids.Add(LowerCase(Format(CreateGuid(), 0, 4)));
+                if Index < 150 then
+                    Shorter.Add(LowerCase(Format(CreateGuid(), 0, 4)));
+            end;
+            Clear(Request);
+            Request.Add('connectionCode', ConnectionCode);
+            Request.Add('invoiceIds', Ids);
+            Response := Dispatch(Request);
+            Success(Response);
+            Assert.AreEqual('Pending', Response.GetText('state'), '150 ids are accepted for approval.');
+            Assert.AreEqual(150, StoredIdCount(Response.GetText('approvalId')), 'The approval binds all 150 ids.');
+            Request.Replace('invoiceIds', Shorter);
+            Request.Add('approvalId', Response.GetText('approvalId'));
+            Refused(Request);
+            Assert.AreEqual(0, Calls, 'Accepting and binding make zero HTTP.');
+            Assert.AreEqual(0, Documents(), 'No local effect.');
+            Clear(Ids);
+            Clear(Shorter);
+            Cleanup();
+        end;
+    end;
+
     /// <summary>Invalid input is refused before any HTTP with no local effect.</summary>
     [Test]
     procedure Scenario_AllHandlers_InvalidInput()
-    var
-        Ids: JsonArray;
-        Index: Integer;
     begin
         foreach Lcid in Languages() do begin
             Initialize(Enum::"Maventa Receive Owner ori"::Maventa, false);
@@ -262,12 +351,6 @@ codeunit 99609 "Mav M4 Tests ori"
             RefusedWith('{"invoiceIds":["x"]}');
             RefusedWith('{"invoiceIds":["00000000-0000-0000-0000-000000000001","00000000-0000-0000-0000-000000000001"]}');
             RefusedWith('{"invoiceIds":["00000000-0000-0000-0000-000000000001"],"from":"2026-12-01T00:00:00Z"}');
-            for Index := 1 to 101 do
-                Ids.Add(LowerCase(Format(CreateGuid(), 0, 4)));
-            Clear(Request);
-            Request.Add('connectionCode', ConnectionCode);
-            Request.Add('invoiceIds', Ids);
-            Refused(Request);
             Assert.AreEqual(0, Calls, 'All refusals make zero HTTP.');
             Assert.AreEqual(0, Documents(), 'No local effect.');
             Cleanup();
@@ -385,6 +468,9 @@ codeunit 99609 "Mav M4 Tests ori"
         ListRows := 1;
         ListPages := 0;
         NoFiles := false;
+        NoReceivedAt := false;
+        FileGets := 0;
+        SecondCode := '';
         HandledAction := false;
         Unexpected := false;
         ConfirmAnswer := true;
@@ -403,6 +489,55 @@ codeunit 99609 "Mav M4 Tests ori"
         LowerPermissions.SetExactPermissionSet(Role);
         LowerPermissions.AddPermissionSet('BIFROST API ori');
         LowerPermissions.AddPermissionSet('Maventa Test ori');
+    end;
+
+    local procedure AddSecondConnection()
+    var
+        First: Record "Maventa Setup ori";
+        Setup: Record "Maventa Setup ori";
+    begin
+        PermissionsMock.Stop();
+        First.Get(ConnectionCode);
+        SecondCode := CopyStr('Y' + DelChr(Format(CreateGuid(), 0, 4), '=', '-'), 1, 20);
+        Setup.Code := SecondCode;
+        Setup.Insert(true);
+        Setup.Validate("Company Reference", First."Company Reference");
+        Setup.Modify(true);
+        Tokens.StoreKey(false, SecondCode, false, SecretText.SecretStrSubstNo('bift-m4-user-key'));
+        Tokens.StoreKey(false, SecondCode, true, SecretText.SecretStrSubstNo('bift-m4-vendor-key'));
+        Setup.Get(SecondCode);
+        Setup.Validate(Enabled, true);
+        Setup."Receiving Owner" := First."Receiving Owner";
+        Setup."Acknowledge Enabled" := First."Acknowledge Enabled";
+        Setup.Modify(true);
+        Commit();
+        PermissionsMock.Start();
+    end;
+
+    local procedure Claims(): Integer
+    var
+        Exchange: Record "Maventa Exchange Entry ori";
+    begin
+        Exchange.SetRange("Provider Document Id", InvoiceId);
+        Exchange.SetRange(Direction, 'RECEIVED');
+        exit(Exchange.Count());
+    end;
+
+    local procedure StoredIdCount(ApprovalText: Text): Integer
+    var
+        Approval: Record "Maventa Approval ori";
+        Canonical: JsonObject;
+        InStr: InStream;
+        Id: Guid;
+        CanonicalText: Text;
+    begin
+        Evaluate(Id, ApprovalText);
+        Approval.Get(Id);
+        Approval.CalcFields("Canonical Request");
+        Approval."Canonical Request".CreateInStream(InStr, TextEncoding::UTF8);
+        InStr.ReadText(CanonicalText);
+        Canonical.ReadFrom(CanonicalText);
+        exit(Canonical.GetArray('invoiceIds').Count());
     end;
 
     local procedure Documents(): Integer
@@ -469,6 +604,17 @@ codeunit 99609 "Mav M4 Tests ori"
         IncomingDocument.DeleteAll();
         if Setup.Get(ConnectionCode) then
             Setup.Delete(true);
+        if SecondCode <> '' then begin
+            Approval.SetRange("Connection Code", SecondCode);
+            Approval.DeleteAll();
+            Exchange.SetRange("Connection Code", SecondCode);
+            Exchange.DeleteAll();
+            Cursor.SetRange("Connection Code", SecondCode);
+            Cursor.DeleteAll();
+            if Setup.Get(SecondCode) then
+                Setup.Delete(true);
+            SecondCode := '';
+        end;
         Commit();
         PermissionsMock.Start();
     end;
@@ -561,6 +707,7 @@ codeunit 99609 "Mav M4 Tests ori"
             exit;
         end;
         if Url.Contains('/files/') then begin
+            FileGets += 1;
             Unexpected := Unexpected or not Url.EndsWith('/files/X-FILE');
             Body := '<Invoice><ID>X-M4</ID><Note>Ár prófun</Note></Invoice>';
             exit;
@@ -568,6 +715,8 @@ codeunit 99609 "Mav M4 Tests ori"
         Invoice.ReadFrom('{"number":"X-M4","status":"PENDING","received_at":"2026-12-01T00:00:00Z","created_at":"2026-12-01T00:00:00Z","date":"2026-12-01","date_due":"2026-12-31","sum":123.45,"sum_tax":23.45,"currency":"EUR","files":[{"id":"X-FILE","filename":"invoice.xml","mimetype":"application/xml","type":"ORIGINAL","href":"https://untrusted.invalid/secret"}]}');
         if NoFiles then
             Invoice.Replace('files', Rows);
+        if NoReceivedAt then
+            Invoice.Remove('received_at');
         Invoice.Add('id', LowerCase(Format(InvoiceId, 0, 4)));
         if Url.Contains('/v1/invoices?') then begin
             ListPages += 1;
