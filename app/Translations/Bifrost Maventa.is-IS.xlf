@@ -1299,6 +1299,66 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Maventa-uppflettiþjónusta endapunkta, viðskiptakenni, sendingarmöguleikar, reikningur</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Endpoints Lookup Impl ori - NamedType KeywordsLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2447815491 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Stage a file belonging to an invoice; provider receive charges may apply.</source>
+          <target>Vista skrá sem tilheyrir reikningi; móttökugjöld þjónustuveitanda geta átt við.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Vista skrá sem tilheyrir reikningi; móttökugjöld þjónustuveitanda geta átt við.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv File Impl ori - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2447815491 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa invoices, delivery, files, approval</source>
+          <target>Maventa-reikningar, afhending, skrár, samþykkt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Maventa-reikningar, afhending, skrár, samþykkt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv File Impl ori - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2447815491 - NamedType 680257497" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Assign the documented Maventa capability and correct the request.</source>
+          <target>Úthlutaðu skjalfestri Maventa-heimild og leiðréttu beiðnina.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Úthlutaðu skjalfestri Maventa-heimild og leiðréttu beiðnina.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv File Impl ori - NamedType NextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 649762091 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read invoice status, actions and file metadata.</source>
+          <target>Lesa stöðu reiknings, aðgerðir og lýsigögn skráa.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lesa stöðu reiknings, aðgerðir og lýsigögn skráa.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Get Impl ori - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 649762091 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa invoices, delivery, files, approval</source>
+          <target>Maventa-reikningar, afhending, skrár, samþykkt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Maventa-reikningar, afhending, skrár, samþykkt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Get Impl ori - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 649762091 - NamedType 680257497" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Assign the documented Maventa capability and correct the request.</source>
+          <target>Úthlutaðu skjalfestri Maventa-heimild og leiðréttu beiðnina.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Úthlutaðu skjalfestri Maventa-heimild og leiðréttu beiðnina.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Get Impl ori - NamedType NextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1803754027 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Reroute an invoice after person approval and fresh status checks.</source>
+          <target>Endurbeina reikningi eftir samþykki einstaklings og nýja stöðuathugun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Endurbeina reikningi eftir samþykki einstaklings og nýja stöðuathugun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Reroute Impl ori - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1803754027 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa invoices, delivery, files, approval</source>
+          <target>Maventa-reikningar, afhending, skrár, samþykkt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Maventa-reikningar, afhending, skrár, samþykkt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Reroute Impl ori - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1803754027 - NamedType 680257497" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Assign the documented Maventa capability and correct the request.</source>
+          <target>Úthlutaðu skjalfestri Maventa-heimild og leiðréttu beiðnina.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Úthlutaðu skjalfestri Maventa-heimild og leiðréttu beiðnina.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Reroute Impl ori - NamedType NextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1803754027 - NamedType 3553618805" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Rerouting requires a durable approval. Turn off Omit Commit.</source>
+          <target>Endurbeining krefst varanlegrar samþykktar. Slökktu á Sleppa vistun.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Endurbeining krefst varanlegrar samþykktar. Slökktu á Sleppa vistun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Reroute Impl ori - NamedType OmitCommitErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2231477541 - NamedType 2454344001" size-unit="char" translate="yes" xml:space="preserve">
           <source>Assign the customer capability of this type.</source>
           <target>Úthlutaðu viðskiptavinaheimild fyrir þessa tegund.</target>
@@ -1322,6 +1382,24 @@
           <target>Sending reiknings krefst varanlegrar sendingarbeiðni. Slökktu á Sleppa vistun áður en skjalið er undirbúið eða sent.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sending reiknings krefst varanlegrar sendingarbeiðni. Slökktu á Sleppa vistun áður en skjalið er undirbúið eða sent.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType OmitCommitErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 541891522 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>List invoices in an immutable UTC window with bounded pages.</source>
+          <target>Birta reikninga á föstu UTC-tímabili með takmörkuðum síðum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Birta reikninga á föstu UTC-tímabili með takmörkuðum síðum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Invs List Impl ori - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 541891522 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa invoices, delivery, files, approval</source>
+          <target>Maventa-reikningar, afhending, skrár, samþykkt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Maventa-reikningar, afhending, skrár, samþykkt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Invs List Impl ori - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 541891522 - NamedType 680257497" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Assign the documented Maventa capability and correct the request.</source>
+          <target>Úthlutaðu skjalfestri Maventa-heimild og leiðréttu beiðnina.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Úthlutaðu skjalfestri Maventa-heimild og leiðréttu beiðnina.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Invs List Impl ori - NamedType NextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2495943609 - NamedType 2454344001" size-unit="char" translate="yes" xml:space="preserve">
           <source>Assign the customer read capability (BIFROST MAVRead ori) to the user.</source>
@@ -1797,6 +1875,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = fixed read path, is-IS=Maventa-lestur %1 skilaði ógildu svari. Engu hlutasvari var skilað. Lestu aftur síðar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Contract Parts ori - NamedType InvalidAnswerErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 584968970 - NamedType 2870851742" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The file does not belong to this invoice. Read the invoice files and use one of their ids.</source>
+          <target>Skráin tilheyrir ekki þessum reikningi. Lestu skrár reikningsins og notaðu eitt auðkenni þeirra.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skráin tilheyrir ekki þessum reikningi. Lestu skrár reikningsins og notaðu eitt auðkenni þeirra.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Contract Parts ori - NamedType InvoiceFileErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 584968970 - NamedType 2753774760" size-unit="char" translate="yes" xml:space="preserve">
           <source>The Maventa connection is not enabled and complete. Complete Maventa Setup before linking.</source>
           <target>Maventa-tengingin er ekki virk og fullbúin. Ljúktu uppsetningu Maventa áður en þú tengir.</target>
@@ -1808,6 +1892,24 @@
           <target>Maventa-lestur %1 mistókst (HTTP %2, kóði %3). Athugaðu tenginguna og heimildir hennar og lestu aftur síðar.</target>
           <note from="Developer" annotates="general" priority="2">%1 = fixed read path, %2 = status, %3 = sanitized code, is-IS=Maventa-lestur %1 mistókst (HTTP %2, kóði %3). Athugaðu tenginguna og heimildir hennar og lestu aftur síðar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Contract Parts ori - NamedType ReadErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 584968970 - NamedType 812411045" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Review the exact route and recipient on Maventa Approvals, approve, and repeat with approvalId.</source>
+          <target>Yfirfarðu leið og viðtakanda í Maventa-samþykktum, samþykktu og endurtaktu með approvalId.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Yfirfarðu leið og viðtakanda í Maventa-samþykktum, samþykktu og endurtaktu með approvalId.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Contract Parts ori - NamedType RerouteApprovalLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 584968970 - NamedType 639582556" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Reroute this invoice to the destination in the canonical request.</source>
+          <target>Endurbeina þessum reikningi til viðtakandans í samþykktarbeiðninni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Endurbeina þessum reikningi til viðtakandans í samþykktarbeiðninni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Contract Parts ori - NamedType RerouteSummaryLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 584968970 - NamedType 3566535904" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The outcome is uncertain. Read status and actions and reconcile with Maventa; do not submit another reroute.</source>
+          <target>Niðurstaðan er óviss. Lestu stöðu og aðgerðir og samræmdu við Maventa; ekki senda aðra endurbeiningu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Niðurstaðan er óviss. Lestu stöðu og aðgerðir og samræmdu við Maventa; ekki senda aðra endurbeiningu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Contract Parts ori - NamedType RerouteUnknownLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 584968970 - NamedType 3326744153" size-unit="char" translate="yes" xml:space="preserve">
           <source>The request contains a field that is not part of the contract. Remove it and try again.</source>

@@ -183,3 +183,11 @@ Key rules always in effect:
 ## Test App Rules
 - The test app uses Bifröst Foundation's public API only. Run message types through the public `Dispatcher ori`.
 
+
+## M3b allocations (issue #20)
+
+| Codeunit / enum value | 10076418 | Mav Invs List Impl ori / Maventa.Invoices.List |
+| Codeunit / enum value | 10076419 | Mav Inv Get Impl ori / Maventa.Invoice.Get |
+| Codeunit / enum value | 10076420 | Mav Inv File Impl ori / Maventa.Invoice.File |
+| Codeunit / enum value | 10076421 | Mav Inv Reroute Impl ori / Maventa.Invoice.Reroute |
+| Test codeunit | 99608 | Mav M3b Tests ori |

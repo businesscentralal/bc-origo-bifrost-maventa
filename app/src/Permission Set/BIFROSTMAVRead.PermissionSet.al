@@ -21,5 +21,8 @@ permissionset 10075922 "BIFROST MAVRead ori"
                   codeunit "Mav Doc Validate Impl ori" = X,
                   codeunit "Maventa Contract Parts ori" = X,
                   codeunit "Maventa HTTP ori" = X,
+                  codeunit "Mav Invs List Impl ori" = X,
+                  codeunit "Mav Inv Get Impl ori" = X,
+                  codeunit "Mav Inv File Impl ori" = X,
                   codeunit "Maventa Token ori" = X;
 }

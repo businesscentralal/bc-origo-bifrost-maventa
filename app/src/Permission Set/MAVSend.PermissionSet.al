@@ -21,5 +21,6 @@ permissionset 10075962 "MAV Send ori"
         page "Maventa Approvals ori" = X,
         codeunit "Maventa Send Mgt ori" = X,
         codeunit "Mav Inv Send Impl ori" = X,
-        codeunit "Maventa Approval Mgt ori" = X;
+        codeunit "Mav Inv Reroute Impl ori" = X,
+                  codeunit "Maventa Approval Mgt ori" = X;
 }

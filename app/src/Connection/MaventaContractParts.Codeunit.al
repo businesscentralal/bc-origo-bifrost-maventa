@@ -1,6 +1,7 @@
 namespace Origo.Bifrost.Maventa;
 
 using Origo.Bifrost;
+using System.Security.Encryption;
 using System.Utilities;
 
 /// <summary>Shared validation, provider reads and contract chapters for customer connection messages.</summary>
@@ -14,6 +15,16 @@ codeunit 10075969 "Maventa Contract Parts ori"
         UriHelper: Codeunit Uri;
         TokenMgt: Codeunit "Maventa Token ori";
         Http: Codeunit "Maventa HTTP ori";
+        InvoiceChannelsTok: Label '||EINVOICE|PRINT|SCAN|EMAIL|', Locked = true;
+        InvoiceActionKeysTok: Label '||action_created|action_sent_print|action_sent_email|action_error|action_route_failed|action_incoming_receive|action_incoming_bank|action_internal_sent|action_sent_email_failed|action_seen|action_send_fail|action_accepted|action_paper_ordered|action_sent_paper|action_expired|action_confirmed|action_declined|action_disputed|action_archived|action_paid|action_reminder|action_delivered|action_delivery_failed|action_signed|action_trx_ok|action_trx_fail|action_trx_delay|action_canceled|action_collection|action_external_delivery|action_notice|action_reminder_and_collection|action_marked_as_handled|action_queued_print|action_send_without_attachments|', Locked = true;
+        InvoiceFileErr: Label 'The file does not belong to this invoice. Read the invoice files and use one of their ids.', Comment = 'is-IS=Skráin tilheyrir ekki þessum reikningi. Lestu skrár reikningsins og notaðu eitt auðkenni þeirra.';
+        RerouteSummaryLbl: Label 'Reroute this invoice to the destination in the canonical request.', Comment = 'is-IS=Endurbeina þessum reikningi til viðtakandans í samþykktarbeiðninni.';
+        RerouteApprovalLbl: Label 'Review the exact route and recipient on Maventa Approvals, approve, and repeat with approvalId.', Comment = 'is-IS=Yfirfarðu leið og viðtakanda í Maventa-samþykktum, samþykktu og endurtaktu með approvalId.';
+        RerouteUnknownLbl: Label 'The outcome is uncertain. Read status and actions and reconcile with Maventa; do not submit another reroute.', Comment = 'is-IS=Niðurstaðan er óviss. Lestu stöðu og aðgerðir og samræmdu við Maventa; ekki senda aðra endurbeiningu.';
+        InvoiceRerouteFieldsTok: Label '|connectionCode|invoiceId|route|electronicAddress|operator|email|printRecipient|approvalId|', Locked = true;
+        InvoiceFileFieldsTok: Label '|connectionCode|invoiceId|fileId|', Locked = true;
+        InvoiceGetFieldsTok: Label '|connectionCode|invoiceId|includeDeliveredDocument|', Locked = true;
+        InvoiceListFieldsTok: Label '|connectionCode|direction|from|to|statuses|page|pageSize|', Locked = true;
         InputErr: Label 'The request must contain connectionCode (1 to 20 characters) and only the documented fields. Correct the request and try again.', Comment = 'is-IS=Beiðnin verður að innihalda connectionCode (1 til 20 stafi) og aðeins skjalfesta reiti. Leiðréttu beiðnina og reyndu aftur.';
         ApprovalErr: Label 'approvalId must be a nonempty UUID. Use the approval returned by the preparation request.', Comment = 'is-IS=approvalId verður að vera gilt UUID. Notaðu samþykktina sem undirbúningsbeiðnin skilaði.';
         ReadErr: Label 'Maventa read %1 failed (HTTP %2, code %3). Check the connection and its scopes, then read again later.', Comment = '%1 = fixed read path, %2 = status, %3 = sanitized code, is-IS=Maventa-lestur %1 mistókst (HTTP %2, kóði %3). Athugaðu tenginguna og heimildir hennar og lestu aftur síðar.';
@@ -394,9 +405,10 @@ codeunit 10075969 "Maventa Contract Parts ori"
         if not Value.IsValue() then
             RefuseField(Name);
         Value.WriteTo(Serialized);
-        if (Serialized = '') or (Serialized.StartsWith('"')) or (StrLen(Serialized) > 9) or (DelChr(Serialized, '=', '0123456789') <> '') then
+        if (Serialized = '') or (Serialized.StartsWith('"')) or (StrLen(Serialized) > 10) or (DelChr(Serialized, '=', '0123456789') <> '') then
             RefuseField(Name);
-        Evaluate(Result, Serialized, 9);
+        if not Evaluate(Result, Serialized, 9) then
+            RefuseField(Name);
         if (Result < Minimum) or (Result > Maximum) then
             RefuseField(Name);
         exit(true);
@@ -497,5 +509,568 @@ codeunit 10075969 "Maventa Contract Parts ori"
     begin
         Value.WriteTo(Serialized);
         exit(Serialized in ['true', 'false']);
+    end;
+    /// <summary>Lists one bounded page without advancing the caller's immutable UTC window or dropping duplicate rows.</summary>
+    procedure ListInvoicePage(Request: JsonObject) Result: JsonObject
+    var
+        Setup: Record "Maventa Setup ori";
+        ConnectionCode: Code[20];
+        Direction: Text;
+        StartText: Text;
+        EndText: Text;
+        Path: Text;
+        StatusFilter: Text;
+        Statuses: List of [Text];
+        Seen: List of [Text];
+        StartAt: DateTime;
+        EndAt: DateTime;
+        Page: Integer;
+        PageSize: Integer;
+        Rows: JsonArray;
+        Invoices: JsonArray;
+        Item: JsonToken;
+        Row: JsonObject;
+        Invoice: JsonObject;
+        AccessToken: SecretText;
+    begin
+        ValidateFieldNames(Request, InvoiceListFieldsTok);
+        ConnectionCode := ParseConnectionCode(Request);
+        GetText(Request, 'direction', true, 1, 8, Direction);
+        if not (Direction in ['SENT', 'RECEIVED']) then
+            RefuseField('direction');
+        GetText(Request, 'from', true, 20, 30, StartText);
+        GetText(Request, 'to', true, 20, 30, EndText);
+        StartAt := ParseUtc(StartText, 'from');
+        EndAt := ParseUtc(EndText, 'to');
+        if StartAt >= EndAt then
+            RefuseField('to');
+        Page := 1;
+        PageSize := 100;
+        GetInteger(Request, 'page', 1, 2147483647, Page);
+        GetInteger(Request, 'pageSize', 1, 100, PageSize);
+        GetTextList(Request, 'statuses', false, 0, 3, 1, 9, Statuses);
+        foreach StatusFilter in Statuses do begin
+            if not (StatusFilter in ['PENDING', 'DELIVERED', 'FAILED']) or Seen.Contains(StatusFilter) then
+                RefuseField('statuses');
+            Seen.Add(StatusFilter);
+        end;
+        Path := '/v1/invoices?direction=' + Direction;
+        if Direction = 'RECEIVED' then
+            Path += '&received_at_start=' + QueryValue(StartText) + '&received_at_end=' + QueryValue(EndText)
+        else
+            Path += '&created_at_start=' + QueryValue(StartText) + '&created_at_end=' + QueryValue(EndText);
+        foreach StatusFilter in Statuses do
+            Path += '&status[]=' + StatusFilter;
+        Path += '&sort[]=received_at&page=' + Format(Page, 0, 9) + '&per_page=' + Format(PageSize, 0, 9);
+        RequireConfigured(ConnectionCode, Setup);
+        AccessToken := TokenMgt.GetCustomerScopeToken(ConnectionCode, 'invoice:send invoice:receive');
+        Rows := ReadList(Setup, AccessToken, '/v1/invoices', Path);
+        if Rows.Count() > PageSize then
+            RefuseInvalidAnswer('/v1/invoices');
+        foreach Item in Rows do begin
+            if not Item.IsObject() then
+                RefuseInvalidAnswer('/v1/invoices');
+            Row := Item.AsObject();
+            Clear(Invoice);
+            Invoice.Add('id', ProviderInvoiceId(Row, ''));
+            Invoice.Add('number', InvoiceText(Row, 'number', 250));
+            Invoice.Add('direction', Direction);
+            Invoice.Add('state', InvoiceState(Row));
+            Invoice.Add('receivedAt', ProviderDate(Row, 'received_at', false));
+            Invoice.Add('createdAt', ProviderDate(Row, 'created_at', false));
+            Invoices.Add(Invoice);
+        end;
+        Result.Add('invoices', Invoices);
+        if Rows.Count() = PageSize then begin
+            if Page = 2147483647 then
+                RefuseField('page');
+            Result.Add('nextPage', Page + 1);
+        end;
+    end;
+
+    /// <summary>Combines allowlisted invoice detail, actions and file metadata; optional document absence is narrowly recognized.</summary>
+    procedure GetInvoice(Request: JsonObject) Result: JsonObject
+    var
+        Setup: Record "Maventa Setup ori";
+        ConnectionCode: Code[20];
+        InvoiceId: Guid;
+        Detail: JsonObject;
+        Invoice: JsonObject;
+        Dates: JsonObject;
+        Totals: JsonObject;
+        Delivered: JsonObject;
+        Files: JsonArray;
+        ActionRows: JsonArray;
+        IncludeDelivered: Boolean;
+        Path: Text;
+        Body: Text;
+        StatusCode: Integer;
+        AccessToken: SecretText;
+    begin
+        ValidateFieldNames(Request, InvoiceGetFieldsTok);
+        ConnectionCode := ParseConnectionCode(Request);
+        InvoiceId := InvoiceGuid(Request, 'invoiceId', true);
+        IncludeDelivered := InvoiceBoolean(Request, 'includeDeliveredDocument');
+        RequireConfigured(ConnectionCode, Setup);
+        AccessToken := TokenMgt.GetCustomerScopeToken(ConnectionCode, 'invoice:send invoice:receive');
+        Path := '/v1/invoices/' + LowerCase(Format(InvoiceId, 0, 4));
+        Detail := Read(Setup, AccessToken, Path);
+        Invoice.Add('id', ProviderInvoiceId(Detail, LowerCase(Format(InvoiceId, 0, 4))));
+        Invoice.Add('number', InvoiceText(Detail, 'number', 250));
+        Invoice.Add('state', InvoiceState(Detail));
+        Dates.Add('receivedAt', ProviderDate(Detail, 'received_at', false));
+        Dates.Add('createdAt', ProviderDate(Detail, 'created_at', false));
+        Dates.Add('date', ProviderDate(Detail, 'date', true));
+        Dates.Add('dueDate', ProviderDate(Detail, 'date_due', true));
+        Totals.Add('amount', InvoiceDecimal(Detail, 'sum'));
+        Totals.Add('tax', InvoiceDecimal(Detail, 'sum_tax'));
+        Invoice.Add('dates', Dates);
+        Invoice.Add('totals', Totals);
+        Invoice.Add('currency', InvoiceCurrency(Detail));
+        Files := InvoiceFiles(Detail);
+        ActionRows := InvoiceActions(Setup, AccessToken, Path);
+        Result.Add('invoice', Invoice);
+        Result.Add('actions', ActionRows);
+        Result.Add('files', Files);
+        if IncludeDelivered then begin
+            if not TryRead(Setup, AccessToken, Path + '/delivered_document', StatusCode, Body) then
+                RefuseInvalidAnswer('/v1/invoices/{id}/delivered_document');
+            Clear(Detail);
+            if not Detail.ReadFrom(Body) then
+                RefuseInvalidAnswer('/v1/invoices/{id}/delivered_document');
+            if (StatusCode = 404) and (TextProperty(Detail, 'code') = 'no_delivered_document') then
+                Delivered.Add('available', false)
+            else begin
+                if StatusCode <> 200 then
+                    Error(ReadErr, '/v1/invoices/{id}/delivered_document', StatusCode, 'none');
+                Delivered.Add('available', true);
+                Delivered.Add('fileId', ProviderFileId(Detail, 'file_id'));
+                Delivered.Add('fileName', ProviderFileName(Detail));
+                Delivered.Add('mimeType', ProviderMimeType(Detail));
+            end;
+            Result.Add('deliveredDocument', Delivered);
+        end;
+    end;
+
+    /// <summary>Validates parent ownership before retrieving and staging exact binary bytes in the caller's company.</summary>
+    procedure GetInvoiceFile(Request: JsonObject) Result: JsonObject
+    var
+        Setup: Record "Maventa Setup ori";
+        Staging: Codeunit "Blob Staging ori";
+        Blob: Codeunit "Temp Blob";
+        Crypto: Codeunit "Cryptography Management";
+        Algorithm: Option MD5,SHA1,SHA256,SHA384,SHA512;
+        Input: InStream;
+        ConnectionCode: Code[20];
+        InvoiceId: Guid;
+        StagingId: Guid;
+        FileId: Text;
+        Path: Text;
+        FileName: Text;
+        MimeType: Text;
+        Hash: Text;
+        Detail: JsonObject;
+        File: JsonObject;
+        Files: JsonArray;
+        Item: JsonToken;
+        Matched: Boolean;
+        StatusCode: Integer;
+        AccessToken: SecretText;
+    begin
+        ValidateFieldNames(Request, InvoiceFileFieldsTok);
+        ConnectionCode := ParseConnectionCode(Request);
+        InvoiceId := InvoiceGuid(Request, 'invoiceId', true);
+        GetText(Request, 'fileId', true, 1, 250, FileId);
+        CheckFileId(FileId);
+        RequireConfigured(ConnectionCode, Setup);
+        Http.CheckMaxFileBytes(Setup."Max File Bytes");
+        AccessToken := TokenMgt.GetCustomerScopeToken(ConnectionCode, 'invoice:send invoice:receive');
+        Path := '/v1/invoices/' + LowerCase(Format(InvoiceId, 0, 4));
+        Detail := Read(Setup, AccessToken, Path);
+        ProviderInvoiceId(Detail, LowerCase(Format(InvoiceId, 0, 4)));
+        Files := InvoiceFiles(Detail);
+        foreach Item in Files do begin
+            File := Item.AsObject();
+            if File.GetText('id') = FileId then begin
+                if Matched then
+                    RefuseInvalidAnswer('/v1/invoices/{id}/files');
+                FileName := File.GetText('fileName');
+                MimeType := File.GetText('mimeType');
+                Matched := true;
+            end;
+        end;
+        if not Matched then
+            Error(InvoiceFileErr);
+        Http.ReadInvoiceFile(Setup, Path + '/files/' + QueryValue(FileId), AccessToken, StatusCode, Blob);
+        if StatusCode <> 200 then
+            Error(ReadErr, '/v1/invoices/{id}/files/{file_id}', StatusCode, 'none');
+        if Blob.Length() = 0 then
+            RefuseInvalidAnswer('/v1/invoices/{id}/files/{file_id}');
+        Blob.CreateInStream(Input);
+        Hash := LowerCase(Crypto.GenerateHash(Input, Algorithm::SHA256));
+        Blob.CreateInStream(Input);
+        StagingId := Staging.Create(Input, CopyStr(FileName, 1, 250), MimeType, 'Maventa.Invoice.File');
+        Result.Add('stagingId', LowerCase(Format(StagingId, 0, 4)));
+        Result.Add('fileName', FileName);
+        Result.Add('contentType', MimeType);
+        Result.Add('byteSize', Blob.Length());
+        Result.Add('sha256', Hash);
+    end;
+
+    /// <summary>Prepares a payload-bound reroute; a person-approved invocation claims durably before fresh reads and one PUT.</summary>
+    procedure RerouteInvoice(Request: JsonObject) Result: JsonObject
+    var
+        Setup: Record "Maventa Setup ori";
+        Approval: Record "Maventa Approval ori";
+        Approvals: Codeunit "Maventa Approval Mgt ori";
+        ConnectionCode: Code[20];
+        InvoiceId: Guid;
+        ApprovalId: Guid;
+        Canonical: JsonObject;
+        Payload: JsonObject;
+        Route: Text;
+        CanonicalText: Text;
+        PayloadText: Text;
+        Path: Text;
+        StatusCode: Integer;
+        Claimed: Boolean;
+        AccessToken: SecretText;
+    begin
+        TokenMgt.CheckSendCapability();
+        ValidateFieldNames(Request, InvoiceRerouteFieldsTok);
+        ConnectionCode := ParseConnectionCode(Request);
+        InvoiceId := InvoiceGuid(Request, 'invoiceId', true);
+        ApprovalId := InvoiceGuid(Request, 'approvalId', false);
+        GetText(Request, 'route', true, 1, 8, Route);
+        Payload := ReroutePayload(Request, Route);
+        RequireConfigured(ConnectionCode, Setup);
+        Canonical.Add('connectionCode', ConnectionCode);
+        Canonical.Add('invoiceId', LowerCase(Format(InvoiceId, 0, 4)));
+        Canonical.Add('route', Route);
+        Canonical.Add('payload', Payload);
+        Canonical.Add('company', LowerCase(Format(Setup."Company Reference", 0, 4)));
+        Canonical.Add('environment', Setup.Environment.AsInteger());
+        Canonical.WriteTo(CanonicalText);
+        if IsNullGuid(ApprovalId) then begin
+            // Serialize concurrent preparation on the existing customer connection.
+            Setup.ReadIsolation := IsolationLevel::UpdLock;
+            Setup.Get(ConnectionCode);
+            ApprovalId := Approvals.CreatePending(false, ConnectionCode, 'Maventa.Invoice.Reroute', InvoiceId, RerouteSummaryLbl, CanonicalText);
+            Commit();
+            Approval.Get(ApprovalId);
+            exit(RerouteResult(InvoiceId, Approval));
+        end;
+        Claimed := Approvals.ConsumeOperationByApprovalId(false, 'Maventa.Invoice.Reroute', ApprovalId, ConnectionCode, CanonicalText, Setup."Timeout Milliseconds", Approval);
+        if Approval.State in [Approval.State::Completed, Approval.State::Failed, Approval.State::Consumed] then
+            if not Claimed then
+                exit(RerouteResult(InvoiceId, Approval));
+        Path := '/v1/invoices/' + LowerCase(Format(InvoiceId, 0, 4));
+        AccessToken := TokenMgt.GetInvoiceToken(ConnectionCode);
+        if not TryRefreshReroute(Setup, InvoiceId, Path, AccessToken) then begin
+            Approvals.RecordOperationOutcome(false, 'Maventa.Invoice.Reroute', ApprovalId, Approval.State::Unknown, 0, Approval);
+            exit(RerouteResult(InvoiceId, Approval));
+        end;
+        if not Claimed then
+            exit(RerouteResult(InvoiceId, Approval)); // Unknown never sends another PUT, even after successful reads.
+        Payload.WriteTo(PayloadText);
+        if not TryRerouteWrite(Setup, Path + '/reroute/' + Route, PayloadText, AccessToken, StatusCode) then
+            StatusCode := 0;
+        case StatusCode of
+            200, 204:
+                Approvals.RecordOperationOutcome(false, 'Maventa.Invoice.Reroute', ApprovalId, Approval.State::Completed, StatusCode, Approval);
+            400, 401, 403, 404, 409, 422:
+                Approvals.RecordOperationOutcome(false, 'Maventa.Invoice.Reroute', ApprovalId, Approval.State::Failed, StatusCode, Approval);
+            else
+                Approvals.RecordOperationOutcome(false, 'Maventa.Invoice.Reroute', ApprovalId, Approval.State::Unknown, StatusCode, Approval);
+        end;
+        exit(RerouteResult(InvoiceId, Approval));
+    end;
+
+    [TryFunction]
+    local procedure TryRefreshReroute(Setup: Record "Maventa Setup ori"; InvoiceId: Guid; Path: Text; var AccessToken: SecretText)
+    var
+        Detail: JsonObject;
+        ActionRows: JsonArray;
+    begin
+        Detail := Read(Setup, AccessToken, Path);
+        ProviderInvoiceId(Detail, LowerCase(Format(InvoiceId, 0, 4)));
+        InvoiceState(Detail);
+        ActionRows := InvoiceActions(Setup, AccessToken, Path);
+    end;
+
+    [TryFunction]
+    local procedure TryRerouteWrite(Setup: Record "Maventa Setup ori"; Path: Text; Payload: Text; AccessToken: SecretText; var StatusCode: Integer)
+    begin
+        Http.RerouteInvoice(Setup, Path, Payload, AccessToken, StatusCode);
+    end;
+
+    local procedure RerouteResult(InvoiceId: Guid; Approval: Record "Maventa Approval ori") Result: JsonObject
+    begin
+        Result.Add('invoiceId', LowerCase(Format(InvoiceId, 0, 4)));
+        Result.Add('approvalId', LowerCase(Format(Approval."Approval Id", 0, 4)));
+        Result.Add('state', Approval.State.Names().Get(Approval.State.Ordinals().IndexOf(Approval.State.AsInteger())));
+        Result.Add('approvalRequired', Approval.State = Approval.State::Pending);
+        if Approval.State = Approval.State::Pending then
+            Result.Add('nextStep', RerouteApprovalLbl)
+        else
+            if Approval.State in [Approval.State::Unknown, Approval.State::Consumed] then
+                Result.Add('nextStep', RerouteUnknownLbl);
+    end;
+
+    local procedure ReroutePayload(Request: JsonObject; Route: Text) Payload: JsonObject
+    var
+        TextValue: Text;
+        Recipient: JsonObject;
+        Value: JsonToken;
+        Name: Text;
+        ProviderNames: Dictionary of [Text, Text];
+    begin
+        case Route of
+            'einvoice':
+                begin
+                    if Request.Contains('email') or Request.Contains('printRecipient') then
+                        RefuseField('route');
+                    GetText(Request, 'electronicAddress', true, 1, 250, TextValue);
+                    Payload.Add('recipient_eia', TextValue);
+                    GetText(Request, 'operator', true, 1, 250, TextValue);
+                    Payload.Add('recipient_operator', TextValue);
+                end;
+            'email':
+                begin
+                    if Request.Contains('electronicAddress') or Request.Contains('operator') or Request.Contains('printRecipient') then
+                        RefuseField('route');
+                    GetText(Request, 'email', true, 3, 254, TextValue);
+                    if (TextValue.Split('@').Count() <> 2) or TextValue.StartsWith('@') or TextValue.EndsWith('@') or TextValue.Contains(' ') or HasControl(TextValue) then
+                        RefuseField('email');
+                    Payload.Add('recipient_email', TextValue);
+                end;
+            'print':
+                begin
+                    if Request.Contains('electronicAddress') or Request.Contains('operator') or Request.Contains('email') then
+                        RefuseField('route');
+                    if not Request.Get('printRecipient', Value) then
+                        RefuseField('printRecipient');
+                    if not Value.IsObject() then
+                        RefuseField('printRecipient');
+                    Recipient := Value.AsObject();
+                    ValidateFieldNames(Recipient, '|name|address1|address2|postCode|postOffice|state|country|');
+                    ProviderNames.Add('name', 'recipient_name');
+                    ProviderNames.Add('address1', 'recipient_address1');
+                    ProviderNames.Add('address2', 'recipient_address2');
+                    ProviderNames.Add('postCode', 'recipient_post_code');
+                    ProviderNames.Add('postOffice', 'recipient_post_office');
+                    ProviderNames.Add('state', 'recipient_state');
+                    ProviderNames.Add('country', 'recipient_country');
+                    foreach Name in ProviderNames.Keys() do
+                        if GetText(Recipient, Name, not (Name in ['address2', 'state']), 1, 250, TextValue) then begin
+                            if (Name = 'country') and not (IsCountry(TextValue) or (TextValue = 'XK')) then
+                                RefuseField('country');
+                            if HasControl(TextValue) then
+                                RefuseField(Name);
+                            Payload.Add(ProviderNames.Get(Name), TextValue);
+                        end;
+                end;
+            else
+                RefuseField('route');
+        end;
+    end;
+
+    local procedure InvoiceGuid(Request: JsonObject; Name: Text; Required: Boolean) Id: Guid
+    var
+        Value: Text;
+    begin
+        if not GetText(Request, Name, Required, 36, 36, Value) then
+            exit;
+        if not Evaluate(Id, Value) then
+            RefuseField(Name);
+        if IsNullGuid(Id) or (LowerCase(Value) <> LowerCase(Format(Id, 0, 4))) then
+            RefuseField(Name);
+    end;
+
+    local procedure InvoiceBoolean(Request: JsonObject; Name: Text): Boolean
+    var
+        Value: JsonToken;
+    begin
+        if not Request.Get(Name, Value) then
+            exit(false);
+        if not IsBoolean(Value) then
+            RefuseField(Name);
+        exit(Value.AsValue().AsBoolean());
+    end;
+
+    local procedure ParseUtc(Value: Text; FieldName: Text) Parsed: DateTime
+    begin
+        if not Value.EndsWith('Z') or not Value.Contains('T') then
+            RefuseField(FieldName);
+        if not Evaluate(Parsed, Value, 9) then
+            RefuseField(FieldName);
+        if Parsed = 0DT then
+            RefuseField(FieldName);
+    end;
+
+    local procedure ProviderInvoiceId(Row: JsonObject; Expected: Text) Id: Text
+    var
+        Parsed: Guid;
+    begin
+        Id := InvoiceText(Row, 'id', 36);
+        if (StrLen(Id) <> 36) or not Evaluate(Parsed, Id) then
+            RefuseInvalidAnswer('/v1/invoices');
+        if IsNullGuid(Parsed) or (LowerCase(Id) <> LowerCase(Format(Parsed, 0, 4))) then
+            RefuseInvalidAnswer('/v1/invoices');
+        Id := LowerCase(Id);
+        if (Expected <> '') and (Id <> Expected) then
+            RefuseInvalidAnswer('/v1/invoices/{id}');
+    end;
+
+    local procedure InvoiceText(Row: JsonObject; Name: Text; Maximum: Integer) Result: Text
+    var
+        Value: JsonToken;
+    begin
+        if not Row.Get(Name, Value) then
+            exit;
+        if Value.IsValue() then
+            if Value.AsValue().IsNull() then
+                exit;
+        if not IsTextToken(Value) then
+            RefuseInvalidAnswer('/v1/invoices');
+        Result := Value.AsValue().AsText();
+        if (StrLen(Result) > Maximum) or HasControl(Result) then
+            RefuseInvalidAnswer('/v1/invoices');
+    end;
+
+    local procedure InvoiceState(Row: JsonObject) State: Text
+    begin
+        State := InvoiceText(Row, 'status', 20);
+        if not (State in ['PENDING', 'DELIVERED', 'FAILED']) then
+            RefuseInvalidAnswer('/v1/invoices');
+    end;
+
+    local procedure InvoiceCurrency(Row: JsonObject) Currency: Text
+    begin
+        Currency := InvoiceText(Row, 'currency', 3);
+        if (StrLen(Currency) <> 3) or (DelChr(Currency, '=', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') <> '') then
+            RefuseInvalidAnswer('/v1/invoices/{id}');
+    end;
+
+    local procedure ProviderDate(Row: JsonObject; Name: Text; DateOnly: Boolean) Value: Text
+    var
+        ParsedDate: Date;
+        ParsedDateTime: DateTime;
+    begin
+        Value := InvoiceText(Row, Name, 30);
+        if Value = '' then
+            exit;
+        if DateOnly then begin
+            if (StrLen(Value) <> 10) or not Evaluate(ParsedDate, Value, 9) then
+                RefuseInvalidAnswer('/v1/invoices');
+        end else
+            if not Value.EndsWith('Z') or not Value.Contains('T') or not Evaluate(ParsedDateTime, Value, 9) then
+                RefuseInvalidAnswer('/v1/invoices');
+    end;
+
+    local procedure InvoiceDecimal(Row: JsonObject; Name: Text) Result: Decimal
+    var
+        Value: JsonToken;
+        Serialized: Text;
+    begin
+        if not Row.Get(Name, Value) then
+            RefuseInvalidAnswer('/v1/invoices/{id}');
+        Value.WriteTo(Serialized);
+        if Serialized.StartsWith('"') or not Evaluate(Result, Serialized, 9) then
+            RefuseInvalidAnswer('/v1/invoices/{id}');
+    end;
+
+    local procedure InvoiceFiles(Detail: JsonObject) Files: JsonArray
+    var
+        Values: JsonToken;
+        Item: JsonToken;
+        Row: JsonObject;
+        File: JsonObject;
+    begin
+        if not Detail.Get('files', Values) then
+            exit;
+        if not Values.IsArray() then
+            RefuseInvalidAnswer('/v1/invoices/{id}/files');
+        foreach Item in Values.AsArray() do begin
+            if not Item.IsObject() then
+                RefuseInvalidAnswer('/v1/invoices/{id}/files');
+            Row := Item.AsObject();
+            Clear(File);
+            File.Add('id', ProviderFileId(Row, 'id'));
+            File.Add('fileName', ProviderFileName(Row));
+            File.Add('mimeType', ProviderMimeType(Row));
+            File.Add('type', InvoiceText(Row, 'type', 250));
+            Files.Add(File);
+        end;
+    end;
+
+    local procedure ProviderFileId(Row: JsonObject; Name: Text) Id: Text
+    begin
+        Id := InvoiceText(Row, Name, 250);
+        CheckFileId(Id);
+    end;
+
+    local procedure CheckFileId(Id: Text)
+    begin
+        if (Id = '') or (DelChr(Id, '=', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-') <> '') then
+            RefuseField('fileId');
+    end;
+
+    local procedure ProviderFileName(Row: JsonObject) Name: Text
+    begin
+        Name := InvoiceText(Row, 'filename', 250);
+        if (Name = '') or Name.Contains('/') or Name.Contains('\') or Name.Contains('"') or (Name in ['.', '..']) then
+            RefuseInvalidAnswer('/v1/invoices/{id}/files');
+    end;
+
+    local procedure ProviderMimeType(Row: JsonObject) Mime: Text
+    begin
+        Mime := InvoiceText(Row, 'mimetype', 250);
+        if not Mime.Contains('/') or Mime.Contains(' ') then
+            RefuseInvalidAnswer('/v1/invoices/{id}/files');
+    end;
+
+    local procedure InvoiceActions(Setup: Record "Maventa Setup ori"; AccessToken: SecretText; Path: Text) ActionRows: JsonArray
+    var
+        Rows: JsonArray;
+        Item: JsonToken;
+        Row: JsonObject;
+        Action: JsonObject;
+        Value: Text;
+    begin
+        Rows := ReadList(Setup, AccessToken, '/v1/invoices/{id}/actions', Path + '/actions?channel_details_version=1');
+        foreach Item in Rows do begin
+            if not Item.IsObject() then
+                RefuseInvalidAnswer('/v1/invoices/{id}/actions');
+            Row := Item.AsObject();
+            Clear(Action);
+            Value := InvoiceText(Row, 'type', 20);
+            if not (Value in ['RECEIVED', 'CREATED', 'SENT', 'DELIVERED', 'INFO', 'ERROR']) then
+                RefuseInvalidAnswer('/v1/invoices/{id}/actions');
+            Action.Add('type', Value);
+            Value := InvoiceText(Row, 'channel', 40);
+            if not InvoiceChannelsTok.Contains('|' + Value + '|') then
+                RefuseInvalidAnswer('/v1/invoices/{id}/actions');
+            Action.Add('channel', Value);
+            Value := InvoiceText(Row, 'key', 100);
+            if not InvoiceActionKeysTok.Contains('|' + Value + '|') then
+                Value := '';
+            Action.Add('key', Value);
+            Value := ProviderDate(Row, 'happened_at', false);
+            if Value = '' then
+                RefuseInvalidAnswer('/v1/invoices/{id}/actions');
+            Action.Add('happenedAt', Value);
+            ActionRows.Add(Action);
+        end;
+    end;
+
+    local procedure HasControl(Value: Text): Boolean
+    var
+        Index: Integer;
+    begin
+        for Index := 1 to StrLen(Value) do
+            if (Value[Index] < 32) or (Value[Index] = 127) then
+                exit(true);
+        exit(false);
     end;
 }

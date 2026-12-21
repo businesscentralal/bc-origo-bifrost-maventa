@@ -228,7 +228,7 @@ codeunit 10075953 "Maventa Approval Mgt ori"
 
     local procedure CheckOperationCapability(Partner: Boolean; Operation: Text[100])
     begin
-        if not Partner and (Operation = 'Maventa.Invoice.Send') then begin
+        if not Partner and (Operation in ['Maventa.Invoice.Send', 'Maventa.Invoice.Reroute']) then begin
             MaventaToken.CheckSendCapability();
             exit;
         end;
