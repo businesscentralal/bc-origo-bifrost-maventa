@@ -304,6 +304,17 @@ codeunit 10075951 "Maventa HTTP ori"
             '', 'application/json', StatusCode, ResponseText);
     end;
 
+    /// <summary>Issues one HANDLED acknowledgment PATCH on a fixed invoice path; the transport never retries a write.</summary>
+    internal procedure AcknowledgeInvoice(Setup: Record "Maventa Setup ori"; Path: Text; AccessToken: SecretText; var StatusCode: Integer)
+    var
+        Body: SecretText;
+        ResponseText: Text;
+    begin
+        Body := SecretStrSubstNo('{"state":"HANDLED"}');
+        SendTyped(BaseUrl(Setup.Environment), 'PATCH', Path, Body, true, AccessToken, true, Setup."Timeout Milliseconds", false,
+            '', 'application/json', StatusCode, ResponseText);
+    end;
+
     local procedure SendContentCore(HostUrl: Text; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; ContentType: Text; var BinaryBody: Codeunit "Temp Blob"; var StatusCode: Integer; var ResponseText: Text; DownloadBinary: Boolean; MaxFileBytes: Integer; var Download: Codeunit "Temp Blob") Requests: Integer
     var
         BinaryStream: InStream;

@@ -208,7 +208,7 @@ codeunit 10075953 "Maventa Approval Mgt ori"
         if ConnectionKind = PartnerKindTok then
             exit(MaventaToken.HasPartnerCapability());
         if ConnectionKind = CustomerKindTok then
-            exit(MaventaToken.HasCustomerCapability() or MaventaToken.HasSendCapability());
+            exit(MaventaToken.HasCustomerCapability() or MaventaToken.HasSendCapability() or MaventaToken.HasReceiveCapability());
         exit(false);
     end;
 
@@ -228,6 +228,10 @@ codeunit 10075953 "Maventa Approval Mgt ori"
 
     local procedure CheckOperationCapability(Partner: Boolean; Operation: Text[100])
     begin
+        if not Partner and (Operation = 'Maventa.Invoice.Receive') then begin
+            MaventaToken.CheckReceiveCapability();
+            exit;
+        end;
         if not Partner and (Operation in ['Maventa.Invoice.Send', 'Maventa.Invoice.Reroute']) then begin
             MaventaToken.CheckSendCapability();
             exit;

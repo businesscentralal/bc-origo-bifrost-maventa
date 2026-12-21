@@ -1,0 +1,745 @@
+namespace Origo.Bifrost.Maventa;
+
+using Microsoft.eServices.EDocument;
+using Origo.Bifrost;
+using System.Apps;
+using System.Security.Encryption;
+using System.Utilities;
+
+/// <summary>
+/// Receives Maventa invoices into Incoming Documents. A person-approved, frozen window or id list is read page by page; each document is
+/// imported atomically (Incoming Document, attachments and unique exchange claim in one local transaction) before the optional HANDLED acknowledgment.
+/// Run as a codeunit with an exchange entry, it performs that one atomic import.
+/// </summary>
+codeunit 10075956 "Maventa Receive Mgt ori"
+{
+    Access = Internal;
+    TableNo = "Maventa Exchange Entry ori";
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    trigger OnRun()
+    begin
+        ImportAtomically(Rec);
+    end;
+
+    var
+        Parts: Codeunit "Maventa Contract Parts ori";
+        Tokens: Codeunit "Maventa Token ori";
+        Approvals: Codeunit "Maventa Approval Mgt ori";
+        Http: Codeunit "Maventa HTTP ori";
+        WasDuplicate: Boolean;
+        OperationTok: Label 'Maventa.Invoice.Receive', Locked = true;
+        StreamTok: Label 'WINDOW', Locked = true;
+        FieldsTok: Label '|connectionCode|from|to|invoiceIds|approvalId|', Locked = true;
+        AckUnknownTok: Label 'AckUnknown', Locked = true;
+        AckRefusedTok: Label 'AckRefused', Locked = true;
+        HandledActionTok: Label 'action_marked_as_handled', Locked = true;
+        OwnerErr: Label 'Maventa is not the receiving owner of this company. Select Maventa as Receiving Owner in Maventa Setup first. Nothing was received.', Comment = 'is-IS=Maventa er ekki eigandi móttöku í þessu fyrirtæki. Veldu Maventa sem eiganda móttöku í Maventa-uppsetningu fyrst. Engu var veitt móttaka.';
+        DocExErr: Label 'Iceland DocEx is installed in this environment and owns receiving of electronic documents. Receive through it, not through Maventa. Nothing was received.', Comment = 'is-IS=Iceland DocEx er uppsett í þessu umhverfi og sér um móttöku rafrænna skjala. Notaðu það en ekki Maventa. Engu var veitt móttaka.';
+        FromRequiredErr: Label 'There is no completed window for this connection yet. Provide the from field (UTC) for the first window. Nothing was received.', Comment = 'is-IS=Enginn lokinn gluggi er til fyrir þessa tengingu. Tilgreindu from (UTC) fyrir fyrsta gluggann. Engu var veitt móttaka.';
+        ModeErr: Label 'Send either invoiceIds or a window (from, to), not both, and at least one invoice id when invoiceIds is used. Nothing was received.', Comment = 'is-IS=Sendu annaðhvort invoiceIds eða glugga (from, to), ekki bæði, og að minnsta kosti eitt reikningsauðkenni ef invoiceIds er notað. Engu var veitt móttaka.';
+        ApprovalMismatchErr: Label 'The approval belongs to another window or id list. A receive approval covers exactly one immutable window or id list. Prepare a new request.', Comment = 'is-IS=Samþykktin tilheyrir öðrum glugga eða reikningalista. Samþykkt móttöku nær yfir nákvæmlega einn óbreytanlegan glugga eða lista. Útbúðu nýja beiðni.';
+        LeaseErr: Label 'Another receive is running for this connection. Wait for it to finish and repeat this request.', Comment = 'is-IS=Önnur móttaka er í gangi fyrir þessa tengingu. Bíddu eftir að hún ljúki og endurtaktu beiðnina.';
+        NoFilesErr: Label 'The provider invoice has no file to import. The window is not completed and the cursor stays. Check the invoice in Maventa and repeat.', Comment = 'is-IS=Reikningur þjónustuveitanda hefur enga skrá til að flytja inn. Glugganum er ekki lokið og bendillinn helst. Athugaðu reikninginn í Maventa og endurtaktu.';
+        StagedErr: Label 'A staged file is missing or does not match. Nothing was imported for this invoice. Repeat the request.', Comment = 'is-IS=Vistuð skrá vantar eða passar ekki. Engu var flutt inn fyrir þennan reikning. Endurtaktu beiðnina.';
+        OwnSentErr: Label 'The invoice id belongs to a document sent from this company, not to a received one. Use ids of received invoices.', Comment = 'is-IS=Reikningsauðkennið tilheyrir skjali sem var sent úr þessu fyrirtæki en ekki móttekið. Notaðu auðkenni móttekinna reikninga.';
+        SummaryLbl: Label 'Receive Maventa invoices (%1) into Incoming Documents. Provider charges may apply; nothing is posted. HANDLED is sent only when acknowledgment is enabled.', Comment = '%1 = window or id list, is-IS=Móttaka Maventa-reikninga (%1) í innkomin skjöl. Gjöld þjónustuveitanda geta átt við; ekkert er bókað. HANDLED er aðeins sent ef staðfesting er virk.';
+        ApprovalLbl: Label 'Review the window or id list on Maventa Approvals, approve, and repeat with approvalId.', Comment = 'is-IS=Yfirfarðu gluggann eða reikningalistann í Maventa-samþykktum, samþykktu og endurtaktu með approvalId.';
+        DoneLbl: Label 'Open the Incoming Documents to process the imported documents. Repeat the same invoiceIds with a new approval to retry pending acknowledgments.', Comment = 'is-IS=Opnaðu innkomin skjöl til að vinna úr innfluttum skjölum. Endurtaktu sömu invoiceIds með nýrri samþykkt til að reyna aftur óstaðfestar staðfestingar.';
+        RunningLbl: Label 'This approval is already running or was interrupted. Wait at least two minutes, then repeat the same request with the same approvalId to resume; documents already imported are never duplicated.', Comment = 'is-IS=Þessi samþykkt er þegar í gangi eða var rofin. Bíddu í að minnsta kosti tvær mínútur og endurtaktu sömu beiðni með sama approvalId til að halda áfram; skjöl sem þegar hafa verið flutt inn tvítaka aldrei.';
+        FailedLbl: Label 'This approval ended with an error. Prepare a new request for the same window or ids.', Comment = 'is-IS=Þessi samþykkt endaði með villu. Útbúðu nýja beiðni fyrir sama glugga eða auðkenni.';
+
+    /// <summary>Prepares an approval, or runs the approved frozen window or id list.</summary>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Poll Cursor ori", 'RIM')]
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Exchange Entry ori", 'RIM')]
+    procedure Execute(Request: JsonObject) Result: JsonObject
+    var
+        Setup: Record "Maventa Setup ori";
+        Approval: Record "Maventa Approval ori";
+        ConnectionCode: Code[20];
+        ApprovalId: Guid;
+        Canonical: JsonObject;
+        CanonicalText: Text;
+        Claimed: Boolean;
+    begin
+        Tokens.CheckReceiveCapability();
+        Parts.ValidateFieldNames(Request, FieldsTok);
+        ConnectionCode := Parts.ParseConnectionCode(Request);
+        ApprovalId := ReadGuid(Request, 'approvalId', false);
+        Parts.RequireConfigured(ConnectionCode, Setup);
+        CheckOwner(Setup);
+        if IsNullGuid(ApprovalId) then begin
+            Canonical := BuildCanonical(Request, Setup);
+            Canonical.WriteTo(CanonicalText);
+            ApprovalId := Approvals.CreatePending(false, ConnectionCode, OperationTok, CreateGuid(), CopyStr(StrSubstNo(SummaryLbl, Describe(Canonical)), 1, 250), CanonicalText);
+            Commit();
+            Approval.Get(ApprovalId);
+            exit(PendingResult(Approval, Canonical));
+        end;
+        if not Approval.Get(ApprovalId) then
+            Error(ApprovalMismatchErr);
+        CanonicalText := ReadCanonical(Approval);
+        Canonical.ReadFrom(CanonicalText);
+        CheckSameScope(Request, Canonical, ConnectionCode);
+        Claimed := Approvals.ConsumeOperationByApprovalId(false, OperationTok, ApprovalId, ConnectionCode, CanonicalText, Setup."Timeout Milliseconds", Approval);
+        case true of
+            Approval.State in [Approval.State::Completed, Approval.State::Failed]:
+                exit(ReplayResult(Approval, Canonical));
+            Claimed or (Approval.State = Approval.State::Unknown):
+                exit(Run(Setup, Approval, Canonical));
+            else
+                exit(ReplayResult(Approval, Canonical));
+        end;
+    end;
+
+    local procedure Run(Setup: Record "Maventa Setup ori"; var Approval: Record "Maventa Approval ori"; Canonical: JsonObject) Result: JsonObject
+    var
+        Imported: JsonArray;
+        Duplicates: JsonArray;
+        Ids: JsonArray;
+        Item: JsonToken;
+        Pending: Integer;
+        Page: Integer;
+        PageRequest: JsonObject;
+        PageAnswer: JsonObject;
+        Token: JsonToken;
+        Invoice: JsonToken;
+        CompletedThrough: DateTime;
+        HasNext: Boolean;
+        NextPage: Integer;
+    begin
+        TakeLease(Setup, Approval."Approval Id");
+        if Canonical.GetText('mode') = 'IDS' then begin
+            Ids := Canonical.GetArray('invoiceIds');
+            foreach Item in Ids do
+                ImportOne(Setup, Approval, Item.AsValue().AsText(), Imported, Duplicates, Pending);
+        end else begin
+            Page := 1;
+            repeat
+                Clear(PageRequest);
+                PageRequest.Add('connectionCode', Setup.Code);
+                PageRequest.Add('direction', 'RECEIVED');
+                PageRequest.Add('from', Canonical.GetText('from'));
+                PageRequest.Add('to', Canonical.GetText('to'));
+                PageRequest.Add('page', Page);
+                PageRequest.Add('pageSize', 100);
+                PageAnswer := Parts.ListInvoicePage(PageRequest);
+                PageAnswer.Get('invoices', Token);
+                foreach Invoice in Token.AsArray() do
+                    ImportOne(Setup, Approval, Invoice.AsObject().GetText('id'), Imported, Duplicates, Pending);
+                HasNext := PageAnswer.Get('nextPage', Token);
+                NextPage := 0;
+                if HasNext then
+                    NextPage := Token.AsValue().AsInteger();
+                SaveNextPage(Setup, Approval."Approval Id", NextPage, Canonical.GetText('to'));
+                Page := NextPage;
+            until not HasNext;
+            Evaluate(CompletedThrough, Canonical.GetText('to'), 9);
+            CompleteWindow(Setup, CompletedThrough);
+        end;
+        ReleaseLease(Setup);
+        Approvals.RecordOperationOutcome(false, OperationTok, Approval."Approval Id", Approval.State::Completed, 200, Approval);
+        Result := BaseResult(Approval, Canonical);
+        Result.Add('imported', Imported);
+        Result.Add('duplicates', Duplicates);
+        Result.Add('pendingAcknowledgments', Pending);
+        Result.Add('nextStep', DoneLbl);
+    end;
+
+    local procedure ImportOne(Setup: Record "Maventa Setup ori"; Approval: Record "Maventa Approval ori"; InvoiceText: Text; var Imported: JsonArray; var Duplicates: JsonArray; var Pending: Integer)
+    var
+        Existing: Record "Maventa Exchange Entry ori";
+        Entry: Record "Maventa Exchange Entry ori";
+        Importer: Codeunit "Maventa Receive Mgt ori";
+        InvoiceId: Guid;
+        Row: JsonObject;
+        Detail: JsonObject;
+        Payload: JsonObject;
+        DetailRequest: JsonObject;
+        FileRequest: JsonObject;
+        FileAnswer: JsonObject;
+        Staged: JsonArray;
+        Files: JsonToken;
+        Item: JsonToken;
+        PayloadText: Text;
+        OutStr: OutStream;
+        ReceivedAt: DateTime;
+    begin
+        Evaluate(InvoiceId, InvoiceText);
+        if FindClaim(Setup, InvoiceId, Existing) then begin
+            Duplicates.Add(InvoiceText);
+            Acknowledge(Setup, Existing);
+            if Existing.State <> Existing.State::Handled then
+                if Setup."Acknowledge Enabled" then
+                    Pending += 1;
+            exit;
+        end;
+        if IsOwnSent(Setup, InvoiceId) then
+            Error(OwnSentErr);
+        DetailRequest.Add('connectionCode', Setup.Code);
+        DetailRequest.Add('invoiceId', InvoiceText);
+        Detail := Parts.GetInvoice(DetailRequest);
+        Detail.Get('files', Files);
+        if Files.AsArray().Count() = 0 then
+            Error(NoFilesErr);
+        foreach Item in Files.AsArray() do begin
+            Clear(FileRequest);
+            FileRequest.Add('connectionCode', Setup.Code);
+            FileRequest.Add('invoiceId', InvoiceText);
+            FileRequest.Add('fileId', Item.AsObject().GetText('id'));
+            FileAnswer := Parts.GetInvoiceFile(FileRequest);
+            Staged.Add(FileAnswer);
+        end;
+        Payload.Add('files', Staged);
+        Payload.Add('number', Detail.GetObject('invoice').GetText('number'));
+        Payload.WriteTo(PayloadText);
+        if Evaluate(ReceivedAt, Detail.GetObject('invoice').GetObject('dates').GetText('receivedAt'), 9) then;
+        Entry.Init();
+        Entry."Entry Id" := CreateGuid();
+        Entry."Connection Code" := Setup.Code;
+        Entry.Environment := Setup.Environment;
+        Entry."Provider Company Id" := Setup."Company Reference";
+        Entry."Provider Document Id" := InvoiceId;
+        Entry.Direction := 'RECEIVED';
+        Entry."Document Kind" := 'Invoice';
+        Entry."Approval Id" := Approval."Approval Id";
+        Entry."Request Id" := Approval."Request Id";
+        Entry."Received At" := ReceivedAt;
+        Entry."Attempted At" := CurrentDateTime();
+        Entry."External Reference" := CopyStr(Payload.GetText('number'), 1, MaxStrLen(Entry."External Reference"));
+        if Setup."Acknowledge Enabled" then
+            Entry.State := Entry.State::AckPending
+        else
+            Entry.State := Entry.State::Received;
+        Entry.Payload.CreateOutStream(OutStr, TextEncoding::UTF8);
+        OutStr.WriteText(PayloadText);
+        Commit(); // staged files are committed so the atomic import below is the only open transaction
+        if not Importer.Run(Entry) then
+            Error(GetLastErrorText());
+        Commit();
+        if Importer.IsDuplicate() then begin
+            Duplicates.Add(InvoiceText);
+            exit;
+        end;
+        Entry.Get(Entry."Entry Id");
+        Imported.Add(ImportedRow(Entry, InvoiceText));
+        Acknowledge(Setup, Entry);
+        if Setup."Acknowledge Enabled" and (Entry.State <> Entry.State::Handled) then
+            Pending += 1;
+    end;
+
+    /// <summary>True when the last atomic import found an existing claim instead of creating a document.</summary>
+    procedure IsDuplicate(): Boolean
+    begin
+        exit(WasDuplicate);
+    end;
+
+    local procedure ImportAtomically(var Entry: Record "Maventa Exchange Entry ori")
+    var
+        Cursor: Record "Maventa Poll Cursor ori";
+        Existing: Record "Maventa Exchange Entry ori";
+        IncomingDocument: Record "Incoming Document";
+        Attachment: Record "Incoming Document Attachment";
+        Staging: Codeunit "Blob Staging ori";
+        Blob: Codeunit "Temp Blob";
+        Crypto: Codeunit "Cryptography Management";
+        Algorithm: Option MD5,SHA1,SHA256,SHA384,SHA512;
+        Payload: JsonObject;
+        Files: JsonToken;
+        Item: JsonToken;
+        File: JsonObject;
+        StagingId: Guid;
+        ContentType: Text;
+        StagedName: Text;
+        PayloadText: Text;
+        Hash: Text;
+        FirstHash: Text;
+        Seen: List of [Text];
+        InStr: InStream;
+        Position: Integer;
+        LineNo: Integer;
+        OutStr: OutStream;
+        FileName: Text;
+        Extension: Text;
+    begin
+        WasDuplicate := false;
+        Cursor.ReadIsolation := IsolationLevel::UpdLock;
+        Cursor.Get(Entry."Connection Code", StreamTok); // serializes claim check and insert for the whole company connection
+        if FindClaimRaw(Entry, Existing) then begin
+            WasDuplicate := true;
+            exit;
+        end;
+        Entry.Payload.CreateInStream(InStr, TextEncoding::UTF8);
+        InStr.ReadText(PayloadText);
+        Payload.ReadFrom(PayloadText);
+        Clear(Entry.Payload);
+        Payload.Get('files', Files);
+        IncomingDocument.Init();
+        IncomingDocument."Entry No." := 0;
+        IncomingDocument.Description := CopyStr(Payload.GetText('number'), 1, MaxStrLen(IncomingDocument.Description));
+        IncomingDocument."Created Date-Time" := CurrentDateTime();
+        IncomingDocument."Created By User ID" := UserSecurityId();
+        IncomingDocument.Status := IncomingDocument.Status::New;
+        IncomingDocument.Insert();
+        foreach Item in Files.AsArray() do begin
+            File := Item.AsObject();
+            if not Evaluate(StagingId, File.GetText('stagingId')) then
+                Error(StagedErr);
+            Clear(Blob);
+            if not Staging.Take(StagingId, Blob, ContentType, StagedName) then
+                Error(StagedErr);
+                Blob.CreateInStream(InStr);
+            Hash := LowerCase(Crypto.GenerateHash(InStr, Algorithm::SHA256));
+            if Hash <> File.GetText('sha256') then
+                Error(StagedErr);
+            if not Seen.Contains(Hash) then begin
+                Seen.Add(Hash);
+                if FirstHash = '' then begin
+                    FirstHash := Hash;
+                    Entry."File Name" := CopyStr(File.GetText('fileName'), 1, MaxStrLen(Entry."File Name"));
+                    Entry."Content Type" := CopyStr(File.GetText('contentType'), 1, MaxStrLen(Entry."Content Type"));
+                end;
+                FileName := File.GetText('fileName');
+                Position := StrLen(FileName);
+                while (Position > 0) and (FileName[Position] <> '.') do
+                    Position -= 1;
+                if (Position > 1) and (Position < StrLen(FileName)) then begin
+                    Extension := CopyStr(FileName, Position + 1);
+                    FileName := CopyStr(FileName, 1, Position - 1);
+                end else
+                    Extension := 'bin';
+                        Blob.CreateInStream(InStr);
+                LineNo += 10000;
+                Attachment.Init();
+                Attachment."Incoming Document Entry No." := IncomingDocument."Entry No.";
+                Attachment."Line No." := LineNo;
+                Attachment.Name := CopyStr(FileName, 1, MaxStrLen(Attachment.Name));
+                Attachment."File Extension" := CopyStr(Extension, 1, MaxStrLen(Attachment."File Extension"));
+                case LowerCase(Extension) of
+                    'xml':
+                        Attachment.Type := Attachment.Type::XML;
+                    'pdf':
+                        Attachment.Type := Attachment.Type::PDF;
+                    else
+                        Attachment.Type := Attachment.Type::Other;
+                end;
+                Attachment."Main Attachment" := LineNo = 10000;
+                Attachment.Content.CreateOutStream(OutStr);
+                CopyStream(OutStr, InStr);
+                Attachment.Insert(); // no triggers: the exchange claim below is the only guard against duplicates
+            end;
+        end;
+        IncomingDocument.Get(IncomingDocument."Entry No.");
+        IncomingDocument."Maventa Document Id ori" := Entry."Provider Document Id";
+        IncomingDocument."Maventa Company Id ori" := Entry."Provider Company Id";
+        IncomingDocument."Maventa Environment ori" := Entry.Environment;
+        IncomingDocument.Modify();
+        Entry."Incoming Document Id" := IncomingDocument.SystemId;
+        Entry."Payload SHA256" := CopyStr(FirstHash, 1, MaxStrLen(Entry."Payload SHA256"));
+        Entry.Insert();
+    end;
+
+    local procedure FindClaim(Setup: Record "Maventa Setup ori"; InvoiceId: Guid; var Existing: Record "Maventa Exchange Entry ori"): Boolean
+    begin
+        Existing.ReadIsolation := IsolationLevel::ReadCommitted;
+        Existing.SetRange(Environment, Setup.Environment);
+        Existing.SetRange("Provider Company Id", Setup."Company Reference");
+        Existing.SetRange("Provider Document Id", InvoiceId);
+        Existing.SetRange(Direction, 'RECEIVED');
+        exit(Existing.FindFirst());
+    end;
+
+    local procedure FindClaimRaw(Entry: Record "Maventa Exchange Entry ori"; var Existing: Record "Maventa Exchange Entry ori"): Boolean
+    begin
+        Existing.SetRange(Environment, Entry.Environment);
+        Existing.SetRange("Provider Company Id", Entry."Provider Company Id");
+        Existing.SetRange("Provider Document Id", Entry."Provider Document Id");
+        Existing.SetRange(Direction, 'RECEIVED');
+        exit(Existing.FindFirst());
+    end;
+
+    local procedure IsOwnSent(Setup: Record "Maventa Setup ori"; InvoiceId: Guid): Boolean
+    var
+        Sent: Record "Maventa Exchange Entry ori";
+    begin
+        Sent.ReadIsolation := IsolationLevel::ReadCommitted;
+        Sent.SetRange(Environment, Setup.Environment);
+        Sent.SetRange("Provider Company Id", Setup."Company Reference");
+        Sent.SetRange("Provider Document Id", InvoiceId);
+        Sent.SetRange(Direction, 'SENT');
+        exit(not Sent.IsEmpty());
+    end;
+
+    /// <summary>Sends HANDLED once for a committed local document. An unclear earlier outcome is reconciled from the invoice actions before any retry.</summary>
+    local procedure Acknowledge(Setup: Record "Maventa Setup ori"; var Entry: Record "Maventa Exchange Entry ori")
+    var
+        AccessToken: SecretText;
+        Path: Text;
+        StatusCode: Integer;
+        Handled: Boolean;
+    begin
+        if not Setup."Acknowledge Enabled" then
+            exit;
+        Entry.ReadIsolation := IsolationLevel::UpdLock;
+        Entry.Get(Entry."Entry Id");
+        if (Entry.State = Entry.State::Handled) or Entry.Acknowledged then
+            exit;
+        AccessToken := Tokens.GetCustomerScopeToken(Setup.Code, 'invoice:send invoice:receive');
+        Path := '/v1/invoices/' + LowerCase(Format(Entry."Provider Document Id", 0, 4));
+        if Entry."Error Code" = AckUnknownTok then begin
+            if not TryReconcile(Setup, Entry, Handled) then
+                exit; // still unclear: never assume, never send again before a successful read
+            if Handled then begin
+                MarkHandled(Entry, 0);
+                exit;
+            end;
+        end;
+        Entry.State := Entry.State::AckPending;
+        Entry."Error Code" := AckUnknownTok;
+        Entry."Attempted At" := CurrentDateTime();
+        Entry.Modify();
+        Commit(); // the attempt is recorded before the only write, so a lost answer is visible as unclear
+        if not TryPatch(Setup, Path + '/invoice_events', AccessToken, StatusCode) then
+            StatusCode := 0;
+        if StatusCode in [200, 204] then begin
+            MarkHandled(Entry, StatusCode);
+            exit;
+        end;
+        Entry."Last HTTP Status" := StatusCode;
+        if StatusCode in [400, 401, 403, 404, 409, 422] then
+            Entry."Error Code" := AckRefusedTok;
+        Entry.Modify();
+        Commit();
+    end;
+
+    local procedure MarkHandled(var Entry: Record "Maventa Exchange Entry ori"; StatusCode: Integer)
+    begin
+        Entry.State := Entry.State::Handled;
+        Entry.Acknowledged := true;
+        Entry."Error Code" := '';
+        Entry."Last HTTP Status" := StatusCode;
+        Entry.Modify();
+        Commit();
+    end;
+
+    [TryFunction]
+    local procedure TryPatch(Setup: Record "Maventa Setup ori"; Path: Text; AccessToken: SecretText; var StatusCode: Integer)
+    begin
+        Http.AcknowledgeInvoice(Setup, Path, AccessToken, StatusCode);
+    end;
+
+    [TryFunction]
+    local procedure TryReconcile(Setup: Record "Maventa Setup ori"; Entry: Record "Maventa Exchange Entry ori"; var Handled: Boolean)
+    var
+        Request: JsonObject;
+        Answer: JsonObject;
+        Item: JsonToken;
+    begin
+        Handled := false;
+        Request.Add('connectionCode', Setup.Code);
+        Request.Add('invoiceId', LowerCase(Format(Entry."Provider Document Id", 0, 4)));
+        Answer := Parts.GetInvoice(Request);
+        foreach Item in Answer.GetArray('actions') do
+            if Item.AsObject().GetText('key') = HandledActionTok then
+                Handled := true;
+    end;
+
+    local procedure CheckOwner(Setup: Record "Maventa Setup ori")
+    begin
+        if Setup."Receiving Owner" <> Setup."Receiving Owner"::Maventa then
+            Error(OwnerErr);
+        if IsDocExInstalled() then
+            Error(DocExErr);
+    end;
+
+    local procedure IsDocExInstalled(): Boolean
+    var
+        Installed: Record "NAV App Installed App";
+    begin
+        Installed.SetFilter(Name, '@*DocEx*');
+        exit(not Installed.IsEmpty());
+    end;
+
+    local procedure ReadGuid(Request: JsonObject; Name: Text; Required: Boolean) Id: Guid
+    var
+        Value: Text;
+    begin
+        if not Parts.GetText(Request, Name, Required, 36, 36, Value) then
+            exit;
+        if not Evaluate(Id, Value) then
+            Parts.RefuseField(Name);
+        if IsNullGuid(Id) or (LowerCase(Value) <> LowerCase(Format(Id, 0, 4))) then
+            Parts.RefuseField(Name);
+    end;
+
+    local procedure ParseUtc(Value: Text; FieldName: Text) Parsed: DateTime
+    begin
+        if not Value.EndsWith('Z') or not Value.Contains('T') then
+            Parts.RefuseField(FieldName);
+        if not Evaluate(Parsed, Value, 9) then
+            Parts.RefuseField(FieldName);
+        if Parsed = 0DT then
+            Parts.RefuseField(FieldName);
+    end;
+
+    local procedure Iso(Value: DateTime): Text
+    begin
+        exit(Format(Value, 0, 9));
+    end;
+
+    local procedure WholeSeconds(Value: DateTime) Result: DateTime
+    begin
+        Evaluate(Result, CopyStr(Format(Value, 0, 9), 1, 19) + 'Z', 9);
+    end;
+
+    local procedure BuildCanonical(Request: JsonObject; Setup: Record "Maventa Setup ori") Canonical: JsonObject
+    var
+        Cursor: Record "Maventa Poll Cursor ori";
+        Ids: List of [Text];
+        IdText: Text;
+        Id: Guid;
+        IdArray: JsonArray;
+        Seen: List of [Text];
+        FromText: Text;
+        ToText: Text;
+        FromAt: DateTime;
+        ToAt: DateTime;
+        Now: DateTime;
+        HasFrom: Boolean;
+        HasTo: Boolean;
+        HasIds: Boolean;
+    begin
+        HasFrom := Parts.GetText(Request, 'from', false, 20, 30, FromText);
+        HasTo := Parts.GetText(Request, 'to', false, 20, 30, ToText);
+        HasIds := Parts.GetTextList(Request, 'invoiceIds', false, 1, 100, 36, 36, Ids);
+        if Request.Contains('invoiceIds') and not HasIds then
+            Error(ModeErr);
+        if HasIds and (HasFrom or HasTo) then
+            Error(ModeErr);
+        Canonical.Add('connectionCode', Setup.Code);
+        Canonical.Add('company', LowerCase(Format(Setup."Company Reference", 0, 4)));
+        Canonical.Add('environment', Setup.Environment.AsInteger());
+        if HasIds then begin
+            foreach IdText in Ids do begin
+                if not Evaluate(Id, IdText) then
+                    Parts.RefuseField('invoiceIds');
+                IdText := LowerCase(IdText);
+                if IsNullGuid(Id) or (IdText <> LowerCase(Format(Id, 0, 4))) or Seen.Contains(IdText) then
+                    Parts.RefuseField('invoiceIds');
+                Seen.Add(IdText);
+                IdArray.Add(IdText);
+            end;
+            Canonical.Add('mode', 'IDS');
+            Canonical.Add('invoiceIds', IdArray);
+            exit;
+        end;
+        Now := WholeSeconds(CurrentDateTime());
+        if HasTo then
+            ToAt := ParseUtc(ToText, 'to')
+        else
+            ToAt := Now;
+        if ToAt > Now then
+            Parts.RefuseField('to');
+        if HasFrom then
+            FromAt := ParseUtc(FromText, 'from')
+        else begin
+            if not Cursor.Get(Setup.Code, StreamTok) or (Cursor."Completed Through" = 0DT) then
+                Error(FromRequiredErr);
+            FromAt := Cursor."Completed Through" - OverlapMilliseconds();
+        end;
+        if FromAt >= ToAt then
+            Parts.RefuseField('to');
+        Canonical.Add('mode', 'WINDOW');
+        Canonical.Add('from', Iso(FromAt));
+        Canonical.Add('to', Iso(ToAt));
+    end;
+
+    local procedure OverlapMilliseconds(): Integer
+    begin
+        exit(60000);
+    end;
+
+    local procedure CheckSameScope(Request: JsonObject; Canonical: JsonObject; ConnectionCode: Code[20])
+    var
+        Ids: List of [Text];
+        Stored: JsonToken;
+        StoredIds: JsonArray;
+        Value: Text;
+        Index: Integer;
+        FromAt: DateTime;
+        ToAt: DateTime;
+        StoredAt: DateTime;
+    begin
+        if Canonical.GetText('connectionCode') <> ConnectionCode then
+            Error(ApprovalMismatchErr);
+        if Request.Contains('invoiceIds') then begin
+            if Canonical.GetText('mode') <> 'IDS' then
+                Error(ApprovalMismatchErr);
+            Parts.GetTextList(Request, 'invoiceIds', true, 1, 100, 36, 36, Ids);
+            Canonical.Get('invoiceIds', Stored);
+            StoredIds := Stored.AsArray();
+            if Ids.Count() <> StoredIds.Count() then
+                Error(ApprovalMismatchErr);
+            for Index := 1 to Ids.Count() do begin
+                StoredIds.Get(Index - 1, Stored);
+                if LowerCase(Ids.Get(Index)) <> Stored.AsValue().AsText() then
+                    Error(ApprovalMismatchErr);
+            end;
+        end;
+        if Parts.GetText(Request, 'from', false, 20, 30, Value) then begin
+            FromAt := ParseUtc(Value, 'from');
+            if (Canonical.GetText('mode') <> 'WINDOW') or not Evaluate(StoredAt, Canonical.GetText('from'), 9) or (StoredAt <> FromAt) then
+                Error(ApprovalMismatchErr);
+        end;
+        if Parts.GetText(Request, 'to', false, 20, 30, Value) then begin
+            ToAt := ParseUtc(Value, 'to');
+            if (Canonical.GetText('mode') <> 'WINDOW') or not Evaluate(StoredAt, Canonical.GetText('to'), 9) or (StoredAt <> ToAt) then
+                Error(ApprovalMismatchErr);
+        end;
+    end;
+
+    local procedure ReadCanonical(Approval: Record "Maventa Approval ori") Text: Text
+    var
+        InStr: InStream;
+    begin
+        Approval.CalcFields("Canonical Request");
+        Approval."Canonical Request".CreateInStream(InStr, TextEncoding::UTF8);
+        InStr.ReadText(Text);
+    end;
+
+    local procedure Describe(Canonical: JsonObject): Text
+    var
+        Ids: JsonToken;
+    begin
+        if Canonical.GetText('mode') = 'IDS' then begin
+            Canonical.Get('invoiceIds', Ids);
+            exit(Format(Ids.AsArray().Count()) + ' ids');
+        end;
+        exit(Canonical.GetText('from') + ' - ' + Canonical.GetText('to'));
+    end;
+
+    local procedure StateName(Approval: Record "Maventa Approval ori"): Text
+    begin
+        exit(Approval.State.Names().Get(Approval.State.Ordinals().IndexOf(Approval.State.AsInteger())));
+    end;
+
+    local procedure BaseResult(Approval: Record "Maventa Approval ori"; Canonical: JsonObject) Result: JsonObject
+    begin
+        Result.Add('approvalId', LowerCase(Format(Approval."Approval Id", 0, 4)));
+        Result.Add('state', StateName(Approval));
+        Result.Add('approvalRequired', Approval.State = Approval.State::Pending);
+        Result.Add('mode', Canonical.GetText('mode'));
+        if Canonical.GetText('mode') = 'WINDOW' then begin
+            Result.Add('from', Canonical.GetText('from'));
+            Result.Add('to', Canonical.GetText('to'));
+        end;
+    end;
+
+    local procedure PendingResult(Approval: Record "Maventa Approval ori"; Canonical: JsonObject) Result: JsonObject
+    begin
+        Result := BaseResult(Approval, Canonical);
+        Result.Add('nextStep', ApprovalLbl);
+    end;
+
+    local procedure ReplayResult(Approval: Record "Maventa Approval ori"; Canonical: JsonObject) Result: JsonObject
+    var
+        Entry: Record "Maventa Exchange Entry ori";
+        Imported: JsonArray;
+        Duplicates: JsonArray;
+        Pending: Integer;
+    begin
+        Result := BaseResult(Approval, Canonical);
+        if Approval.State = Approval.State::Completed then begin
+            Entry.SetRange("Approval Id", Approval."Approval Id");
+            if Entry.FindSet() then
+                repeat
+                    Imported.Add(ImportedRow(Entry, LowerCase(Format(Entry."Provider Document Id", 0, 4))));
+                    if Entry.State = Entry.State::AckPending then
+                        Pending += 1;
+                until Entry.Next() = 0;
+            Result.Add('imported', Imported);
+            Result.Add('duplicates', Duplicates);
+            Result.Add('pendingAcknowledgments', Pending);
+            Result.Add('nextStep', DoneLbl);
+        end else
+            if Approval.State = Approval.State::Failed then
+                Result.Add('nextStep', FailedLbl)
+            else
+                Result.Add('nextStep', RunningLbl);
+        if Approval."Outcome HTTP Status" <> 0 then
+            Result.Add('httpStatus', Approval."Outcome HTTP Status");
+    end;
+
+    local procedure ImportedRow(Entry: Record "Maventa Exchange Entry ori"; InvoiceText: Text) Row: JsonObject
+    var
+        IncomingDocument: Record "Incoming Document";
+        EntryNo: Integer;
+    begin
+        if IncomingDocument.GetBySystemId(Entry."Incoming Document Id") then
+            EntryNo := IncomingDocument."Entry No.";
+        Row.Add('invoiceId', InvoiceText);
+        Row.Add('incomingDocumentId', LowerCase(Format(Entry."Incoming Document Id", 0, 4)));
+        Row.Add('entryNo', EntryNo);
+        Row.Add('entryId', LowerCase(Format(Entry."Entry Id", 0, 4)));
+    end;
+
+    local procedure TakeLease(Setup: Record "Maventa Setup ori"; ApprovalId: Guid)
+    var
+        Cursor: Record "Maventa Poll Cursor ori";
+    begin
+        Cursor.ReadIsolation := IsolationLevel::UpdLock;
+        if not Cursor.Get(Setup.Code, StreamTok) then begin
+            Cursor.Init();
+            Cursor."Connection Code" := Setup.Code;
+            Cursor.Stream := StreamTok;
+            Cursor.Insert();
+            Cursor.Get(Setup.Code, StreamTok);
+        end;
+        if (not IsNullGuid(Cursor."Lease Owner")) and (Cursor."Lease Owner" <> ApprovalId) and (Cursor."Lease Until" > CurrentDateTime()) then
+            Error(LeaseErr);
+        Cursor."Lease Owner" := ApprovalId;
+        Cursor."Lease Until" := CurrentDateTime() + 900000;
+        Cursor.Modify();
+        Commit();
+    end;
+
+    local procedure SaveNextPage(Setup: Record "Maventa Setup ori"; ApprovalId: Guid; NextPage: Integer; WindowEnd: Text)
+    var
+        Cursor: Record "Maventa Poll Cursor ori";
+    begin
+        Cursor.ReadIsolation := IsolationLevel::UpdLock;
+        Cursor.Get(Setup.Code, StreamTok);
+        Cursor."Next Page" := NextPage;
+        Evaluate(Cursor."Window End", WindowEnd, 9);
+        Cursor."Lease Until" := CurrentDateTime() + 900000;
+        Cursor.Modify();
+        Commit();
+    end;
+
+    local procedure CompleteWindow(Setup: Record "Maventa Setup ori"; CompletedThrough: DateTime)
+    var
+        Cursor: Record "Maventa Poll Cursor ori";
+    begin
+        Cursor.ReadIsolation := IsolationLevel::UpdLock;
+        Cursor.Get(Setup.Code, StreamTok);
+        if CompletedThrough > Cursor."Completed Through" then
+            Cursor."Completed Through" := CompletedThrough;
+        Cursor."Window End" := CompletedThrough;
+        Cursor."Next Page" := 0;
+        Cursor.Modify();
+        Commit();
+    end;
+
+    local procedure ReleaseLease(Setup: Record "Maventa Setup ori")
+    var
+        Cursor: Record "Maventa Poll Cursor ori";
+    begin
+        Cursor.ReadIsolation := IsolationLevel::UpdLock;
+        Cursor.Get(Setup.Code, StreamTok);
+        Clear(Cursor."Lease Owner");
+        Cursor."Lease Until" := 0DT;
+        Cursor.Modify();
+        Commit();
+    end;
+}

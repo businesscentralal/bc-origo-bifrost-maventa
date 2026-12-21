@@ -8,5 +8,5 @@ permissionset 10075921 "BIFROST MAVFull ori"
     Assignable = true;
     Access = Public;
     Caption = 'Bifrost Maventa Full', MaxLength = 30, Comment = 'is-IS=Bifröst - Maventa (fullt)';
-    IncludedPermissionSets = "BIFROST MAVRead ori", "MAV Admin ori", "MAV Send ori";
+    IncludedPermissionSets = "BIFROST MAVRead ori", "MAV Admin ori", "MAV Send ori", "MAV Receive ori";
 }

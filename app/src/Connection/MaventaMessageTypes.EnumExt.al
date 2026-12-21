@@ -115,4 +115,12 @@ enumextension 10075950 "Maventa Message Types ori" extends "Message Type ori"
         Caption = 'Maventa.Invoice.Reroute', Locked = true;
         Implementation = "Msg Interface ori" = "Mav Inv Reroute Impl ori", "Msg Discovery ori" = "Mav Inv Reroute Impl ori", "Msg Contract ori" = "Mav Inv Reroute Impl ori";
     }
+    /// <summary>Person-approved import of received Maventa invoices as Incoming Documents, then an optional HANDLED acknowledgment.</summary>
+    value(10076422; "Maventa.Invoice.Receive")
+    {
+        Caption = 'Maventa.Invoice.Receive', Locked = true;
+        Implementation = "Msg Interface ori" = "Mav Inv Receive Impl ori",
+                         "Msg Discovery ori" = "Mav Inv Receive Impl ori",
+                         "Msg Contract ori" = "Mav Inv Receive Impl ori";
+    }
 }

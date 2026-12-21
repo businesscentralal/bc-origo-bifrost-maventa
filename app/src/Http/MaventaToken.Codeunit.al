@@ -312,6 +312,21 @@ codeunit 10075952 "Maventa Token ori"
             Error(NoCustomerCapabilityErr);
     end;
 
+    /// <summary>Checks the real receive capability before any cursor, import or provider access.</summary>
+    internal procedure HasReceiveCapability(): Boolean
+    var
+        Cursor: Record "Maventa Poll Cursor ori";
+    begin
+        exit(Cursor.ReadPermission());
+    end;
+
+    /// <summary>Refuses receive operations unless the caller has the receive capability.</summary>
+    internal procedure CheckReceiveCapability()
+    begin
+        if not HasReceiveCapability() then
+            Error(NoCustomerCapabilityErr);
+    end;
+
     /// <summary>Obtains the fixed invoice:send scope, also used to read sent invoices during reconciliation.</summary>
     internal procedure GetInvoiceToken(ConnectionCode: Code[20]): SecretText
     begin
