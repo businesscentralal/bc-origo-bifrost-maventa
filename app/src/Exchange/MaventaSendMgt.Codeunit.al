@@ -103,9 +103,7 @@ codeunit 10075955 "Maventa Send Mgt ori"
             Exchange."Approval Id" := ApprovalMgt.CreatePending(false, ConnectionCode, 'Maventa.Invoice.Send', Argument.ID,
                 CopyStr(StrSubstNo(SummaryLbl, Number, Request.GetText('recipientAddress'), Request.GetText('recipientOperator')), 1, 250), CanonicalText);
             Exchange.Insert();
-            // The intent now owns the exact bytes; taking staging is part of the same transaction.
-            if not Staging.Take(StagingId, Blob) then
-                Error(InvalidFileErr);
+            // The intent owns the exact bytes taken by ReadFile in this same transaction.
         end;
         if IsNullGuid(ApprovalId) then begin
             Commit();
@@ -252,7 +250,7 @@ codeunit 10075955 "Maventa Send Mgt ori"
         Root: XmlElement;
         Node: XmlNode;
     begin
-        if not Staging.Read(StagingId, Blob, ContentType, StagedName) then
+        if not Staging.Take(StagingId, Blob, ContentType, StagedName) then
             Error(InvalidFileErr);
         if StagedName <> FileName then
             Error(InvalidFileErr);

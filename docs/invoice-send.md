@@ -9,6 +9,8 @@
 
 Preparation freezes the file and takes it out of staging. Reuse the original staging ID when completing or replaying that intent; the persisted bytes are used. Changing its file, route, source or account is refused. The operation never posts accounting entries.
 
+If file validation refuses preparation, the transaction restores the staged file and creates no exchange entry. A matching file staged again for an existing intent is consumed; a mismatching file is refused and remains staged.
+
 The Send capability is separate from customer administration and partner administration. Customer Full includes it. Approval is a person action; a caller-supplied source, session approval or generic record write cannot replace it.
 
 ## Recover an uncertain send

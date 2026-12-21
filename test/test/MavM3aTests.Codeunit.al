@@ -464,6 +464,41 @@ codeunit 99620 "Mav M3a Tests ori"
         end;
     end;
 
+    /// <summary>AC01: refused file metadata rolls back Take and leaves no exchange entry or provider call.</summary>
+    [Test]
+    procedure Scenario_AC01_RefusedFile_RestoresStaging()
+    var
+        Exchange: Record "Maventa Exchange Entry ori";
+        TempArgument: Record "Message Argument ori" temporary;
+        Staging: Codeunit "Blob Staging ori";
+        SendMgt: Codeunit "Maventa Send Mgt ori";
+        OriginalLanguage: Integer;
+    begin
+        // Story #20 AC01 | Time: none | Risk: Take must roll back before the intent commit.
+        OriginalLanguage := GlobalLanguage();
+        foreach Lcid in Languages() do begin
+            // [GIVEN] A committed owned file whose staged name differs from the requested name.
+            Initialize(false);
+            GlobalLanguage(Lcid);
+            Request.Replace('fileName', 'different.xml');
+            TempArgument.SetRequestJson(Request);
+            Commit();
+
+            // [WHEN] File validation errors after taking the staged bytes.
+            asserterror SendMgt.Execute(TempArgument);
+
+            // [THEN] The transaction restores the file; public dispatch has the same refusal behavior.
+            Assert.IsTrue(Staging.Exists(StagingId), 'Refused file metadata restores staging.');
+            AssertRefused(Request);
+            Assert.IsTrue(Staging.Exists(StagingId), 'Public dispatch preserves staging after refusal.');
+            Exchange.SetRange("Connection Code", ConnectionCode);
+            Assert.IsTrue(Exchange.IsEmpty(), 'Refused file metadata creates no exchange entry.');
+            Assert.AreEqual(0, Calls, 'Refused file metadata makes no provider call.');
+            Cleanup();
+        end;
+        GlobalLanguage(OriginalLanguage);
+    end;
+
     /// <summary>AC03: an active claimed operation cannot send again, and bounded failed reads cannot authorize retry.</summary>
     [Test]
     [HandlerFunctions('ConfirmPerson')]

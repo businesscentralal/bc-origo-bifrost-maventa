@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- M3a compatibility (#20, PR #23): use Foundation 28.0.24.0's public staging Take API. Refused file validation restores staging without creating an exchange entry; test codeunit 99620 covers rollback in both languages. No new objects or dependency increase.
+
 - M3a (part of #20): send exported posted invoices and credit memos with a person-approved immutable intent, binary payload persistence and UUID-based recovery. New table 10075928, page 10075936, enum 10075947, send manager 10075955, capability 10075962, handler/enum value 10076417 and test codeunit 99620. Customer Full includes Send; partner capabilities stay separate. Omit Commit refuses before effects; uncertain writes reconcile before any retry.
 
 - PR #18 F2: bind authorization preparation to payload, company and credential revision; expire requests after the existing 15-minute approval lifetime and recheck before the provider write.
