@@ -259,7 +259,6 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         Seen: List of [Text];
         InStr: InStream;
         Position: Integer;
-        LineNo: Integer;
         OutStr: OutStream;
         FileName: Text;
         Extension: Text;
@@ -287,7 +286,9 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         IncomingDocument."Created Date-Time" := CurrentDateTime();
         IncomingDocument."Created By User ID" := UserSecurityId();
         IncomingDocument.Status := IncomingDocument.Status::New;
-        IncomingDocument.Insert();
+        // CreateIncomingDocument is not used: it inserts with Entry No. 0, so the number is assigned automatically above the demo rows at the top
+        // of the integer range and overflows (580fe70). The number is pre-assigned above; Insert(true) still runs the table triggers.
+        IncomingDocument.Insert(true);
         foreach Item in Files.AsArray() do begin
             File := Item.AsObject();
             if not Evaluate(StagingId, File.GetText('stagingId')) then
@@ -316,24 +317,8 @@ codeunit 10075956 "Maventa Receive Mgt ori"
                 end else
                     Extension := 'bin';
                         Blob.CreateInStream(InStr);
-                LineNo += 10000;
-                Attachment.Init();
-                Attachment."Incoming Document Entry No." := IncomingDocument."Entry No.";
-                Attachment."Line No." := LineNo;
-                Attachment.Name := CopyStr(FileName, 1, MaxStrLen(Attachment.Name));
-                Attachment."File Extension" := CopyStr(Extension, 1, MaxStrLen(Attachment."File Extension"));
-                case LowerCase(Extension) of
-                    'xml':
-                        Attachment.Type := Attachment.Type::XML;
-                    'pdf':
-                        Attachment.Type := Attachment.Type::PDF;
-                    else
-                        Attachment.Type := Attachment.Type::Other;
-                end;
-                Attachment."Main Attachment" := LineNo = 10000;
-                Attachment.Content.CreateOutStream(OutStr);
-                CopyStream(OutStr, InStr);
-                Attachment.Insert(); // no triggers: the exchange claim below is the only guard against duplicates
+                Attachment.Reset();
+                IncomingDocument.AddAttachmentFromStream(Attachment, FileName, Extension, InStr);
             end;
         end;
         IncomingDocument.Get(IncomingDocument."Entry No.");
