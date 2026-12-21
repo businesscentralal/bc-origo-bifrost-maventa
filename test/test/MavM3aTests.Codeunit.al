@@ -579,9 +579,9 @@ codeunit 99620 "Mav M3a Tests ori"
         UiFixture := false;
     end;
 
-    /// <summary>AC02: public help dispatch accepts the contract and returns localized chapters without provider calls.</summary>
+    /// <summary>AC02: public help dispatch accepts the contract and returns English chapters and a localized catalogue without provider calls.</summary>
     [Test]
-    procedure Scenario_AC02_PublicHelp_LocalizedContract()
+    procedure Scenario_AC02_PublicHelp_ContractEnglishCatalogueLocalized()
     var
         Dispatcher: Codeunit "Dispatcher ori";
         RequestContent: BigText;
@@ -593,9 +593,6 @@ codeunit 99620 "Mav M3a Tests ori"
         Entry: JsonToken;
         ContentType: Text[100];
         ResponseText: Text;
-        EnglishOverview: Text;
-        EnglishNotes: Text;
-        EnglishParameter: Text;
         OriginalLanguage: Integer;
         MessageId: Guid;
         EmptyTask: Guid;
@@ -617,7 +614,7 @@ codeunit 99620 "Mav M3a Tests ori"
             ResponseContent.GetSubText(ResponseText, 1);
             Response.ReadFrom(ResponseText);
 
-            // [THEN] The help succeeds, uses valid protocol metadata, and translates the contract prose.
+            // [THEN] The help succeeds, uses valid protocol metadata, and keeps contract chapters in English for both locales.
             Assert.AreEqual('Success', Response.GetText('status'), 'Public help accepts the send contract.');
             Entries := Response.GetArray('result');
             Entries.Get(0, Entry);
@@ -630,15 +627,25 @@ codeunit 99620 "Mav M3a Tests ori"
             Entries := Details.GetArray('parameters');
             Entries.Get(0, Entry);
             Chapter := Entry.AsObject();
-            if Lcid = 1033 then begin
-                EnglishOverview := Details.GetText('overview');
-                EnglishNotes := Details.GetText('notes');
-                EnglishParameter := Chapter.GetText('description');
-            end else begin
-                Assert.AreNotEqual(EnglishOverview, Details.GetText('overview'), 'Overview is localized.');
-                Assert.AreNotEqual(EnglishNotes, Details.GetText('notes'), 'Notes are localized.');
-                Assert.AreNotEqual(EnglishParameter, Chapter.GetText('description'), 'Parameter help is localized.');
-            end;
+            Assert.AreEqual('Send an already exported PEPPOL BIS 3.0 posted sales invoice or credit memo with a payload-bound person approval. No serializer or accounting posting.', Details.GetText('overview'), 'Overview stays English in both locales.');
+            Assert.AreEqual('Preparation makes no HTTP call. Staging is owned by the caller and current company, XML kind and document number must match the posted record. Preserve the original request including stagingId for replay. 400/401/403/404/422 write refusals are terminal; 429/500/503/timeouts stay Unknown until reconciliation. Reads retry only 429/500/503/timeouts, bounded to three. No raw provider body or credentials are returned. Licence-path checks are not part of per-PR verification.', Details.GetText('notes'), 'Notes stay English in both locales.');
+            Assert.AreEqual('Customer connection, 1-20 characters.', Chapter.GetText('description'), 'Parameter help stays English in both locales.');
+
+            Clear(RequestContent);
+            Clear(ResponseContent);
+            RequestContent.AddText('{}');
+            Dispatcher.EnqueueAndProcess(Enum::"Message Type ori"::"Help.MessageTypes.Get", Enum::"Message Version ori"::"1.0",
+                'Maventa.Invoice.Send', 'X-M3A-TEST', 'text/json', RequestContent, EmptyTask, Lcid, MessageId, ResponseContent, ContentType, ResponseTime);
+            ResponseContent.GetSubText(ResponseText, 1);
+            Response.ReadFrom(ResponseText);
+            Assert.AreEqual('Success', Response.GetText('status'), 'Public catalogue succeeds.');
+            Entries := Response.GetArray('result');
+            Assert.AreEqual(1, Entries.Count(), 'The catalogue contains only the requested send type.');
+            Entries.Get(0, Entry);
+            if Lcid = 1033 then
+                Assert.AreEqual('Send an exported posted invoice or credit memo after person approval; reconcile uncertain sends by the saved UUID.', Entry.AsObject().GetText('description'), 'English catalogue description.')
+            else
+                Assert.AreEqual('Senda útfluttan bókaðan reikning eða kreditreikning eftir samþykki einstaklings; samræma óvissar sendingar með vistuðu auðkenni.', Entry.AsObject().GetText('description'), 'Icelandic catalogue description.');
             Assert.AreEqual(0, Calls, 'Help makes no provider call.');
             Cleanup();
         end;

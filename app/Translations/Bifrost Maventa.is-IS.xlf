@@ -1311,131 +1311,17 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Senda útfluttan bókaðan reikning eða kreditreikning eftir samþykki einstaklings; samræma óvissar sendingar með vistuðu auðkenni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType DescriptionLbl</note>
         </trans-unit>
-        <trans-unit id="Codeunit 2231477541 - NamedType 1113862135" size-unit="char" translate="yes" xml:space="preserve">
-          <source>{"effect":"write","changes":"Persists immutable source, binary bytes, SHA256, route, approval and UUID before one provider POST. No accounting posting. Rejects Omit Commit before effects.","idempotent":true,"permissionSet":"MAV Send ori","preconditions":["Person approval bound to the exact payload and credential revision.","Scope invoice:send. Provider charges may apply."]}</source>
-          <target>{"effect":"write","changes":"Vistar óbreytanlegan uppruna, tvíundargögn, SHA256, leið, samþykkt og UUID áður en eitt POST-kall er sent á þjónustuveitanda. Engin bókhaldsfærsla er bókuð. Sleppa vistun er hafnað áður en nokkuð breytist.","idempotent":true,"permissionSet":"MAV Send ori","preconditions":["Samþykki einstaklings bundið nákvæmum gögnum og útgáfu auðkenna.","Heimildasvið invoice:send. Gjöld þjónustuveitanda geta fallið til."]}</target>
-          <note from="Developer" annotates="general" priority="2">is-IS={"effect":"write","changes":"Vistar óbreytanlegan uppruna, tvíundargögn, SHA256, leið, samþykkt og UUID áður en eitt POST-kall er sent á þjónustuveitanda. Engin bókhaldsfærsla er bókuð. Sleppa vistun er hafnað áður en nokkuð breytist.","idempotent":true,"permissionSet":"MAV Send ori","preconditions":["Samþykki einstaklings bundið nákvæmum gögnum og útgáfu auðkenna.","Heimildasvið invoice:send. Gjöld þjónustuveitanda geta fallið til."]}</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType EffectLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2231477541 - NamedType 2141354776" size-unit="char" translate="yes" xml:space="preserve">
-          <source>{"subject":{"use":"notUsed","forms":[],"description":"Use data.sourceRecordId for the posted document."},"dataRequired":true,"version":"1.0","contentType":"text/json"}</source>
-          <target>{"subject":{"use":"notUsed","forms":[],"description":"Notaðu data.sourceRecordId fyrir bókaða skjalið."},"dataRequired":true,"version":"1.0","contentType":"text/json"}</target>
-          <note from="Developer" annotates="general" priority="2">is-IS={"subject":{"use":"notUsed","forms":[],"description":"Notaðu data.sourceRecordId fyrir bókaða skjalið."},"dataRequired":true,"version":"1.0","contentType":"text/json"}</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType EnvelopeLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2231477541 - NamedType 1670204571" size-unit="char" translate="yes" xml:space="preserve">
-          <source>[{"code":"BusinessCentralError","when":"Invalid input, changed intent, inaccessible source, foreign staging or invalid approval. Zero provider calls.","fix":"Correct the request and obtain a matching person approval."},{"code":"PermissionDenied","when":"Missing MAV Send ori.","fix":"Assign the send capability."}]</source>
-          <target>[{"code":"BusinessCentralError","when":"Ógilt inntak, breytt sendingarbeiðni, óaðgengilegur uppruni, millivistun annars aðila eða ógild samþykkt. Engin köll á þjónustuveitanda.","fix":"Leiðréttu beiðnina og fáðu samsvarandi samþykki einstaklings."},{"code":"PermissionDenied","when":"Heimildina MAV Send ori vantar.","fix":"Úthlutaðu sendingarheimildinni."}]</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=[{"code":"BusinessCentralError","when":"Ógilt inntak, breytt sendingarbeiðni, óaðgengilegur uppruni, millivistun annars aðila eða ógild samþykkt. Engin köll á þjónustuveitanda.","fix":"Leiðréttu beiðnina og fáðu samsvarandi samþykki einstaklings."},{"code":"PermissionDenied","when":"Heimildina MAV Send ori vantar.","fix":"Úthlutaðu sendingarheimildinni."}]</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType ErrorsLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2231477541 - NamedType 1999354891" size-unit="char" translate="yes" xml:space="preserve">
-          <source>[{"title":"Prepare one exported invoice","request":{"type":"Maventa.Invoice.Send","data":{"connectionCode":"XTEST","sourceRecordId":"112: X-INVOICE","stagingId":"00000000-0000-0000-0000-000000000001","fileName":"invoice.xml","format":"PEPPOLBIS30","recipientAddress":"TEST-RECIPIENT","recipientOperator":"TEST-OPERATOR","disabledRoutes":["email","print"]}}}]</source>
-          <target>[{"title":"Undirbúa einn útfluttan reikning","request":{"type":"Maventa.Invoice.Send","data":{"connectionCode":"XTEST","sourceRecordId":"112: X-INVOICE","stagingId":"00000000-0000-0000-0000-000000000001","fileName":"invoice.xml","format":"PEPPOLBIS30","recipientAddress":"TEST-RECIPIENT","recipientOperator":"TEST-OPERATOR","disabledRoutes":["email","print"]}}}]</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=[{"title":"Undirbúa einn útfluttan reikning","request":{"type":"Maventa.Invoice.Send","data":{"connectionCode":"XTEST","sourceRecordId":"112: X-INVOICE","stagingId":"00000000-0000-0000-0000-000000000001","fileName":"invoice.xml","format":"PEPPOLBIS30","recipientAddress":"TEST-RECIPIENT","recipientOperator":"TEST-OPERATOR","disabledRoutes":["email","print"]}}}]</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType ExamplesLbl</note>
-        </trans-unit>
         <trans-unit id="Codeunit 2231477541 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
           <source>Maventa invoice, credit memo, send, approval, reconciliation</source>
           <target>Maventa-reikningur, kreditreikningur, senda, samþykkt, samræming</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Maventa-reikningur, kreditreikningur, senda, samþykkt, samræming</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType KeywordsLbl</note>
         </trans-unit>
-        <trans-unit id="Codeunit 2231477541 - NamedType 3770656443" size-unit="char" translate="yes" xml:space="preserve">
-          <source>{"text":"Ordinary chargeable Foundation business type. Provider charges may apply."}</source>
-          <target>{"text":"Venjuleg gjaldskyld viðskiptaaðgerð í Foundation. Gjöld þjónustuveitanda geta fallið til."}</target>
-          <note from="Developer" annotates="general" priority="2">is-IS={"text":"Venjuleg gjaldskyld viðskiptaaðgerð í Foundation. Gjöld þjónustuveitanda geta fallið til."}</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType MeteringLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2231477541 - NamedType 2344026547" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Preparation makes no HTTP call. Staging is owned by the caller and current company, XML kind and document number must match the posted record. Preserve the original request including stagingId for replay. 400/401/403/404/422 write refusals are terminal; 429/500/503/timeouts stay Unknown until reconciliation. Reads retry only 429/500/503/timeouts, bounded to three. No raw provider body or credentials are returned. Licence-path checks are not part of per-PR verification.</source>
-          <target>Undirbúningur gerir ekkert HTTP-kall. Millivistun tilheyrir kallanda og núverandi fyrirtæki; XML-tegund og skjalnúmer verða að passa við bókaða færslu. Geymdu upphaflegu beiðnina ásamt stagingId fyrir endurtekningu. Höfnun á skrifum með 400/401/403/404/422 er endanleg; 429/500/503 og tímamörk halda stöðunni Unknown fram að samræmingu. Lestrar eru aðeins endurteknir við 429/500/503 og tímamörk, mest þrisvar. Hvorki hrátt svar þjónustuveitanda né auðkenni eru skilað. Athuganir á leyfisleiðum eru ekki hluti af sannprófun hverrar breytingabeiðni.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Undirbúningur gerir ekkert HTTP-kall. Millivistun tilheyrir kallanda og núverandi fyrirtæki; XML-tegund og skjalnúmer verða að passa við bókaða færslu. Geymdu upphaflegu beiðnina ásamt stagingId fyrir endurtekningu. Höfnun á skrifum með 400/401/403/404/422 er endanleg; 429/500/503 og tímamörk halda stöðunni Unknown fram að samræmingu. Lestrar eru aðeins endurteknir við 429/500/503 og tímamörk, mest þrisvar. Hvorki hrátt svar þjónustuveitanda né auðkenni eru skilað. Athuganir á leyfisleiðum eru ekki hluti af sannprófun hverrar breytingabeiðni.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType NotesLbl</note>
-        </trans-unit>
         <trans-unit id="Codeunit 2231477541 - NamedType 3553618805" size-unit="char" translate="yes" xml:space="preserve">
           <source>Invoice sending requires a durable intent. Turn off Omit Commit before preparing or sending the document.</source>
           <target>Sending reiknings krefst varanlegrar sendingarbeiðni. Slökktu á Sleppa vistun áður en skjalið er undirbúið eða sent.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sending reiknings krefst varanlegrar sendingarbeiðni. Slökktu á Sleppa vistun áður en skjalið er undirbúið eða sent.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType OmitCommitErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2231477541 - NamedType 3593894611" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Send an already exported PEPPOL BIS 3.0 posted sales invoice or credit memo with a payload-bound person approval. No serializer or accounting posting.</source>
-          <target>Senda þegar útfluttan bókaðan PEPPOL BIS 3.0 sölureikning eða kreditreikning með samþykki einstaklings bundnu gögnunum. Engin umbreyting í skrá eða bókhaldsbókun.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Senda þegar útfluttan bókaðan PEPPOL BIS 3.0 sölureikning eða kreditreikning með samþykki einstaklings bundnu gögnunum. Engin umbreyting í skrá eða bókhaldsbókun.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType OverviewLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2231477541 - NamedType 376273758" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Customer connection, 1-20 characters.</source>
-          <target>Tenging viðskiptavinar, 1–20 stafir.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tenging viðskiptavinar, 1–20 stafir.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType Parameter1Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2231477541 - NamedType 3475192251" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Current-company posted sales invoice or credit memo RecordId, invariant format 9.</source>
-          <target>RecordId bókaðs sölureiknings eða kreditreiknings í núverandi fyrirtæki, óháð tungumáli á sniði 9.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=RecordId bókaðs sölureiknings eða kreditreiknings í núverandi fyrirtæki, óháð tungumáli á sniði 9.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType Parameter2Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2231477541 - NamedType 2959832476" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Owned staging UUID; file is consumed into the immutable intent. Replays use the original id.</source>
-          <target>UUID eigin millivistunar; skráin flyst í óbreytanlegu sendingarbeiðnina. Endurtekningar nota upphaflega auðkennið.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=UUID eigin millivistunar; skráin flyst í óbreytanlegu sendingarbeiðnina. Endurtekningar nota upphaflega auðkennið.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType Parameter3Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2231477541 - NamedType 479793593" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Matching XML file name, max 250; no paths, quotes or controls.</source>
-          <target>Samsvarandi XML-skráarheiti, mest 250 stafir; engar slóðir, gæsalappir eða stýristafir.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Samsvarandi XML-skráarheiti, mest 250 stafir; engar slóðir, gæsalappir eða stýristafir.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType Parameter4Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2231477541 - NamedType 3579820570" size-unit="char" translate="yes" xml:space="preserve">
-          <source>PEPPOLBIS30.</source>
-          <target>Sniðið PEPPOLBIS30.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sniðið PEPPOLBIS30.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType Parameter5Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2231477541 - NamedType 3063352311" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Business e-invoice destination, 1-250 characters.</source>
-          <target>Viðtakandi rafræns viðskiptareiknings, 1–250 stafir.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Viðtakandi rafræns viðskiptareiknings, 1–250 stafir.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType Parameter6Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2231477541 - NamedType 1868411992" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Business e-invoice operator, 1-250 characters.</source>
-          <target>Þjónustuveitandi rafrænna viðskiptareikninga, 1–250 stafir.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Þjónustuveitandi rafrænna viðskiptareikninga, 1–250 stafir.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType Parameter7Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2231477541 - NamedType 67953653" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Zero to three unique values: email, print, einvoice. The exact selection is approved and persisted.</source>
-          <target>Núll til þrjú ólík gildi: email, print, einvoice. Nákvæmt val er samþykkt og vistað.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Núll til þrjú ólík gildi: email, print, einvoice. Nákvæmt val er samþykkt og vistað.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType Parameter8Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2231477541 - NamedType 2094335062" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Approval UUID returned by preparation; a person approves on Maventa Approvals.</source>
-          <target>UUID samþykktar úr undirbúningi; einstaklingur samþykkir á síðunni Maventa-samþykktir.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=UUID samþykktar úr undirbúningi; einstaklingur samþykkir á síðunni Maventa-samþykktir.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType Parameter9Lbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2231477541 - NamedType 210434479" size-unit="char" translate="yes" xml:space="preserve">
-          <source>[{"name":"Maventa.Document.Validate","useInsteadWhen":"Validate exported XML first; then stage the identical bytes again for Send."}]</source>
-          <target>[{"name":"Maventa.Document.Validate","useInsteadWhen":"Staðfestu útflutt XML fyrst; settu síðan sömu bæti aftur í millivistun fyrir sendingu."}]</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=[{"name":"Maventa.Document.Validate","useInsteadWhen":"Staðfestu útflutt XML fyrst; settu síðan sömu bæti aftur í millivistun fyrir sendingu."}]</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType RelatedLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2231477541 - NamedType 2676460995" size-unit="char" translate="yes" xml:space="preserve">
-          <source>{"contentType":"text/json","fields":[{"name":"status","type":"string","description":"Success or Error."},{"name":"result","type":"object","children":[{"name":"exchangeEntryId","type":"string","description":"Durable intent UUID."},{"name":"invoiceId","type":"string","description":"Our persisted provider invoice UUID."},{"name":"state","type":"string","description":"Prepared, Sending, Unknown, Sent or Failed; Sent means accepted, not necessarily delivered."},{"name":"duplicate","type":"boolean","description":"An existing immutable intent was used."},{"name":"approvalId","type":"string","description":"Person approval UUID."},{"name":"approvalRequired","type":"boolean","description":"Preparation response; review on Maventa Approvals."}]}]}</source>
-          <target>{"contentType":"text/json","fields":[{"name":"status","type":"string","description":"Success eða Error."},{"name":"result","type":"object","children":[{"name":"exchangeEntryId","type":"string","description":"UUID varanlegrar sendingarbeiðni."},{"name":"invoiceId","type":"string","description":"Vistað UUID reiknings hjá þjónustuveitanda."},{"name":"state","type":"string","description":"Prepared, Sending, Unknown, Sent eða Failed; Sent merkir móttekið, en ekki endilega afhent."},{"name":"duplicate","type":"boolean","description":"Fyrirliggjandi óbreytanleg sendingarbeiðni var notuð."},{"name":"approvalId","type":"string","description":"UUID samþykktar einstaklings."},{"name":"approvalRequired","type":"boolean","description":"Svar við undirbúningi; yfirfarðu á síðunni Maventa-samþykktir."}]}]}</target>
-          <note from="Developer" annotates="general" priority="2">is-IS={"contentType":"text/json","fields":[{"name":"status","type":"string","description":"Success eða Error."},{"name":"result","type":"object","children":[{"name":"exchangeEntryId","type":"string","description":"UUID varanlegrar sendingarbeiðni."},{"name":"invoiceId","type":"string","description":"Vistað UUID reiknings hjá þjónustuveitanda."},{"name":"state","type":"string","description":"Prepared, Sending, Unknown, Sent eða Failed; Sent merkir móttekið, en ekki endilega afhent."},{"name":"duplicate","type":"boolean","description":"Fyrirliggjandi óbreytanleg sendingarbeiðni var notuð."},{"name":"approvalId","type":"string","description":"UUID samþykktar einstaklings."},{"name":"approvalRequired","type":"boolean","description":"Svar við undirbúningi; yfirfarðu á síðunni Maventa-samþykktir."}]}]}</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType ResponseLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2231477541 - NamedType 997528235" size-unit="char" translate="yes" xml:space="preserve">
-          <source>{"text":"Stage exported PEPPOL BIS 3.0 XML and prepare without approvalId. Review recipient, document, hash and route on Maventa Approvals, approve, and repeat with approvalId. Use a fresh dispatch id. The frozen bytes and UUID survive timeout. Unknown must first read invoice and actions; only two confirmed 404 answers permit a same-byte retry. Sent replay never posts again. Never retry a live acceptance POST beyond its test cap."}</source>
-          <target>{"text":"Settu útflutt PEPPOL BIS 3.0 XML í millivistun og undirbúðu án approvalId. Farðu yfir viðtakanda, skjal, hakkgildi og leið á Maventa-samþykktum, samþykktu og endurtaktu með approvalId. Notaðu nýtt auðkenni afgreiðslu. Óbreytanlegu bætin og UUID haldast við tímamörk. Við Unknown þarf fyrst að lesa reikning og aðgerðir; aðeins tvö staðfest 404-svör leyfa endurtekningu með sömu bætum. Endurtekning á Sent sendir aldrei aftur. Endurtaktu aldrei POST í samþykktarprófi umfram mörk prófsins."}</target>
-          <note from="Developer" annotates="general" priority="2">is-IS={"text":"Settu útflutt PEPPOL BIS 3.0 XML í millivistun og undirbúðu án approvalId. Farðu yfir viðtakanda, skjal, hakkgildi og leið á Maventa-samþykktum, samþykktu og endurtaktu með approvalId. Notaðu nýtt auðkenni afgreiðslu. Óbreytanlegu bætin og UUID haldast við tímamörk. Við Unknown þarf fyrst að lesa reikning og aðgerðir; aðeins tvö staðfest 404-svör leyfa endurtekningu með sömu bætum. Endurtekning á Sent sendir aldrei aftur. Endurtaktu aldrei POST í samþykktarprófi umfram mörk prófsins."}</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Send Impl ori - NamedType WorkflowLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2495943609 - NamedType 2454344001" size-unit="char" translate="yes" xml:space="preserve">
           <source>Assign the customer read capability (BIFROST MAVRead ori) to the user.</source>

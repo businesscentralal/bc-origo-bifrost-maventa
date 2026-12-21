@@ -20,3 +20,7 @@ An **Unknown** result means the provider may have accepted the invoice. Repeatin
 Do not submit a replacement document to work around an uncertain outcome. During the bounded live acceptance test, every POST attempt uses the document type's send allowance, including a timeout; reconciliation reads are allowed but a second live POST is not.
 
 The runtime contract supplies the complete request, response, validation rules, permissions, provider charges and recovery steps. Omit Commit is refused because the workflow must persist its claim before an external write.
+
+## Help language
+
+Contract chapters, including overview, notes and parameter descriptions, are English in both 1033 and 1039. Catalogue descriptions, selection descriptions, keywords, refusals and next steps are localized for Icelandic.
