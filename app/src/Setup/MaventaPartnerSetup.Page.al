@@ -15,7 +15,7 @@ page 10075934 "Maventa Partner Setup ori"
     Extensible = false;
     DelayedInsert = true;
     AboutTitle = 'Maventa partner connections', Comment = 'is-IS=Maventa-tengingar samstarfsaðila';
-    AboutText = 'Set up the Maventa partner connections of this company. Keys are stored in the Bifrost secret store and are never shown again. New connections start disabled in the Test environment.', Comment = 'is-IS=Settu upp Maventa-tengingar samstarfsaðila fyrir þetta fyrirtækis. Lyklar eru vistaðir í leyndarmálageymslu Bifröst og eru aldrei sýndir aftur. Nýjar tengingar byrja óvirkar í Prófunarumhverfi.';
+    AboutText = 'Set up the Maventa partner connections of this company. Keys are stored in the Bifrost secret store and are never shown again. New connections start disabled in the Test environment. Allow HttpClient Requests must be on for Bifrost Maventa in Extension Management.', Comment = 'is-IS=Settu upp Maventa-tengingar samstarfsaðila fyrir þetta fyrirtækis. Lyklar eru vistaðir í leyndarmálageymslu Bifröst og eru aldrei sýndir aftur. Nýjar tengingar byrja óvirkar í Prófunarumhverfi. Leyfa HttpClient-beiðnir verður að vera virkt fyrir Bifröst Maventa í Viðbótastjórnun.';
 
     layout
     {

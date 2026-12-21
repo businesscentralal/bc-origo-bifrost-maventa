@@ -23,6 +23,23 @@ permissionset 99601 "Maventa Test ori"
         codeunit "Mav M1b Tests ori" = X,
         codeunit "Mav M2 Tests ori" = X,
         codeunit "Mav P1a Tests ori" = X,
+        codeunit "Mav HttpBlock Tests ori" = X,
+        codeunit "Library Assert" = X,
+        codeunit "Library - Lower Permissions" = X,
+        codeunit "Permissions Mock" = X;
+}
+
+/// <summary>
+/// Restricted tests of issue #13 without any read on NAV App Setting: the codeunit X lines the test needs and Setup ori R, no included sets.
+/// Product rights must come from the real product roles.
+/// </summary>
+permissionset 99603 "Maventa NoAppSet ori"
+{
+    Assignable = true;
+    Caption = 'Maventa test without app setting', Locked = true;
+    Permissions =
+        tabledata "Setup ori" = R,
+        codeunit "Mav HttpBlock Tests ori" = X,
         codeunit "Library Assert" = X,
         codeunit "Library - Lower Permissions" = X,
         codeunit "Permissions Mock" = X;
