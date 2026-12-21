@@ -63,6 +63,12 @@ Allocated objects (record every new id here):
 | Codeunit | 10076409 | Mav PtnrCo Create Impl ori |
 | Codeunit | 10076410 | Mav PtnrUser Create Impl ori |
 | Test codeunit | 99604 | Mav P1a Tests ori |
+| Codeunit | 10075961 | Maventa Billing Mgt ori |
+| Codeunit | 10076462 | Mav BillCounts Get Impl ori |
+| Page | 10075967 | Maventa Billing Counts ori (PageType Worksheet: a repeater is not supported on ListPlus, AW0008) |
+| Enum value | 10076462 | Maventa Message Types ori (Maventa.BillingCounts.Get) |
+| Test codeunit | 99619 | Mav P4 Tests ori |
+| Test permission set | 99602 | Maventa Fixture ori |
 
 The test permission set 99601 was ruled on 16.12.2026 (issue #1). Its name is "Maventa Test ori" because permission set names are limited to 20 characters.
 

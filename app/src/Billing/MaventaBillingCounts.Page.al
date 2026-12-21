@@ -9,7 +9,7 @@ using Microsoft.Utilities;
 page 10075967 "Maventa Billing Counts ori"
 {
     Caption = 'Maventa Billing Counts', Comment = 'is-IS=Maventa-reikningsfjöldi';
-    PageType = ListPlus;
+    PageType = Worksheet;
     SourceTable = "Name/Value Buffer";
     SourceTableTemporary = true;
     UsageCategory = Lists;
@@ -152,7 +152,7 @@ page 10075967 "Maventa Billing Counts ori"
     local procedure ReadFromMaventa()
     var
         Billing: Codeunit "Maventa Billing Mgt ori";
-        Request: JsonObject;
+        RequestBody: JsonObject;
         Result: JsonObject;
         Item: JsonToken;
         Entry: JsonObject;
@@ -160,10 +160,10 @@ page 10075967 "Maventa Billing Counts ori"
         Stale: Boolean;
         Index: Integer;
     begin
-        Request.Add('partnerCode', PartnerCode);
-        Request.Add('year', Year);
-        Request.Add('month', Month);
-        Billing.ValidateRequest(Request, PartnerCode, Year, Month);
+        RequestBody.Add('partnerCode', PartnerCode);
+        RequestBody.Add('year', Year);
+        RequestBody.Add('month', Month);
+        Billing.ValidateRequest(RequestBody, PartnerCode, Year, Month);
         Result := Billing.ReadCounts(PartnerCode, Year, Month, Stale);
         Rec.Reset();
         Rec.DeleteAll();

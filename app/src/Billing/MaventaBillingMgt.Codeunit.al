@@ -301,7 +301,7 @@ codeunit 10075961 "Maventa Billing Mgt ori"
     procedure IsPlainCode(Text: Text): Boolean
     var
         Index: Integer;
-        Run: Integer;
+        RunLength: Integer;
         Char: Text[1];
         Compact: Text;
     begin
@@ -310,11 +310,11 @@ codeunit 10075961 "Maventa Billing Mgt ori"
         for Index := 1 to StrLen(Text) do begin
             Char := CopyStr(Text, Index, 1);
             if IsAlphanumeric(Char) then begin
-                Run += 1;
-                if Run >= 20 then
+                RunLength += 1;
+                if RunLength >= 20 then
                     exit(false);
             end else begin
-                Run := 0;
+                RunLength := 0;
                 if not (Char in [' ', '-', '_']) then
                     exit(false);
             end;
