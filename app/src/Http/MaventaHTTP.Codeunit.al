@@ -22,6 +22,8 @@ codeunit 10075951 "Maventa HTTP ori"
     var
         TestHostTok: Label 'https://ax-stage.maventa.com', Locked = true;
         ProductionHostTok: Label 'https://ax.maventa.com', Locked = true;
+        BillingTestHostTok: Label 'https://bling-stage.maventa.com', Locked = true;
+        BillingTestOnlyErr: Label 'Billing reports are available only in the Test environment until the production release of Bifrost Maventa.', Comment = 'is-IS=Reikningsskýrslur eru aðeins í boði í Prófunarumhverfi þar til útgáfa Bifrost Maventa í raunumhverfi liggur fyrir.';
         ValidatorTestHostTok: Label 'https://validator-stage.maventa.com', Locked = true;
         ValidatorProductionHostTok: Label 'https://validator.maventa.com', Locked = true;
         FormContentTypeTok: Label 'application/x-www-form-urlencoded', Locked = true;
@@ -147,7 +149,27 @@ codeunit 10075951 "Maventa HTTP ori"
     [NonDebuggable]
     procedure Send(Environment: Enum "Maventa Environment ori"; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; var StatusCode: Integer; var ResponseText: Text) Requests: Integer
     begin
-        exit(SendCore(false, Environment, Method, Path, FormBody, HasBody, FormContentTypeTok, AccessToken, HasToken, TimeoutMs, Retryable, PublicBodyPart, StatusCode, ResponseText));
+        exit(SendTyped(BaseUrl(Environment), Method, Path, FormBody, HasBody, AccessToken, HasToken, TimeoutMs, Retryable, PublicBodyPart, FormContentTypeTok, StatusCode, ResponseText));
+    end;
+
+    /// <summary>
+    /// Sends one bearer-token GET to the fixed Billing API host (bling-stage.maventa.com, Test only). No caller-controlled host or scope.
+    /// </summary>
+    /// <param name="Environment">The environment, already read back from the connection. Only Test is allowed.</param>
+    /// <param name="Path">The path below the host, starting with a slash.</param>
+    /// <param name="AccessToken">The bearer token.</param>
+    /// <param name="TimeoutMs">The timeout in milliseconds, 1 to 30,000.</param>
+    /// <param name="StatusCode">Receives the final HTTP status code.</param>
+    /// <param name="ResponseText">Receives the final answer body.</param>
+    /// <returns>Integer. The number of HTTP requests this call sent.</returns>
+    [NonDebuggable]
+    procedure SendBilling(Environment: Enum "Maventa Environment ori"; Path: Text; AccessToken: SecretText; TimeoutMs: Integer; var StatusCode: Integer; var ResponseText: Text): Integer
+    var
+        EmptyBody: SecretText;
+    begin
+        if Environment <> Environment::Test then
+            Error(BillingTestOnlyErr);
+        exit(SendTyped(BillingTestHostTok, 'GET', Path, EmptyBody, false, AccessToken, true, TimeoutMs, true, '', FormContentTypeTok, StatusCode, ResponseText));
     end;
 
     /// <summary>
@@ -166,7 +188,7 @@ codeunit 10075951 "Maventa HTTP ori"
     [NonDebuggable]
     procedure SendValidate(Environment: Enum "Maventa Environment ori"; Path: Text; MultipartBody: SecretText; Boundary: Text; AccessToken: SecretText; TimeoutMs: Integer; var StatusCode: Integer; var ResponseText: Text): Integer
     begin
-        exit(SendCore(true, Environment, 'POST', Path, MultipartBody, true, 'multipart/form-data; boundary=' + Boundary, AccessToken, true, TimeoutMs, true, 'content-type=multipart/form-data;part=file', StatusCode, ResponseText));
+        exit(SendTyped(ValidatorBaseUrl(Environment), 'POST', Path, MultipartBody, true, AccessToken, true, TimeoutMs, true, 'content-type=multipart/form-data;part=file', 'multipart/form-data; boundary=' + Boundary, StatusCode, ResponseText));
     end;
 
     /// <summary>Sends one non-retryable onboarding write using its provider-declared content type.</summary>
@@ -177,11 +199,11 @@ codeunit 10075951 "Maventa HTTP ori"
     begin
         if not (Path in ['/v1/users', '/v1/companies']) then
             Error(HostNotAllowedErr);
-        exit(SendCore(false, Environment, 'POST', Path, Body, true, ContentType, EmptyToken, false, DefaultTimeout(), false, PublicBodyPart, StatusCode, ResponseText));
+        exit(SendTyped(BaseUrl(Environment), 'POST', Path, Body, true, EmptyToken, false, DefaultTimeout(), false, PublicBodyPart, ContentType, StatusCode, ResponseText));
     end;
 
     [NonDebuggable]
-    local procedure SendCore(Validator: Boolean; Environment: Enum "Maventa Environment ori"; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; ContentType: Text; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; var StatusCode: Integer; var ResponseText: Text) Requests: Integer
+    local procedure SendTyped(HostUrl: Text; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; ContentType: Text; var StatusCode: Integer; var ResponseText: Text) Requests: Integer
     var
         Client: HttpClient;
         Request: HttpRequestMessage;
@@ -203,15 +225,9 @@ codeunit 10075951 "Maventa HTTP ori"
         ElapsedMs: BigInteger;
     begin
         CheckTimeout(TimeoutMs);
-        if Validator then begin
-            Url := ValidatorBaseUrl(Environment) + Path;
-            if not IsAllowedValidatorUrl(Environment, Url) then
-                Error(HostNotAllowedErr);
-        end else begin
-            Url := BaseUrl(Environment) + Path;
-            if not IsAllowedUrl(Environment, Url) then
-                Error(HostNotAllowedErr);
-        end;
+        Url := HostUrl + Path;
+        if not (Url.StartsWith(HostUrl + '/') and (StrPos(Url, '@') = 0) and (StrPos(Url, '\') = 0)) then
+            Error(HostNotAllowedErr);
         StatusCode := 0;
         ResponseText := '';
 

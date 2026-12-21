@@ -1,6 +1,7 @@
 namespace Origo.Bifrost.Maventa.Test;
 
 using Origo.Bifrost;
+using Origo.Bifrost.Maventa;
 using System.Apps;
 using System.Environment.Configuration;
 using System.TestLibraries.Security.AccessControl;
@@ -21,6 +22,7 @@ permissionset 99601 "Maventa Test ori"
         codeunit "Maventa Scaffold Tst ori" = X,
         codeunit "Mav M1a Tests ori" = X,
         codeunit "Mav M1b Tests ori" = X,
+        codeunit "Mav P4 Tests ori" = X,
         codeunit "Mav M2 Tests ori" = X,
         codeunit "Mav P1a Tests ori" = X,
         codeunit "Mav HttpBlock Tests ori" = X,
@@ -43,4 +45,14 @@ permissionset 99603 "Maventa NoAppSet ori"
         codeunit "Library Assert" = X,
         codeunit "Library - Lower Permissions" = X,
         codeunit "Permissions Mock" = X;
+}
+
+/// <summary>Fixture rights for the P4 tests: partner setup and company links are written only while creating or removing test data.</summary>
+permissionset 99602 "Maventa Fixture ori"
+{
+    Assignable = true;
+    Caption = 'Maventa test data', Locked = true;
+    Permissions =
+        tabledata "Maventa Company Link ori" = RIMD,
+        tabledata "Maventa Partner Setup ori" = RIMD;
 }
