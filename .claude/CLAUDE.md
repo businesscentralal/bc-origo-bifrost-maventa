@@ -191,3 +191,5 @@ Key rules always in effect:
 | Codeunit / enum value | 10076420 | Mav Inv File Impl ori / Maventa.Invoice.File |
 | Codeunit / enum value | 10076421 | Mav Inv Reroute Impl ori / Maventa.Invoice.Reroute |
 | Test codeunit | 99608 | Mav M3b Tests ori |
+
+| Table 10075930 fields | 10077822–10077823 | Reroute Provider State / Reroute Action Key (durable successful read-back) |

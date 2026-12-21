@@ -171,6 +171,30 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni beiðni</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Approval ori - Field Request Id - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3701991457 - Field 3179054625 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the newest known action key read after the approved reroute.</source>
+          <target>Tilgreinir nýjasta þekkta aðgerðarlykil sem var lesinn eftir samþykkta endurbeiningu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir nýjasta þekkta aðgerðarlykil sem var lesinn eftir samþykkta endurbeiningu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Approval ori - Field Reroute Action Key - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3701991457 - Field 3179054625 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Reroute Action Key</source>
+          <target>Aðgerðarlykill endurbeiningar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðgerðarlykill endurbeiningar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Approval ori - Field Reroute Action Key - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3701991457 - Field 2821947028 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the invoice status read after the approved reroute.</source>
+          <target>Tilgreinir stöðu reiknings sem var lesin eftir samþykkta endurbeiningu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir stöðu reiknings sem var lesin eftir samþykkta endurbeiningu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Approval ori - Field Reroute Provider State - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3701991457 - Field 2821947028 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Reroute Provider State</source>
+          <target>Staða endurbeiningar hjá þjónustuveitanda</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staða endurbeiningar hjá þjónustuveitanda</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Approval ori - Field Reroute Provider State - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3701991457 - Field 269761521 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the state of the approval.</source>
           <target>Tilgreinir stöðu samþykktarinnar.</target>
@@ -1899,10 +1923,22 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Yfirfarðu leið og viðtakanda í Maventa-samþykktum, samþykktu og endurtaktu með approvalId.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Contract Parts ori - NamedType RerouteApprovalLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 584968970 - NamedType 3217414542" size-unit="char" translate="yes" xml:space="preserve">
+          <source>This invoice is not a sent exchange for this connection, environment and provider company. Use an invoice sent by this connection.</source>
+          <target>Reikningurinn er ekki send samskiptafærsla fyrir þessa tengingu, umhverfi og fyrirtæki hjá þjónustuveitanda. Notaðu reikning sem var sendur með þessari tengingu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Reikningurinn er ekki send samskiptafærsla fyrir þessa tengingu, umhverfi og fyrirtæki hjá þjónustuveitanda. Notaðu reikning sem var sendur með þessari tengingu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Contract Parts ori - NamedType RerouteOwnerErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 584968970 - NamedType 275132210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Use Maventa.Invoice.Get to read current status and actions. This approval never sends another reroute.</source>
+          <target>Notaðu Maventa.Invoice.Get til að lesa núverandi stöðu og aðgerðir. Þessi samþykkt sendir aldrei aðra endurbeiningu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Notaðu Maventa.Invoice.Get til að lesa núverandi stöðu og aðgerðir. Þessi samþykkt sendir aldrei aðra endurbeiningu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Contract Parts ori - NamedType RerouteReadLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 584968970 - NamedType 639582556" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Reroute this invoice to the destination in the canonical request.</source>
-          <target>Endurbeina þessum reikningi til viðtakandans í samþykktarbeiðninni.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Endurbeina þessum reikningi til viðtakandans í samþykktarbeiðninni.</note>
+          <source>Provider status: %1. Reroute this invoice to the destination in the canonical request.</source>
+          <target>Staða hjá þjónustuveitanda: %1. Endurbeina þessum reikningi til viðtakandans í samþykktarbeiðninni.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = provider status, is-IS=Staða hjá þjónustuveitanda: %1. Endurbeina þessum reikningi til viðtakandans í samþykktarbeiðninni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Contract Parts ori - NamedType RerouteSummaryLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 584968970 - NamedType 3566535904" size-unit="char" translate="yes" xml:space="preserve">

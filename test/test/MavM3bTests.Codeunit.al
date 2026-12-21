@@ -38,6 +38,10 @@ codeunit 99608 "Mav M3b Tests ori"
         WrongParent: Boolean;
         MissingFile: Boolean;
         InvalidAnswer: Boolean;
+        InvalidActions: Boolean;
+        FailPostWriteRead: Boolean;
+        EmptyActions: Boolean;
+        ProviderState: Text;
         UnavailableDocument: Boolean;
         Bound: Boolean;
         UiFixture: Boolean;
@@ -45,6 +49,7 @@ codeunit 99608 "Mav M3b Tests ori"
         Unexpected: Boolean;
         Mode: Text;
         LastPath: Text;
+        LastWritePath: Text;
         FileBody: Text;
         Request: JsonObject;
 
@@ -267,14 +272,17 @@ codeunit 99608 "Mav M3b Tests ori"
                 ApproveRequest();
                 Response := Dispatch('Reroute', Request, false);
                 Success(Response);
-                Assert.AreEqual('Completed', Response.GetText('state'), 'Approved reroute completed.');
+                Assert.AreEqual('PENDING', Response.GetText('state'), 'Fresh provider status after reroute.');
+                Assert.AreEqual('Completed', Response.GetText('outcome'), 'Durable approval completed.');
+                Assert.AreEqual('action_delivered', Response.GetText('actionId'), 'Newest action selected by timestamp.');
                 Assert.AreEqual(1, Writes, 'Exactly one PUT.');
-                Assert.AreEqual(2, Reads, 'Fresh detail and actions before write.');
-                Assert.IsTrue(LastPath.EndsWith('/reroute/' + Route), 'Exact route path.');
+                Assert.AreEqual(4, Reads, 'Fresh detail and actions before and after write.');
+                Assert.IsTrue(LastWritePath.EndsWith('/reroute/' + Route), 'Exact route path.');
                 Before := Calls;
                 Response := Dispatch('Reroute', Request, false);
                 Success(Response);
-                Assert.AreEqual('Completed', Response.GetText('state'), 'Replay retained outcome.');
+                Assert.AreEqual('PENDING', Response.GetText('state'), 'Replay retained provider status.');
+                Assert.AreEqual('action_delivered', Response.GetText('actionId'), 'Replay retained newest action.');
                 Assert.AreEqual(Before, Calls, 'Completed replay has no HTTP.');
                 Cleanup();
             end;
@@ -490,6 +498,7 @@ codeunit 99608 "Mav M3b Tests ori"
             Response := Dispatch('Reroute', Request, false);
             Success(Response);
             Request.Add('approvalId', Response.GetText('approvalId'));
+            Calls := 0;
             Refused('Reroute', Request);
             Assert.AreEqual(0, Calls, 'Declined person confirmation makes no HTTP.');
             Cleanup();
@@ -555,6 +564,8 @@ codeunit 99608 "Mav M3b Tests ori"
     begin
         Statuses.Add(400);
         Statuses.Add(404);
+        Statuses.Add(409);
+        Statuses.Add(422);
         Statuses.Add(429);
         Statuses.Add(500);
         Statuses.Add(503);
@@ -565,7 +576,7 @@ codeunit 99608 "Mav M3b Tests ori"
                 WriteStatus := Status;
                 Response := Dispatch('Reroute', Request, false);
                 Success(Response);
-                if Status in [400, 404] then
+                if Status in [400, 404, 409, 422] then
                     Assert.AreEqual('Failed', Response.GetText('state'), 'Definitive refusal.')
                 else
                     Assert.AreEqual('Unknown', Response.GetText('state'), 'Uncertain write.');
@@ -574,6 +585,144 @@ codeunit 99608 "Mav M3b Tests ori"
                 Assert.AreEqual(1, Writes, 'Write is never automatically repeated.');
                 Cleanup();
             end;
+    end;
+
+    /// <summary>AC03: ownership requires the same connection, environment, company, direction and sent state before any HTTP.</summary>
+    [Test]
+    procedure Scenario_AC03_LocalOwnershipRefusal()
+    var
+        Exchange: Record "Maventa Exchange Entry ori";
+        Approval: Record "Maventa Approval ori";
+        CaseNo: Integer;
+    begin
+        foreach Lcid in Languages() do
+            for CaseNo := 1 to 6 do begin
+                Initialize('Reroute');
+                PermissionsMock.Stop();
+                Exchange.SetRange("Provider Document Id", InvoiceId);
+                Exchange.FindFirst();
+                case CaseNo of
+                    1: Exchange."Connection Code" := 'X-OTHER';
+                    2: Exchange.Environment := Exchange.Environment::Production;
+                    3: Exchange."Provider Company Id" := CreateGuid();
+                    4: Exchange.Direction := 'RECEIVED';
+                    5: Exchange.State := Exchange.State::Unknown;
+                end;
+                if CaseNo = 6 then
+                    Exchange.Delete()
+                else
+                    Exchange.Modify();
+                Commit();
+                PermissionsMock.Start();
+                SetRole('MAV Send ori');
+                Refused('Reroute', Request);
+                Assert.AreEqual(0, Calls, 'Foreign or unsent invoice refuses before any HTTP.');
+                Approval.SetRange("Connection Code", ConnectionCode);
+                Assert.IsTrue(Approval.IsEmpty(), 'Ownership refusal creates no approval.');
+                Cleanup();
+            end;
+    end;
+
+    /// <summary>AC03: invalid status, identity or actions refuse before approval and zero PUTs in both locales.</summary>
+    [Test]
+    procedure Scenario_AC03_InvalidPreparationRead()
+    var
+        Approval: Record "Maventa Approval ori";
+        CaseNo: Integer;
+    begin
+        foreach Lcid in Languages() do
+            for CaseNo := 1 to 4 do begin
+                Initialize('Reroute');
+                case CaseNo of
+                    1: InvalidAnswer := true;
+                    2: ProviderState := 'NOT_A_STATUS';
+                    3: WrongParent := true;
+                    4: InvalidActions := true;
+                end;
+                Refused('Reroute', Request);
+                Approval.SetRange("Connection Code", ConnectionCode);
+                Assert.IsTrue(Approval.IsEmpty(), 'Unparseable or mismatching read creates no approval.');
+                Assert.AreEqual(0, Writes, 'No PUT before approval.');
+                if CaseNo = 4 then
+                    Assert.AreEqual(2, Reads, 'Actions validated after detail.')
+                else
+                    Assert.AreEqual(1, Reads, 'Invalid detail stops before actions.');
+                Cleanup();
+            end;
+    end;
+
+    /// <summary>AC03: delivered invoices are not locally disallowed; the provider refusal is durable after exactly one PUT.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Scenario_AC03_DeliveredProviderRefusal()
+    var
+        Response: JsonObject;
+        StatusCode: Integer;
+        Before: Integer;
+    begin
+        foreach Lcid in Languages() do
+            for StatusCode := 409 to 422 do
+                if StatusCode in [409, 422] then begin
+                    Initialize('Reroute');
+                    ProviderState := 'DELIVERED';
+                    ApproveRequest();
+                    WriteStatus := StatusCode;
+                    Response := Dispatch('Reroute', Request, false);
+                    Success(Response);
+                    Assert.AreEqual('Failed', Response.GetText('state'), 'Provider decides eligibility.');
+                    Assert.AreEqual(StatusCode, Response.GetInteger('httpStatus'), 'Provider refusal code recorded.');
+                    Assert.AreEqual(1, Writes, 'Exactly one PUT.');
+                    Assert.AreEqual(2, Reads, 'Fresh detail/actions immediately before PUT.');
+                    Before := Calls;
+                    Response := Dispatch('Reroute', Request, false);
+                    Assert.AreEqual('Failed', Response.GetText('state'), 'Refusal replay remains Failed.');
+                    Assert.AreEqual(Before, Calls, 'Failed replay never calls provider.');
+                    Cleanup();
+                end;
+    end;
+
+    /// <summary>AC03: a failed read after an accepted PUT stays Unknown even after reconciliation, without a second PUT.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Scenario_AC03_PostWriteReadFailure()
+    var
+        Response: JsonObject;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize('Reroute');
+            ApproveRequest();
+            FailPostWriteRead := true;
+            Response := Dispatch('Reroute', Request, false);
+            Success(Response);
+            Assert.AreEqual('Unknown', Response.GetText('state'), 'Failed read-back cannot claim completion.');
+            Assert.AreEqual(3, Reads, 'Pre-write detail/actions and refused read-back.');
+            FailPostWriteRead := false;
+            Response := Dispatch('Reroute', Request, false);
+            Assert.AreEqual('Unknown', Response.GetText('state'), 'Fresh reconciliation cannot prove the write.');
+            Assert.AreEqual(1, Writes, 'Read-back failure never repeats PUT.');
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>AC03: Pending is permitted, and an empty action history omits actionId without inventing one.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Scenario_AC03_PendingAndEmptyActions()
+    var
+        Response: JsonObject;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize('Reroute');
+            ProviderState := 'PENDING';
+            EmptyActions := true;
+            ApproveRequest();
+            Response := Dispatch('Reroute', Request, false);
+            Success(Response);
+            Assert.AreEqual('PENDING', Response.GetText('state'), 'Provider status is not a local eligibility list.');
+            Assert.IsFalse(Response.Contains('actionId'), 'Empty history has no action key.');
+            Assert.AreEqual(1, Writes, 'One approved PUT.');
+            Cleanup();
+        end;
     end;
 
     local procedure CheckInvalidValues(Operation: Text; FieldName: Text; JsonValues: Text)
@@ -638,7 +787,7 @@ codeunit 99608 "Mav M3b Tests ori"
         GlobalLanguage(OriginalLanguage);
     end;
 
-    /// <summary>Creates only a synthetic pending reroute for MCP and Web Client evidence; no HTTP.</summary>
+    /// <summary>Creates a synthetic pending reroute for MCP and Web Client evidence using mocked reads only.</summary>
     [Test]
     procedure UI_SeedFixture()
     var
@@ -649,7 +798,8 @@ codeunit 99608 "Mav M3b Tests ori"
         Initialize('Reroute');
         Response := Dispatch('Reroute', Request, false);
         Success(Response);
-        Assert.AreEqual(0, Calls, 'UI fixture never calls a provider.');
+        Assert.AreEqual(3, Calls, 'UI fixture uses mocked token and two reads.');
+        Assert.AreEqual(0, Writes, 'UI fixture never writes to a provider.');
         Commit();
         UiFixture := false;
     end;
@@ -660,10 +810,13 @@ codeunit 99608 "Mav M3b Tests ori"
     var
         Setup: Record "Maventa Setup ori";
         Approval: Record "Maventa Approval ori";
+        Exchange: Record "Maventa Exchange Entry ori";
     begin
         PermissionsMock.Stop();
         Approval.SetRange("Connection Code", 'X-M3B-UI');
         Approval.DeleteAll();
+        Exchange.SetRange("Connection Code", 'X-M3B-UI');
+        Exchange.DeleteAll();
         if Setup.Get('X-M3B-UI') then
             Setup.Delete(true);
         Commit();
@@ -701,6 +854,7 @@ codeunit 99608 "Mav M3b Tests ori"
     local procedure Initialize(Operation: Text)
     var
         Setup: Record "Maventa Setup ori";
+        Exchange: Record "Maventa Exchange Entry ori";
     begin
         if not Bound then
             Bound := BindSubscription(this);
@@ -722,6 +876,17 @@ codeunit 99608 "Mav M3b Tests ori"
         Setup.Get(ConnectionCode);
         Setup.Validate(Enabled, true);
         Setup.Modify(true);
+        if Operation = 'Reroute' then begin
+            Exchange."Entry Id" := CreateGuid();
+            Exchange."Connection Code" := ConnectionCode;
+            Exchange.Environment := Setup.Environment;
+            Exchange."Provider Company Id" := Setup."Company Reference";
+            Exchange."Provider Document Id" := InvoiceId;
+            Exchange.Direction := 'SENT';
+            Exchange.State := Exchange.State::Sent;
+            Exchange."Request Id" := CreateGuid();
+            Exchange.Insert();
+        end;
         Commit();
         PermissionsMock.Start();
         if Operation = 'Reroute' then
@@ -753,12 +918,17 @@ codeunit 99608 "Mav M3b Tests ori"
         WrongParent := false;
         MissingFile := false;
         InvalidAnswer := false;
+        InvalidActions := false;
+        FailPostWriteRead := false;
+        EmptyActions := false;
+        ProviderState := 'FAILED';
         UnavailableDocument := false;
         ConfirmAnswer := true;
         Unexpected := false;
         FileBody := '<Invoice><ID>X-M3B</ID><Note>Ár prófun</Note></Invoice>';
         Clear(StagingId);
         Clear(LastPath);
+        Clear(LastWritePath);
     end;
 
     local procedure SetRole(Role: Code[20])
@@ -804,9 +974,13 @@ codeunit 99608 "Mav M3b Tests ori"
         Response := Dispatch('Reroute', Request, false);
         Success(Response);
         Assert.AreEqual('Pending', Response.GetText('state'), 'Person approval required.');
-        Assert.AreEqual(0, Calls, 'Preparation is local only.');
+        Assert.IsTrue(Reads >= 2, 'Preparation reads provider detail and actions.');
+        Assert.AreEqual(0, Writes, 'Preparation never writes.');
         Evaluate(Id, Response.GetText('approvalId'));
         Approval.Get(Id);
+        Assert.IsTrue(Approval.Summary.Contains(ProviderState), 'Approver sees provider status.');
+        Calls := 0;
+        Reads := 0;
         Approvals.OpenView();
         Approvals.GoToRecord(Approval);
         Approvals.Approve.Invoke();
@@ -819,6 +993,7 @@ codeunit 99608 "Mav M3b Tests ori"
     var
         Setup: Record "Maventa Setup ori";
         Approval: Record "Maventa Approval ori";
+        Exchange: Record "Maventa Exchange Entry ori";
         Staging: Codeunit "Blob Staging ori";
         Blob: Codeunit "Temp Blob";
     begin
@@ -826,6 +1001,8 @@ codeunit 99608 "Mav M3b Tests ori"
         PermissionsMock.Stop();
         Approval.SetRange("Connection Code", ConnectionCode);
         Approval.DeleteAll();
+        Exchange.SetRange("Provider Document Id", InvoiceId);
+        Exchange.DeleteAll();
         if Setup.Get(ConnectionCode) then
             Setup.Delete(true);
         if not IsNullGuid(StagingId) then
@@ -911,6 +1088,7 @@ codeunit 99608 "Mav M3b Tests ori"
         if Method = 'PUT' then begin
             Unexpected := Unexpected or (Reads <> 2) or (Mode <> 'Reroute');
             Writes += 1;
+            LastWritePath := Url;
             StatusCode := WriteStatus;
             Sent := WriteStatus <> 0;
             Body := '{"message":"bift-m3b-token"}';
@@ -925,12 +1103,18 @@ codeunit 99608 "Mav M3b Tests ori"
             Body := '{"message":"bift-m3b-token"}';
             exit;
         end;
-        if InvalidAnswer then begin
+        if InvalidAnswer or (FailPostWriteRead and (Writes > 0)) then begin
             Body := 'bift-m3b-token';
             exit;
         end;
         if Url.Contains('/actions?') then begin
             Body := '[{"type":"SENT","channel":"EINVOICE","key":"action_created","happened_at":"2026-12-01T00:00:00Z","message":"bift-m3b-token"}]';
+            if Writes > 0 then
+                Body := '[{"type":"INFO","channel":"EINVOICE","key":"action_delivered","happened_at":"2026-12-02T00:00:00Z"},{"type":"SENT","channel":"EINVOICE","key":"action_created","happened_at":"2026-12-01T00:00:00Z"}]';
+            if EmptyActions then
+                Body := '[]';
+            if InvalidActions then
+                Body := '[{"type":"not-a-valid-action"}]';
             exit;
         end;
         if Url.EndsWith('/delivered_document') then begin
@@ -950,6 +1134,9 @@ codeunit 99608 "Mav M3b Tests ori"
             exit;
         end;
         Invoice.ReadFrom('{"number":"X-M3B","status":"FAILED","received_at":"2026-12-01T00:00:00Z","created_at":"2026-12-01T00:00:00Z","date":"2026-12-01","date_due":"2026-12-31","sum":123.45,"sum_tax":23.45,"currency":"EUR","files":[{"id":"X-FILE","filename":"invoice.xml","mimetype":"application/xml","type":"ORIGINAL","href":"https://untrusted.invalid/secret"}],"message":"bift-m3b-token"}');
+        Invoice.Replace('status', ProviderState);
+        if Writes > 0 then
+            Invoice.Replace('status', 'PENDING');
         if WrongParent then
             Invoice.Add('id', Format(CreateGuid(), 0, 4))
         else

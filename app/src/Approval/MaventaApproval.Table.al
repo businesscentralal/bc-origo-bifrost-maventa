@@ -119,6 +119,20 @@ table 10075930 "Maventa Approval ori"
             DataClassification = SystemMetadata;
             Editable = false;
         }
+        field(10077822; "Reroute Provider State"; Text[20])
+        {
+            Caption = 'Reroute Provider State', Comment = 'is-IS=Staða endurbeiningar hjá þjónustuveitanda';
+            ToolTip = 'Specifies the invoice status read after the approved reroute.', Comment = 'is-IS=Tilgreinir stöðu reiknings sem var lesin eftir samþykkta endurbeiningu.';
+            DataClassification = SystemMetadata;
+            Editable = false;
+        }
+        field(10077823; "Reroute Action Key"; Text[100])
+        {
+            Caption = 'Reroute Action Key', Comment = 'is-IS=Aðgerðarlykill endurbeiningar';
+            ToolTip = 'Specifies the newest known action key read after the approved reroute.', Comment = 'is-IS=Tilgreinir nýjasta þekkta aðgerðarlykil sem var lesinn eftir samþykkta endurbeiningu.';
+            DataClassification = SystemMetadata;
+            Editable = false;
+        }
     }
 
     keys

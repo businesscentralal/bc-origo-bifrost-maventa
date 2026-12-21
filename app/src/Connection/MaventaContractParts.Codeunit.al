@@ -18,7 +18,9 @@ codeunit 10075969 "Maventa Contract Parts ori"
         InvoiceChannelsTok: Label '||EINVOICE|PRINT|SCAN|EMAIL|', Locked = true;
         InvoiceActionKeysTok: Label '||action_created|action_sent_print|action_sent_email|action_error|action_route_failed|action_incoming_receive|action_incoming_bank|action_internal_sent|action_sent_email_failed|action_seen|action_send_fail|action_accepted|action_paper_ordered|action_sent_paper|action_expired|action_confirmed|action_declined|action_disputed|action_archived|action_paid|action_reminder|action_delivered|action_delivery_failed|action_signed|action_trx_ok|action_trx_fail|action_trx_delay|action_canceled|action_collection|action_external_delivery|action_notice|action_reminder_and_collection|action_marked_as_handled|action_queued_print|action_send_without_attachments|', Locked = true;
         InvoiceFileErr: Label 'The file does not belong to this invoice. Read the invoice files and use one of their ids.', Comment = 'is-IS=Skráin tilheyrir ekki þessum reikningi. Lestu skrár reikningsins og notaðu eitt auðkenni þeirra.';
-        RerouteSummaryLbl: Label 'Reroute this invoice to the destination in the canonical request.', Comment = 'is-IS=Endurbeina þessum reikningi til viðtakandans í samþykktarbeiðninni.';
+        RerouteSummaryLbl: Label 'Provider status: %1. Reroute this invoice to the destination in the canonical request.', Comment = '%1 = provider status, is-IS=Staða hjá þjónustuveitanda: %1. Endurbeina þessum reikningi til viðtakandans í samþykktarbeiðninni.';
+        RerouteOwnerErr: Label 'This invoice is not a sent exchange for this connection, environment and provider company. Use an invoice sent by this connection.', Comment = 'is-IS=Reikningurinn er ekki send samskiptafærsla fyrir þessa tengingu, umhverfi og fyrirtæki hjá þjónustuveitanda. Notaðu reikning sem var sendur með þessari tengingu.';
+        RerouteReadLbl: Label 'Use Maventa.Invoice.Get to read current status and actions. This approval never sends another reroute.', Comment = 'is-IS=Notaðu Maventa.Invoice.Get til að lesa núverandi stöðu og aðgerðir. Þessi samþykkt sendir aldrei aðra endurbeiningu.';
         RerouteApprovalLbl: Label 'Review the exact route and recipient on Maventa Approvals, approve, and repeat with approvalId.', Comment = 'is-IS=Yfirfarðu leið og viðtakanda í Maventa-samþykktum, samþykktu og endurtaktu með approvalId.';
         RerouteUnknownLbl: Label 'The outcome is uncertain. Read status and actions and reconcile with Maventa; do not submit another reroute.', Comment = 'is-IS=Niðurstaðan er óviss. Lestu stöðu og aðgerðir og samræmdu við Maventa; ekki senda aðra endurbeiningu.';
         InvoiceRerouteFieldsTok: Label '|connectionCode|invoiceId|route|electronicAddress|operator|email|printRecipient|approvalId|', Locked = true;
@@ -524,7 +526,7 @@ codeunit 10075969 "Maventa Contract Parts ori"
         Seen: List of [Text];
         StartAt: DateTime;
         EndAt: DateTime;
-        Page: Integer;
+        PageNumber: Integer;
         PageSize: Integer;
         Rows: JsonArray;
         Invoices: JsonArray;
@@ -544,9 +546,9 @@ codeunit 10075969 "Maventa Contract Parts ori"
         EndAt := ParseUtc(EndText, 'to');
         if StartAt >= EndAt then
             RefuseField('to');
-        Page := 1;
+        PageNumber := 1;
         PageSize := 100;
-        GetInteger(Request, 'page', 1, 2147483647, Page);
+        GetInteger(Request, 'page', 1, 2147483647, PageNumber);
         GetInteger(Request, 'pageSize', 1, 100, PageSize);
         GetTextList(Request, 'statuses', false, 0, 3, 1, 9, Statuses);
         foreach StatusFilter in Statuses do begin
@@ -561,7 +563,7 @@ codeunit 10075969 "Maventa Contract Parts ori"
             Path += '&created_at_start=' + QueryValue(StartText) + '&created_at_end=' + QueryValue(EndText);
         foreach StatusFilter in Statuses do
             Path += '&status[]=' + StatusFilter;
-        Path += '&sort[]=received_at&page=' + Format(Page, 0, 9) + '&per_page=' + Format(PageSize, 0, 9);
+        Path += '&sort[]=received_at&page=' + Format(PageNumber, 0, 9) + '&per_page=' + Format(PageSize, 0, 9);
         RequireConfigured(ConnectionCode, Setup);
         AccessToken := TokenMgt.GetCustomerScopeToken(ConnectionCode, 'invoice:send invoice:receive');
         Rows := ReadList(Setup, AccessToken, '/v1/invoices', Path);
@@ -582,9 +584,9 @@ codeunit 10075969 "Maventa Contract Parts ori"
         end;
         Result.Add('invoices', Invoices);
         if Rows.Count() = PageSize then begin
-            if Page = 2147483647 then
+            if PageNumber = 2147483647 then
                 RefuseField('page');
-            Result.Add('nextPage', Page + 1);
+            Result.Add('nextPage', PageNumber + 1);
         end;
     end;
 
@@ -735,6 +737,8 @@ codeunit 10075969 "Maventa Contract Parts ori"
         StatusCode: Integer;
         Claimed: Boolean;
         AccessToken: SecretText;
+        ProviderState: Text;
+        ActionId: Text;
     begin
         TokenMgt.CheckSendCapability();
         ValidateFieldNames(Request, InvoiceRerouteFieldsTok);
@@ -744,6 +748,8 @@ codeunit 10075969 "Maventa Contract Parts ori"
         GetText(Request, 'route', true, 1, 8, Route);
         Payload := ReroutePayload(Request, Route);
         RequireConfigured(ConnectionCode, Setup);
+        CheckRerouteOwner(Setup, InvoiceId);
+        Path := '/v1/invoices/' + LowerCase(Format(InvoiceId, 0, 4));
         Canonical.Add('connectionCode', ConnectionCode);
         Canonical.Add('invoiceId', LowerCase(Format(InvoiceId, 0, 4)));
         Canonical.Add('route', Route);
@@ -752,10 +758,14 @@ codeunit 10075969 "Maventa Contract Parts ori"
         Canonical.Add('environment', Setup.Environment.AsInteger());
         Canonical.WriteTo(CanonicalText);
         if IsNullGuid(ApprovalId) then begin
+            AccessToken := TokenMgt.GetInvoiceToken(ConnectionCode);
+            if not TryRefreshReroute(Setup, InvoiceId, Path, AccessToken, ProviderState, ActionId) then
+                RefuseInvalidAnswer('/v1/invoices/{id}');
             // Serialize concurrent preparation on the existing customer connection.
             Setup.ReadIsolation := IsolationLevel::UpdLock;
             Setup.Get(ConnectionCode);
-            ApprovalId := Approvals.CreatePending(false, ConnectionCode, 'Maventa.Invoice.Reroute', InvoiceId, RerouteSummaryLbl, CanonicalText);
+            CheckRerouteOwner(Setup, InvoiceId);
+            ApprovalId := Approvals.CreatePending(false, ConnectionCode, 'Maventa.Invoice.Reroute', InvoiceId, CopyStr(StrSubstNo(RerouteSummaryLbl, ProviderState), 1, 250), CanonicalText);
             Commit();
             Approval.Get(ApprovalId);
             exit(RerouteResult(InvoiceId, Approval));
@@ -764,9 +774,8 @@ codeunit 10075969 "Maventa Contract Parts ori"
         if Approval.State in [Approval.State::Completed, Approval.State::Failed, Approval.State::Consumed] then
             if not Claimed then
                 exit(RerouteResult(InvoiceId, Approval));
-        Path := '/v1/invoices/' + LowerCase(Format(InvoiceId, 0, 4));
         AccessToken := TokenMgt.GetInvoiceToken(ConnectionCode);
-        if not TryRefreshReroute(Setup, InvoiceId, Path, AccessToken) then begin
+        if not TryRefreshReroute(Setup, InvoiceId, Path, AccessToken, ProviderState, ActionId) then begin
             Approvals.RecordOperationOutcome(false, 'Maventa.Invoice.Reroute', ApprovalId, Approval.State::Unknown, 0, Approval);
             exit(RerouteResult(InvoiceId, Approval));
         end;
@@ -777,7 +786,10 @@ codeunit 10075969 "Maventa Contract Parts ori"
             StatusCode := 0;
         case StatusCode of
             200, 204:
-                Approvals.RecordOperationOutcome(false, 'Maventa.Invoice.Reroute', ApprovalId, Approval.State::Completed, StatusCode, Approval);
+                if TryRefreshReroute(Setup, InvoiceId, Path, AccessToken, ProviderState, ActionId) then
+                    Approvals.RecordRerouteOutcome(ApprovalId, ProviderState, ActionId, StatusCode, Approval)
+                else
+                    Approvals.RecordOperationOutcome(false, 'Maventa.Invoice.Reroute', ApprovalId, Approval.State::Unknown, StatusCode, Approval);
             400, 401, 403, 404, 409, 422:
                 Approvals.RecordOperationOutcome(false, 'Maventa.Invoice.Reroute', ApprovalId, Approval.State::Failed, StatusCode, Approval);
             else
@@ -786,16 +798,46 @@ codeunit 10075969 "Maventa Contract Parts ori"
         exit(RerouteResult(InvoiceId, Approval));
     end;
 
+    local procedure CheckRerouteOwner(Setup: Record "Maventa Setup ori"; InvoiceId: Guid)
+    var
+        Exchange: Record "Maventa Exchange Entry ori";
+    begin
+        Exchange.ReadIsolation := IsolationLevel::ReadCommitted;
+        Exchange.SetRange("Connection Code", Setup.Code);
+        Exchange.SetRange(Environment, Setup.Environment);
+        Exchange.SetRange("Provider Company Id", Setup."Company Reference");
+        Exchange.SetRange("Provider Document Id", InvoiceId);
+        Exchange.SetRange(Direction, 'SENT');
+        Exchange.SetRange(State, Exchange.State::Sent);
+        if Exchange.IsEmpty() then
+            Error(RerouteOwnerErr);
+    end;
+
     [TryFunction]
-    local procedure TryRefreshReroute(Setup: Record "Maventa Setup ori"; InvoiceId: Guid; Path: Text; var AccessToken: SecretText)
+    local procedure TryRefreshReroute(Setup: Record "Maventa Setup ori"; InvoiceId: Guid; Path: Text; var AccessToken: SecretText; var ProviderState: Text; var ActionId: Text)
     var
         Detail: JsonObject;
         ActionRows: JsonArray;
+        Item: JsonToken;
+        InvoiceAction: JsonObject;
+        HappenedAt: DateTime;
+        LatestAt: DateTime;
     begin
+        Clear(ProviderState);
+        Clear(ActionId);
+        LatestAt := 0DT;
         Detail := Read(Setup, AccessToken, Path);
         ProviderInvoiceId(Detail, LowerCase(Format(InvoiceId, 0, 4)));
-        InvoiceState(Detail);
+        ProviderState := InvoiceState(Detail);
         ActionRows := InvoiceActions(Setup, AccessToken, Path);
+        foreach Item in ActionRows do begin
+            InvoiceAction := Item.AsObject();
+            Evaluate(HappenedAt, InvoiceAction.GetText('happenedAt'), 9);
+            if HappenedAt >= LatestAt then begin
+                LatestAt := HappenedAt;
+                ActionId := InvoiceAction.GetText('key');
+            end;
+        end;
     end;
 
     [TryFunction]
@@ -808,13 +850,23 @@ codeunit 10075969 "Maventa Contract Parts ori"
     begin
         Result.Add('invoiceId', LowerCase(Format(InvoiceId, 0, 4)));
         Result.Add('approvalId', LowerCase(Format(Approval."Approval Id", 0, 4)));
-        Result.Add('state', Approval.State.Names().Get(Approval.State.Ordinals().IndexOf(Approval.State.AsInteger())));
+        if Approval.State = Approval.State::Completed then begin
+            Result.Add('state', Approval."Reroute Provider State");
+            if Approval."Reroute Action Key" <> '' then
+                Result.Add('actionId', Approval."Reroute Action Key");
+        end else
+            Result.Add('state', Approval.State.Names().Get(Approval.State.Ordinals().IndexOf(Approval.State.AsInteger())));
+        Result.Add('outcome', Approval.State.Names().Get(Approval.State.Ordinals().IndexOf(Approval.State.AsInteger())));
+        if Approval."Outcome HTTP Status" <> 0 then
+            Result.Add('httpStatus', Approval."Outcome HTTP Status");
         Result.Add('approvalRequired', Approval.State = Approval.State::Pending);
         if Approval.State = Approval.State::Pending then
             Result.Add('nextStep', RerouteApprovalLbl)
         else
             if Approval.State in [Approval.State::Unknown, Approval.State::Consumed] then
-                Result.Add('nextStep', RerouteUnknownLbl);
+                Result.Add('nextStep', RerouteUnknownLbl + ' ' + RerouteReadLbl)
+            else
+                Result.Add('nextStep', RerouteReadLbl);
     end;
 
     local procedure ReroutePayload(Request: JsonObject; Route: Text) Payload: JsonObject
@@ -1035,7 +1087,7 @@ codeunit 10075969 "Maventa Contract Parts ori"
         Rows: JsonArray;
         Item: JsonToken;
         Row: JsonObject;
-        Action: JsonObject;
+        InvoiceAction: JsonObject;
         Value: Text;
     begin
         Rows := ReadList(Setup, AccessToken, '/v1/invoices/{id}/actions', Path + '/actions?channel_details_version=1');
@@ -1043,24 +1095,24 @@ codeunit 10075969 "Maventa Contract Parts ori"
             if not Item.IsObject() then
                 RefuseInvalidAnswer('/v1/invoices/{id}/actions');
             Row := Item.AsObject();
-            Clear(Action);
+            Clear(InvoiceAction);
             Value := InvoiceText(Row, 'type', 20);
             if not (Value in ['RECEIVED', 'CREATED', 'SENT', 'DELIVERED', 'INFO', 'ERROR']) then
                 RefuseInvalidAnswer('/v1/invoices/{id}/actions');
-            Action.Add('type', Value);
+            InvoiceAction.Add('type', Value);
             Value := InvoiceText(Row, 'channel', 40);
             if not InvoiceChannelsTok.Contains('|' + Value + '|') then
                 RefuseInvalidAnswer('/v1/invoices/{id}/actions');
-            Action.Add('channel', Value);
+            InvoiceAction.Add('channel', Value);
             Value := InvoiceText(Row, 'key', 100);
             if not InvoiceActionKeysTok.Contains('|' + Value + '|') then
                 Value := '';
-            Action.Add('key', Value);
+            InvoiceAction.Add('key', Value);
             Value := ProviderDate(Row, 'happened_at', false);
             if Value = '' then
                 RefuseInvalidAnswer('/v1/invoices/{id}/actions');
-            Action.Add('happenedAt', Value);
-            ActionRows.Add(Action);
+            InvoiceAction.Add('happenedAt', Value);
+            ActionRows.Add(InvoiceAction);
         end;
     end;
 

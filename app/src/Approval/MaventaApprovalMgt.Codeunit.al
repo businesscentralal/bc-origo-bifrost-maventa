@@ -314,6 +314,26 @@ codeunit 10075953 "Maventa Approval Mgt ori"
         Commit();
     end;
 
+    /// <summary>Atomically retains the successful reroute read-back with its terminal approval outcome.</summary>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Approval ori", 'RM')]
+    procedure RecordRerouteOutcome(ApprovalId: Guid; ProviderState: Text; ActionId: Text; StatusCode: Integer; var Approval: Record "Maventa Approval ori")
+    begin
+        CheckOperationCapability(false, 'Maventa.Invoice.Reroute');
+        Approval.ReadIsolation := IsolationLevel::UpdLock;
+        Approval.Get(ApprovalId);
+        if (Approval."Connection Kind" <> KindText(false)) or (Approval.Operation <> 'Maventa.Invoice.Reroute') then
+            Error(PayloadChangedErr);
+        if not (Approval.State in [Approval.State::Completed, Approval.State::Failed]) then begin
+            Approval."Reroute Provider State" := CopyStr(ProviderState, 1, MaxStrLen(Approval."Reroute Provider State"));
+            Approval."Reroute Action Key" := CopyStr(ActionId, 1, MaxStrLen(Approval."Reroute Action Key"));
+            Approval.State := Approval.State::Completed;
+            Approval."Outcome At" := ApprovalClock();
+            Approval."Outcome HTTP Status" := StatusCode;
+            Approval.Modify();
+        end;
+        Commit();
+    end;
+
     local procedure CheckUnresolvedCreate(ConnectionCode: Code[20]; Operation: Text[100]; RequestId: Guid)
     var
         OtherApproval: Record "Maventa Approval ori";
