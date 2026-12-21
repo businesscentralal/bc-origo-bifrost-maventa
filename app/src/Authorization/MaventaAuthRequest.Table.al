@@ -96,6 +96,18 @@ table 10075931 "Maventa Auth Request ori"
             ToolTip = 'Specifies a hash of the company, customer and Registration Number that were acknowledged. It never contains the registration number itself.', Comment = 'is-IS=Tilgreinir tætigildi fyrirtækisins, viðskiptamannsins og kennitölunnar sem voru staðfest. Það inniheldur aldrei kennitöluna sjálfa.';
             DataClassification = SystemMetadata;
         }
+        field(10077820; "Preparation Key"; Text[64])
+        {
+            Caption = 'Preparation Key', Comment = 'is-IS=Lykill undirbúnings';
+            ToolTip = 'Specifies the binding to the prepared payload, company and credential revision. No secret value is stored.', Comment = 'is-IS=Tilgreinir bindingu við undirbúin gögn, fyrirtæki og útgáfu auðkenna. Ekkert leynilegt gildi er vistað.';
+            DataClassification = SystemMetadata;
+        }
+        field(10077821; "Expires At"; DateTime)
+        {
+            Caption = 'Expires At', Comment = 'is-IS=Rennur út';
+            ToolTip = 'Specifies when the authorization request expires, 15 minutes after preparation. Prepare a new request after expiry or a credential change.', Comment = 'is-IS=Tilgreinir hvenær auðkenningarbeiðnin rennur út, 15 mínútum eftir undirbúning. Undirbúðu nýja beiðni eftir að hún rennur út eða auðkennum er breytt.';
+            DataClassification = SystemMetadata;
+        }
     }
 
     keys

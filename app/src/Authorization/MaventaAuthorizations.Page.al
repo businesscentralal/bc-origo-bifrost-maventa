@@ -75,6 +75,7 @@ page 10075938 "Maventa Authorizations ori"
                 field("Contact Email"; Rec."Contact Email") { Editable = false; }
                 field(Locale; Rec.Locale) { Editable = false; }
                 field("Confirmed At"; Rec."Confirmed At") { Editable = false; }
+                field("Expires At"; Rec."Expires At") { Editable = false; }
                 field("Identity Check Reference"; Rec."Identity Check Reference") { Editable = false; }
             }
         }

@@ -16,6 +16,7 @@ codeunit 10075960 "Maventa Auth Mgt ori"
 
     var
         TokenMgt: Codeunit "Maventa Token ori";
+        ApprovalMgt: Codeunit "Maventa Approval Mgt ori";
         Http: Codeunit "Maventa HTTP ori";
         Parts: Codeunit "Maventa Contract Parts ori";
         InputErr: Label 'The authorization request has a missing, unknown or invalid field. Check the contract and prepare the request again.', Comment = 'is-IS=Í auðkenningarbeiðninni vantar reit eða reitur er óþekktur eða ógildur. Athugaðu samninginn og undirbúðu beiðnina aftur.';
@@ -45,6 +46,9 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         AckErr: Label 'Tick the acknowledgement that you verified this Registration Number in the Icelandic company and VAT registry before you confirm. Nothing was sent.', Comment = 'is-IS=Hakaðu við staðfestinguna um að þú hafir athugað þessa kennitölu í fyrirtækjaskrá og virðisaukaskattsskrá áður en þú staðfestir. Ekkert var sent.';
         AckChangedErr: Label 'The company, customer or Registration Number changed after the acknowledgement, so the acknowledgement was cleared. Verify the registry again and tick it again. Nothing was sent.', Comment = 'is-IS=Fyrirtækinu, viðskiptamanninum eða kennitölunni var breytt eftir staðfestinguna og því var hún hreinsuð. Athugaðu skrána aftur og hakaðu aftur við. Ekkert var sent.';
 
+        ExpiredErr: Label 'The authorization request has expired. Requests are valid for 15 minutes after preparation; prepare a new request. Nothing was sent.', Comment = 'is-IS=Auðkenningarbeiðnin er útrunnin. Beiðnir gilda í 15 mínútur eftir undirbúning; undirbúðu nýja beiðni. Ekkert var sent.';
+        PreparationChangedErr: Label 'The authorization payload, company or credentials changed after preparation. Prepare a new request and confirm it again. Nothing was sent.', Comment = 'is-IS=Gögnum auðkenningarbeiðninnar, fyrirtækinu eða auðkennum var breytt eftir undirbúning. Undirbúðu nýja beiðni og staðfestu hana aftur. Ekkert var sent.';
+
     /// <summary>Validates and prepares one Pending row per link. All or nothing; no HTTP call is ever made.</summary>
     /// <param name="Request">The Maventa.Authorization.Prepare request.</param>
     /// <returns>JsonObject. authorizationRequestId, state and pageReference.</returns>
@@ -61,7 +65,7 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         CustomerNo: Code[20];
         ContactEmail: Text;
         Locale: Text;
-        PreparedAt: Text;
+        PreparedAt: DateTime;
     begin
         if not TokenMgt.HasPartnerCapability() then
             Error(CapabilityErr);
@@ -81,18 +85,20 @@ codeunit 10075960 "Maventa Auth Mgt ori"
             CheckKennitala(Link, Link."Customer No.");
         end;
         RequestId := CreateGuid();
-        PreparedAt := Format(CurrentDateTime(), 0, 9);
+        PreparedAt := AuthorizationClock();
         foreach LinkId in LinkIds do begin
             GetLink(Setup, LinkId, Link);
             AuthRequest.Init();
             AuthRequest."Request Id" := RequestId;
             AuthRequest."Link Id" := LinkId;
             AuthRequest."Partner Code" := PartnerCode;
-            AuthRequest."Identity Check Reference" := CopyStr(PrepareReference(Link."Customer No.", PreparedAt), 1, MaxStrLen(AuthRequest."Identity Check Reference"));
+            AuthRequest."Identity Check Reference" := CopyStr(PrepareReference(Link."Customer No.", Format(PreparedAt, 0, 9)), 1, MaxStrLen(AuthRequest."Identity Check Reference"));
             AuthRequest.State := AuthRequest.State::Pending;
             AuthRequest."Contact Email" := CopyStr(ContactEmail, 1, MaxStrLen(AuthRequest."Contact Email"));
             AuthRequest.Locale := CopyStr(Locale, 1, MaxStrLen(AuthRequest.Locale));
             AuthRequest."Provider State" := Link."Provider State";
+            AuthRequest."Expires At" := PreparedAt + ApprovalMgt.ValidityMs();
+            AuthRequest."Preparation Key" := PreparationKey(AuthRequest, Setup, Link);
             AuthRequest.Insert(true);
         end;
         Result.Add('authorizationRequestId', LowerCase(Format(RequestId, 0, 4)));
@@ -363,6 +369,7 @@ codeunit 10075960 "Maventa Auth Mgt ori"
             AuthRequest.Get(RequestIds.Get(i), Rows.Get(i));
             if not (AuthRequest.State in [AuthRequest.State::Pending, AuthRequest.State::Approved]) then
                 Error(StateErr);
+            RecheckRow(AuthRequest, Link, true);
             AuthRequest.State := AuthRequest.State::Unknown;
             AuthRequest.Modify(true);
         end;
@@ -486,6 +493,10 @@ codeunit 10075960 "Maventa Auth Mgt ori"
                 Error(AckChangedErr);
             end;
         end;
+        if (AuthRequest."Expires At" = 0DT) or (AuthorizationClock() > AuthRequest."Expires At") then
+            Error(ExpiredErr);
+        if (AuthRequest."Preparation Key" = '') or (AuthRequest."Preparation Key" <> PreparationKey(AuthRequest, Setup, Link)) then
+            Error(PreparationChangedErr);
         if not AuthRequest."Identity Check Reference".StartsWith(AppTok + ';customer=' + Link."Customer No." + ';' + MatchTok + ';') then
             Error(CustomerErr);
         CheckKennitala(Link, Link."Customer No.");
@@ -499,6 +510,38 @@ codeunit 10075960 "Maventa Auth Mgt ori"
             else
                 Error(ReReadErr);
         end;
+    end;
+
+    local procedure PreparationKey(AuthRequest: Record "Maventa Auth Request ori"; Setup: Record "Maventa Partner Setup ori"; Link: Record "Maventa Company Link ori"): Text[64]
+    var
+        Binding: JsonObject;
+        CanonicalBinding: Text;
+    begin
+        Binding.Add('requestId', Format(AuthRequest."Request Id", 0, 4));
+        Binding.Add('partnerCode', Setup.Code);
+        Binding.Add('partnerCompany', Format(Setup."Partner Company Reference", 0, 4));
+        Binding.Add('environment', Setup.Environment.AsInteger());
+        Binding.Add('credentialRevision', Setup."Credential Revision");
+        Binding.Add('partnerUserReference', Setup."User Secret Code");
+        Binding.Add('vendorReference', Setup."Vendor Secret Code");
+        Binding.Add('linkUserReference', Link."User Secret Code");
+        Binding.Add('company', AcknowledgementKey(AuthRequest, Link));
+        Binding.Add('contactEmail', AuthRequest."Contact Email");
+        Binding.Add('locale', AuthRequest.Locale);
+        Binding.WriteTo(CanonicalBinding);
+        exit(ApprovalMgt.PayloadHash(CanonicalBinding));
+    end;
+
+    local procedure AuthorizationClock() Now: DateTime
+    begin
+        Now := CurrentDateTime();
+        OnReadAuthorizationClock(Now);
+    end;
+
+    /// <summary>Internal clock seam for deterministic authorization expiry tests.</summary>
+    [InternalEvent(false)]
+    local procedure OnReadAuthorizationClock(var Now: DateTime)
+    begin
     end;
 
     local procedure MarkConfirmed(var AuthRequest: Record "Maventa Auth Request ori")

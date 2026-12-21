@@ -2337,6 +2337,42 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Maventa-samstarfsaðili lestur</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet MAV PtnrRead ori - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 904549807 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies when the authorization request expires, 15 minutes after preparation. Prepare a new request after expiry or a credential change.</source>
+          <target>Tilgreinir hvenær auðkenningarbeiðnin rennur út, 15 mínútum eftir undirbúning. Undirbúðu nýja beiðni eftir að hún rennur út eða auðkennum er breytt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvenær auðkenningarbeiðnin rennur út, 15 mínútum eftir undirbúning. Undirbúðu nýja beiðni eftir að hún rennur út eða auðkennum er breytt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Expires At - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 904549807 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Expires At</source>
+          <target>Rennur út</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Rennur út</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Expires At - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 831361042 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the binding to the prepared payload, company and credential revision. No secret value is stored.</source>
+          <target>Tilgreinir bindingu við undirbúin gögn, fyrirtæki og útgáfu auðkenna. Ekkert leynilegt gildi er vistað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir bindingu við undirbúin gögn, fyrirtæki og útgáfu auðkenna. Ekkert leynilegt gildi er vistað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Preparation Key - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 831361042 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Preparation Key</source>
+          <target>Lykill undirbúnings</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lykill undirbúnings</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Preparation Key - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 1559042574" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The authorization request has expired. Requests are valid for 15 minutes after preparation; prepare a new request. Nothing was sent.</source>
+          <target>Auðkenningarbeiðnin er útrunnin. Beiðnir gilda í 15 mínútur eftir undirbúning; undirbúðu nýja beiðni. Ekkert var sent.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Auðkenningarbeiðnin er útrunnin. Beiðnir gilda í 15 mínútur eftir undirbúning; undirbúðu nýja beiðni. Ekkert var sent.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType ExpiredErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 1867977106" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The authorization payload, company or credentials changed after preparation. Prepare a new request and confirm it again. Nothing was sent.</source>
+          <target>Gögnum auðkenningarbeiðninnar, fyrirtækinu eða auðkennum var breytt eftir undirbúning. Undirbúðu nýja beiðni og staðfestu hana aftur. Ekkert var sent.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gögnum auðkenningarbeiðninnar, fyrirtækinu eða auðkennum var breytt eftir undirbúning. Undirbúðu nýja beiðni og staðfestu hana aftur. Ekkert var sent.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType PreparationChangedErr</note>
+        </trans-unit>
       </group>
     </body>
   </file>

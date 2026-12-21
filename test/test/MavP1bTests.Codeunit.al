@@ -32,6 +32,8 @@ codeunit 99605 "Mav P1b Tests ori"
         ApprovedAtWrite: Integer;
         Bound: Boolean;
         ConfirmAnswer: Boolean;
+        AuthorizationNow: DateTime;
+        ExpireAtToken: DateTime;
         Lcid: Integer;
         PartnerCode: Code[20];
         CustomerNo: Code[20];
@@ -544,6 +546,253 @@ codeunit 99605 "Mav P1b Tests ori"
         end;
     end;
 
+    /// <summary>F2: rotating either partner credential invalidates a separately confirmed row before single or batch HTTP.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson,MessageSeen')]
+    procedure Binding_RotatedCredentialsRefused()
+    begin
+        foreach Lcid in Languages() do begin
+            CheckRotatedCredential(false);
+            CheckRotatedCredential(true);
+        end;
+    end;
+
+    local procedure CheckRotatedCredential(Vendor: Boolean)
+    var
+        AuthRequest: Record "Maventa Auth Request ori";
+        LinkIds: List of [Guid];
+    begin
+        Initialize();
+        LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
+        PrepareRow(LinkIds, AuthRequest);
+        GlobalLanguage(Lcid);
+        Ack(AuthRequest);
+        AuthMgt.ConfirmRow(AuthRequest);
+        Commit();
+        TokenMgt.StoreKey(true, PartnerCode, Vendor, SecretText.SecretStrSubstNo('bift-rotated-test-key'));
+        Commit();
+        asserterror AuthMgt.ActivateSingle(AuthRequest);
+        AssertBindingError();
+        asserterror AuthMgt.ActivateBatch(AuthRequest);
+        AssertBindingError();
+        Assert.AreEqual(0, Calls, 'Credential rotation refuses both actions before token or authorization HTTP.');
+        // A fresh preparation binds the new credential revision; the old confirmation is never reused.
+        PrepareRow(LinkIds, AuthRequest);
+        Ack(AuthRequest);
+        AuthMgt.ConfirmRow(AuthRequest);
+        Commit();
+        Enqueue(200, TokenTok);
+        Enqueue(200, '{"status":"BIFT-EXAMPLE","count":1}');
+        Enqueue(200, TokenTok);
+        Enqueue(200, '{"company_state":"VERIFIED"}');
+        AuthMgt.ActivateBatch(AuthRequest);
+        Assert.AreEqual(1, Writes, 'A new preparation and confirmation recover after credential rotation.');
+        GlobalLanguage(1033);
+        Cleanup();
+    end;
+
+    /// <summary>F2: a different linked key reference invalidates the original preparation without reading any secret.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Binding_LinkCredentialRefused()
+    var
+        AuthRequest: Record "Maventa Auth Request ori";
+        Link: Record "Maventa Company Link ori";
+        LinkIds: List of [Guid];
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
+            PrepareRow(LinkIds, AuthRequest);
+            Ack(AuthRequest);
+            AuthMgt.ConfirmRow(AuthRequest);
+            Commit();
+            PermissionsMock.Stop();
+            Link.Get(LinkIds.Get(1));
+            Link."User Secret Code" := 'X-OTHER-KEY';
+            Link.Modify();
+            Commit();
+            PermissionsMock.Start();
+            SetRole('MAV PtnrAdmin ori');
+            GlobalLanguage(Lcid);
+            asserterror AuthMgt.ActivateSingle(AuthRequest);
+            AssertBindingError();
+            asserterror AuthMgt.ActivateBatch(AuthRequest);
+            AssertBindingError();
+            Assert.AreEqual(0, Calls, 'Changed link credentials refuse before all HTTP.');
+            GlobalLanguage(1033);
+            Cleanup();
+            Clear(LinkIds);
+        end;
+    end;
+
+    /// <summary>F2: contact e-mail and locale cannot be changed underneath an existing confirmation.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Binding_ChangedPayloadRefused()
+    var
+        AuthRequest: Record "Maventa Auth Request ori";
+        LinkIds: List of [Guid];
+        OriginalEmail: Text[254];
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
+            PrepareRow(LinkIds, AuthRequest);
+            Ack(AuthRequest);
+            AuthMgt.ConfirmRow(AuthRequest);
+            Commit();
+            OriginalEmail := AuthRequest."Contact Email";
+            PermissionsMock.Stop();
+            AuthRequest."Contact Email" := 'bift-changed@example.invalid';
+            AuthRequest.Modify();
+            Commit();
+            PermissionsMock.Start();
+            SetRole('MAV PtnrAdmin ori');
+            GlobalLanguage(Lcid);
+            asserterror AuthMgt.ActivateSingle(AuthRequest);
+            AssertBindingError();
+            asserterror AuthMgt.ActivateBatch(AuthRequest);
+            AssertBindingError();
+            PermissionsMock.Stop();
+            AuthRequest."Contact Email" := OriginalEmail;
+            AuthRequest.Locale := 'FI';
+            AuthRequest.Modify();
+            Commit();
+            PermissionsMock.Start();
+            SetRole('MAV PtnrAdmin ori');
+            asserterror AuthMgt.ActivateSingle(AuthRequest);
+            AssertBindingError();
+            asserterror AuthMgt.ActivateBatch(AuthRequest);
+            AssertBindingError();
+            Assert.AreEqual(0, Calls, 'Changed payload refuses both actions before HTTP.');
+            GlobalLanguage(1033);
+            Cleanup();
+            Clear(LinkIds);
+        end;
+    end;
+
+    /// <summary>F2: validity uses the existing 15-minute preparation policy, including the exact expiry boundary.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson,MessageSeen')]
+    procedure Expiry_ExactBoundaryAllowed()
+    var
+        AuthRequest: Record "Maventa Auth Request ori";
+        ApprovalMgt: Codeunit "Maventa Approval Mgt ori";
+        LinkIds: List of [Guid];
+        Offset: Integer;
+    begin
+        foreach Lcid in Languages() do
+            for Offset := -1 to 0 do begin
+                Initialize();
+                LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
+                PrepareRow(LinkIds, AuthRequest);
+                Assert.AreEqual(AuthorizationNow + ApprovalMgt.ValidityMs(), AuthRequest."Expires At", '15-minute validity starts at preparation.');
+                GlobalLanguage(Lcid);
+                Ack(AuthRequest);
+                AuthorizationNow := AuthRequest."Expires At" + Offset;
+                Enqueue(200, TokenTok);
+                Enqueue(200, '{"status":"BIFT-EXAMPLE","count":1}');
+                Enqueue(200, TokenTok);
+                Enqueue(200, '{"company_state":"VERIFIED"}');
+                AuthMgt.ActivateSingle(AuthRequest);
+                Assert.AreEqual(4, Calls, 'Valid boundary sends exactly token, single write, token and status.');
+                Assert.AreEqual(1, Writes, 'One authorization at the valid boundary.');
+                GlobalLanguage(1033);
+                Cleanup();
+                Clear(LinkIds);
+            end;
+    end;
+
+    /// <summary>F2: pending and previously confirmed rows expire; both actions refuse before any HTTP and keep attribution.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Expiry_PendingAndBatchRefused()
+    var
+        AuthRequest: Record "Maventa Auth Request ori";
+        LinkIds: List of [Guid];
+        ConfirmFirst: Integer;
+        OriginalConfirmedAt: DateTime;
+    begin
+        foreach Lcid in Languages() do
+            for ConfirmFirst := 0 to 1 do begin
+                Initialize();
+                LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
+                PrepareRow(LinkIds, AuthRequest);
+                GlobalLanguage(Lcid);
+                Ack(AuthRequest);
+                if ConfirmFirst = 1 then
+                    AuthMgt.ConfirmRow(AuthRequest);
+                Commit();
+                OriginalConfirmedAt := AuthRequest."Confirmed At";
+                AuthorizationNow := AuthRequest."Expires At" + 1;
+                asserterror AuthMgt.ActivateSingle(AuthRequest);
+                AssertExpiryError();
+                if ConfirmFirst = 1 then begin
+                    asserterror AuthMgt.ActivateBatch(AuthRequest);
+                    AssertExpiryError();
+                end else begin
+                    asserterror AuthMgt.ConfirmRow(AuthRequest);
+                    AssertExpiryError();
+                end;
+                Assert.AreEqual(0, Calls, 'Expired rows refuse before every HTTP call.');
+                AuthRequest.Get(AuthRequest."Request Id", AuthRequest."Link Id");
+                Assert.AreEqual(OriginalConfirmedAt, AuthRequest."Confirmed At", 'Expiry does not renew the old confirmation.');
+                GlobalLanguage(1033);
+                Cleanup();
+                Clear(LinkIds);
+            end;
+    end;
+
+    /// <summary>F2: expiration during token acquisition is checked again under the final claim before the authorization POST.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Expiry_RecheckedBeforeWrite()
+    var
+        AuthRequest: Record "Maventa Auth Request ori";
+        LinkIds: List of [Guid];
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
+            PrepareRow(LinkIds, AuthRequest);
+            Ack(AuthRequest);
+            ExpireAtToken := AuthRequest."Expires At" + 1;
+            Enqueue(200, TokenTok);
+            GlobalLanguage(Lcid);
+            asserterror AuthMgt.ActivateSingle(AuthRequest);
+            AssertExpiryError();
+            Assert.AreEqual(1, Calls, 'Only token acquisition occurred.');
+            Assert.AreEqual(0, Writes, 'Expiry at the final claim refuses the non-idempotent write.');
+            GlobalLanguage(1033);
+            Cleanup();
+            Clear(LinkIds);
+        end;
+    end;
+
+    local procedure AssertBindingError()
+    begin
+        if Lcid = 1039 then
+            Assert.IsTrue(LowerCase(GetLastErrorText()).Contains('undirbúðu nýja beiðni'), 'Icelandic binding refusal with recovery.')
+        else
+            Assert.IsTrue(GetLastErrorText().Contains('Prepare a new request'), 'English binding refusal with recovery.');
+    end;
+
+    local procedure AssertExpiryError()
+    begin
+        Assert.IsTrue(GetLastErrorText().Contains('15'), 'Expiry refusal explains the 15-minute lifetime.');
+        if Lcid = 1039 then
+            Assert.IsTrue(GetLastErrorText().Contains('útrunnin'), 'Icelandic expiry refusal.')
+        else
+            Assert.IsTrue(GetLastErrorText().Contains('expired'), 'English expiry refusal.');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Maventa Auth Mgt ori", OnReadAuthorizationClock, '', false, false)]
+    local procedure ReadAuthorizationClock(var Now: DateTime)
+    begin
+        Now := AuthorizationNow;
+    end;
+
     /// <summary>The kennitala comparison removes spaces and hyphens, requires ten digits and compares text.</summary>
     [Test]
     procedure Kennitala_Normalization()
@@ -574,6 +823,8 @@ codeunit 99605 "Mav P1b Tests ori"
         SetRole('MAV PtnrAdmin ori');
         ResetCalls();
         ConfirmAnswer := true;
+        AuthorizationNow := CreateDateTime(Today(), 000000T);
+        ExpireAtToken := 0DT;
         CreateFixtures();
     end;
 
@@ -783,6 +1034,8 @@ codeunit 99605 "Mav P1b Tests ori"
     local procedure MockSend(Method: Text; Url: Text; PublicBodyPart: Text; HasToken: Boolean; var Sent: Boolean; var StatusCode: Integer; var Body: Text; var RetryAfter: Text; var Handled: Boolean)
     begin
         Calls += 1;
+        if (ExpireAtToken <> 0DT) and Url.EndsWith('/oauth2/token') then
+            AuthorizationNow := ExpireAtToken;
         Assert.IsTrue(Calls <= Statuses.Count(), 'Unexpected provider request.');
         Methods.Add(Method);
         Paths.Add(Url);
@@ -804,6 +1057,7 @@ codeunit 99605 "Mav P1b Tests ori"
     var
         AuthRequest: Record "Maventa Auth Request ori";
     begin
+        AuthRequest.SetRange("Partner Code", PartnerCode);
         AuthRequest.SetRange(State, AuthRequest.State::Approved);
         exit(AuthRequest.Count());
     end;
