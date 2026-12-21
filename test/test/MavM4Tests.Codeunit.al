@@ -25,7 +25,6 @@ codeunit 99609 "Mav M4 Tests ori"
         InvoiceId: Guid;
         Lcid: Integer;
         Calls: Integer;
-        Reads: Integer;
         Patches: Integer;
         PatchStatus: Integer;
         ListRows: Integer;
@@ -253,16 +252,16 @@ codeunit 99609 "Mav M4 Tests ori"
     begin
         foreach Lcid in Languages() do begin
             Initialize(Enum::"Maventa Receive Owner ori"::Maventa, false);
-            RefusedWith('{"unknown":1}', false);
-            RefusedWith('{"from":"2026-12-01","to":"2026-12-02T00:00:00Z"}', false);
-            RefusedWith('{"from":"2026-12-02T00:00:00Z","to":"2026-12-01T00:00:00Z"}', false);
-            RefusedWith('{"from":"2026-12-01T00:00:00Z","to":"2999-01-01T00:00:00Z"}', false);
-            RefusedWith('{"approvalId":"not-a-guid"}', false);
-            RefusedWith('{"approvalId":"00000000-0000-0000-0000-000000000000"}', false);
-            RefusedWith('{"invoiceIds":[]}', false);
-            RefusedWith('{"invoiceIds":["x"]}', false);
-            RefusedWith('{"invoiceIds":["00000000-0000-0000-0000-000000000001","00000000-0000-0000-0000-000000000001"]}', false);
-            RefusedWith('{"invoiceIds":["00000000-0000-0000-0000-000000000001"],"from":"2026-12-01T00:00:00Z"}', false);
+            RefusedWith('{"unknown":1}');
+            RefusedWith('{"from":"2026-12-01","to":"2026-12-02T00:00:00Z"}');
+            RefusedWith('{"from":"2026-12-02T00:00:00Z","to":"2026-12-01T00:00:00Z"}');
+            RefusedWith('{"from":"2026-12-01T00:00:00Z","to":"2999-01-01T00:00:00Z"}');
+            RefusedWith('{"approvalId":"not-a-guid"}');
+            RefusedWith('{"approvalId":"00000000-0000-0000-0000-000000000000"}');
+            RefusedWith('{"invoiceIds":[]}');
+            RefusedWith('{"invoiceIds":["x"]}');
+            RefusedWith('{"invoiceIds":["00000000-0000-0000-0000-000000000001","00000000-0000-0000-0000-000000000001"]}');
+            RefusedWith('{"invoiceIds":["00000000-0000-0000-0000-000000000001"],"from":"2026-12-01T00:00:00Z"}');
             for Index := 1 to 101 do
                 Ids.Add(LowerCase(Format(CreateGuid(), 0, 4)));
             Clear(Request);
@@ -381,7 +380,6 @@ codeunit 99609 "Mav M4 Tests ori"
         Request.Add('connectionCode', ConnectionCode);
         Window();
         Calls := 0;
-        Reads := 0;
         Patches := 0;
         PatchStatus := 204;
         ListRows := 1;
@@ -512,7 +510,7 @@ codeunit 99609 "Mav M4 Tests ori"
         Assert.AreEqual('Error', Response.GetText('status'), 'Structured refusal.');
     end;
 
-    local procedure RefusedWith(Extra: Text; Dummy: Boolean)
+    local procedure RefusedWith(Extra: Text)
     var
         Input: JsonObject;
         Fields: JsonObject;
@@ -556,7 +554,6 @@ codeunit 99609 "Mav M4 Tests ori"
             exit;
         end;
         Unexpected := Unexpected or (Method <> 'GET');
-        Reads += 1;
         if Url.Contains('/actions?') then begin
             Body := '[{"type":"RECEIVED","channel":"EINVOICE","key":"action_incoming_receive","happened_at":"2026-12-01T00:00:00Z"}]';
             if HandledAction then

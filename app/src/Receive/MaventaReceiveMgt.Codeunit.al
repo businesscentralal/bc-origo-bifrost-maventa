@@ -132,7 +132,7 @@ codeunit 10075956 "Maventa Receive Mgt ori"
                 NextPage := 0;
                 if HasNext then
                     NextPage := Token.AsValue().AsInteger();
-                SaveNextPage(Setup, Approval."Approval Id", NextPage, Canonical.GetText('to'));
+                SaveNextPage(Setup, NextPage, Canonical.GetText('to'));
                 Page := NextPage;
             until not HasNext;
             Evaluate(CompletedThrough, Canonical.GetText('to'), 9);
@@ -153,7 +153,6 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         Entry: Record "Maventa Exchange Entry ori";
         Importer: Codeunit "Maventa Receive Mgt ori";
         InvoiceId: Guid;
-        Row: JsonObject;
         Detail: JsonObject;
         Payload: JsonObject;
         DetailRequest: JsonObject;
@@ -259,7 +258,6 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         Seen: List of [Text];
         InStr: InStream;
         Position: Integer;
-        OutStr: OutStream;
         FileName: Text;
         Extension: Text;
     begin
@@ -641,23 +639,26 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         Pending: Integer;
     begin
         Result := BaseResult(Approval, Canonical);
-        if Approval.State = Approval.State::Completed then begin
-            Entry.SetRange("Approval Id", Approval."Approval Id");
-            if Entry.FindSet() then
-                repeat
-                    Imported.Add(ImportedRow(Entry, LowerCase(Format(Entry."Provider Document Id", 0, 4))));
-                    if Entry.State = Entry.State::AckPending then
-                        Pending += 1;
-                until Entry.Next() = 0;
-            Result.Add('imported', Imported);
-            Result.Add('duplicates', Duplicates);
-            Result.Add('pendingAcknowledgments', Pending);
-            Result.Add('nextStep', DoneLbl);
-        end else
-            if Approval.State = Approval.State::Failed then
-                Result.Add('nextStep', FailedLbl)
+        case Approval.State of
+            Approval.State::Completed:
+                begin
+                    Entry.SetRange("Approval Id", Approval."Approval Id");
+                    if Entry.FindSet() then
+                        repeat
+                            Imported.Add(ImportedRow(Entry, LowerCase(Format(Entry."Provider Document Id", 0, 4))));
+                            if Entry.State = Entry.State::AckPending then
+                                Pending += 1;
+                        until Entry.Next() = 0;
+                    Result.Add('imported', Imported);
+                    Result.Add('duplicates', Duplicates);
+                    Result.Add('pendingAcknowledgments', Pending);
+                    Result.Add('nextStep', DoneLbl);
+                end;
+            Approval.State::Failed:
+                Result.Add('nextStep', FailedLbl);
             else
                 Result.Add('nextStep', RunningLbl);
+        end;
         if Approval."Outcome HTTP Status" <> 0 then
             Result.Add('httpStatus', Approval."Outcome HTTP Status");
     end;
@@ -695,7 +696,7 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         Commit();
     end;
 
-    local procedure SaveNextPage(Setup: Record "Maventa Setup ori"; ApprovalId: Guid; NextPage: Integer; WindowEnd: Text)
+    local procedure SaveNextPage(Setup: Record "Maventa Setup ori"; NextPage: Integer; WindowEnd: Text)
     var
         Cursor: Record "Maventa Poll Cursor ori";
     begin
