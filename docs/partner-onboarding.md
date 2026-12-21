@@ -1,6 +1,6 @@
 # Partner onboarding
 
-1. Open **Maventa Partner Setup** in the management company. Use the Test environment and enter credentials through the secure key dialogs.
+1. Open **Maventa Partner Setup** in the management company. Use the Test environment and enter credentials through the secure key dialogs. **Allow HttpClient Requests** must be on for Bifrost Maventa in **Extension Management**; otherwise Business Central blocks every request to Maventa and the app refuses it at once with no retry.
 2. Assign partner read or administration capability explicitly. Customer roles have no partner access.
 3. Open **Maventa Company Links** and choose **Edit List**. Select the partner connection and a customer in this Business Central company, then enter the existing company’s country and business identifier. The stored company-link rows remain read-only.
 4. Choose **Link Existing Company**. The app checks availability, lists companies reachable with the partner key, and asks you to confirm the unique matching company. A reserved identifier alone proves no ownership. The app creates only a local adopted link; it does not change the provider company, users or keys.

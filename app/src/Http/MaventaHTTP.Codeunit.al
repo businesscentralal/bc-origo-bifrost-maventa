@@ -1,11 +1,15 @@
 namespace Origo.Bifrost.Maventa;
 
+using System.Environment.Configuration;
+
 /// <summary>
 /// The only HTTP adapter of Bifrost Maventa. Requests go only to the fixed Maventa host of the connection's environment,
 /// over HTTPS, with a bounded timeout and bounded response size. Any 3xx answer is refused without reading, storing or
 /// caching the answer and without a retry or follow-up call. Business Central cannot switch automatic redirects off, so this
 /// adapter refuses redirect answers; it cannot prove that the platform sent no redirect request (see .claude/CLAUDE.md).
 /// Retries happen only for 429, 500, 503 and transport failures of retryable (read) calls, at most 3 attempts.
+/// A request that Business Central refused because Allow HttpClient Requests is off for the app is refused at once with BlockedErr, without retry.
+/// A transport failure reports "timeout" only when the measured time reached the timeout; a faster failure reports "no connection".
 /// Credentials and response bodies are never written to an error, a log or telemetry.
 /// </summary>
 codeunit 10075951 "Maventa HTTP ori"
@@ -13,6 +17,7 @@ codeunit 10075951 "Maventa HTTP ori"
     Access = Internal;
     InherentPermissions = X;
     InherentEntitlements = X;
+    Permissions = tabledata "NAV App Setting" = R;
 
     var
         TestHostTok: Label 'https://ax-stage.maventa.com', Locked = true;
@@ -29,8 +34,9 @@ codeunit 10075951 "Maventa HTTP ori"
         BlockedErr: Label 'The Business Central environment blocked the request to Maventa. Allow outgoing HTTP requests for Bifrost Maventa in Extension Management and try again.', Comment = 'is-IS=Business Central-umhverfið hindraði beiðnina til Maventa. Leyfðu HTTP-beiðnir út fyrir Bifröst Maventa í Viðbótastjórnun og reyndu aftur.';
         TooLargeErr: Label 'The answer from Maventa is larger than the limit of %1 bytes and was refused.', Comment = '%1 = the limit in bytes, is-IS=Svarið frá Maventa er stærra en mörkin %1 bæti og því var hafnað.';
         UnknownBodySizeErr: Label 'The size of the answer from Maventa could not be verified. The answer was refused without decoding it.', Comment = 'is-IS=Ekki tókst að staðfesta stærð svarsins frá Maventa. Svarinu var hafnað án þess að afkóða það.';
-        UnavailableErr: Label 'Maventa could not be reached after %1 attempts (last answer: %2). Try again later.', Comment = '%1 = number of attempts, %2 = HTTP status code or timeout, is-IS=Ekki náðist í Maventa eftir %1 tilraunir (síðasta svar: %2). Reyndu aftur síðar.';
+        UnavailableErr: Label 'Maventa could not be reached after %1 attempts (last answer: %2). Try again later.', Comment = '%1 = number of attempts, %2 = HTTP status code, timeout or no connection, is-IS=Ekki náðist í Maventa eftir %1 tilraunir (síðasta svar: %2). Reyndu aftur síðar.';
         TimeoutTxt: Label 'timeout', Comment = 'is-IS=tímamörk';
+        NoConnectionTxt: Label 'no connection', Comment = 'is-IS=engin tenging';
         RetryAfterTooLongErr: Label 'Maventa asked to wait %1 seconds before the next attempt, which is longer than the limit of %2 seconds. Try again later.', Comment = '%1 = seconds asked, %2 = limit in seconds, is-IS=Maventa bað um %1 sekúndna bið fyrir næstu tilraun, sem er lengra en mörkin %2 sekúndur. Reyndu aftur síðar.';
 
     /// <summary>The default and upper limit of the HTTP timeout: 30,000 milliseconds.</summary>
@@ -189,8 +195,12 @@ codeunit 10075951 "Maventa HTTP ori"
         MockRetryAfter: Text;
         Sent: Boolean;
         Handled: Boolean;
+        FailureHandled: Boolean;
+        HttpAllowed: Boolean;
         RetryAfterSeconds: Integer;
         Attempt: Integer;
+        SendStart: DateTime;
+        ElapsedMs: BigInteger;
     begin
         CheckTimeout(TimeoutMs);
         if Validator then begin
@@ -227,6 +237,7 @@ codeunit 10075951 "Maventa HTTP ori"
 
             Requests += 1;
             Handled := false;
+            SendStart := CurrentDateTime();
             OnBeforeSendRequest(Method, Url, PublicBodyPart, HasToken, Sent, StatusCode, MockBody, MockRetryAfter, Handled);
             if not Handled then begin
                 Sent := Client.Send(Request, Response);
@@ -251,7 +262,15 @@ codeunit 10075951 "Maventa HTTP ori"
                 else
                     RetryAfterSeconds := GetRetryAfter(Response);
             end else begin
-                LastAnswer := TimeoutTxt;
+                ElapsedMs := CurrentDateTime() - SendStart;
+                HttpAllowed := true;
+                FailureHandled := false;
+                OnTransportFailure(TimeoutMs, ElapsedMs, HttpAllowed, FailureHandled);
+                if (not FailureHandled) and (not Handled) then
+                    HttpAllowed := IsHttpAllowed();
+                if not HttpAllowed then
+                    Error(BlockedErr);
+                LastAnswer := TransportFailureAnswer(ElapsedMs, TimeoutMs);
                 RetryAfterSeconds := -1;
                 if not Retryable then
                     Error(UnavailableErr, Attempt, LastAnswer);
@@ -261,6 +280,46 @@ codeunit 10075951 "Maventa HTTP ori"
                 Wait(RetryAfterSeconds, Attempt);
         end;
         Error(UnavailableErr, MaxAttempts(), LastAnswer);
+    end;
+
+    /// <summary>
+    /// Tells whether Business Central allows this app to send HTTP requests (Allow HttpClient Requests in Extension Management).
+    /// Unknown counts as allowed: without read permission on NAV App Setting, without a row for the app or when the read fails, it returns true and never raises a permission error.
+    /// </summary>
+    /// <returns>Boolean. False only when the app's row is read and Allow HttpClient Requests is off.</returns>
+    procedure IsHttpAllowed(): Boolean
+    var
+        AppSetting: Record "NAV App Setting";
+        Allowed: Boolean;
+    begin
+        if not AppSetting.ReadPermission() then
+            exit(true);
+        if not TryReadHttpAllowed(Allowed) then
+            exit(true);
+        exit(Allowed);
+    end;
+
+    [TryFunction]
+    local procedure TryReadHttpAllowed(var Allowed: Boolean)
+    var
+        AppSetting: Record "NAV App Setting";
+        Module: ModuleInfo;
+    begin
+        Allowed := true;
+        NavApp.GetCurrentModuleInfo(Module);
+        if AppSetting.Get(Module.Id()) then
+            Allowed := AppSetting."Allow HttpClient Requests";
+    end;
+
+    /// <summary>The answer word of a transport failure: "timeout" when the elapsed time reached the timeout, else "no connection". No tolerance.</summary>
+    /// <param name="ElapsedMs">The measured time of the failed attempt in milliseconds.</param>
+    /// <param name="TimeoutMs">The timeout of the attempt in milliseconds.</param>
+    /// <returns>Text. The translated word for the last answer of UnavailableErr.</returns>
+    procedure TransportFailureAnswer(ElapsedMs: BigInteger; TimeoutMs: Integer): Text
+    begin
+        if ElapsedMs >= TimeoutMs then
+            exit(TimeoutTxt);
+        exit(NoConnectionTxt);
     end;
 
     /// <summary>Tells whether an HTTP status may be retried for a read: 429, 500 and 503.</summary>
@@ -354,6 +413,19 @@ codeunit 10075951 "Maventa HTTP ori"
     /// <param name="Handled">Set to true when the subscriber answered.</param>
     [InternalEvent(false)]
     local procedure OnBeforeSendRequest(Method: Text; Url: Text; PublicBodyPart: Text; HasToken: Boolean; var Sent: Boolean; var StatusCode: Integer; var Body: Text; var RetryAfter: Text; var Handled: Boolean)
+    begin
+    end;
+
+    /// <summary>
+    /// Internal test seam (visible only to Bifrost Maventa - Tests): raised when an attempt was not sent. A subscriber can set the measured
+    /// time and whether HTTP is allowed, so the blocked, no-connection and timeout paths run without the network or the extension setting.
+    /// </summary>
+    /// <param name="TimeoutMs">The timeout of the attempt in milliseconds.</param>
+    /// <param name="ElapsedMs">The measured time of the attempt; a subscriber may change it.</param>
+    /// <param name="HttpAllowed">True by default; set to false to simulate a request blocked by the environment.</param>
+    /// <param name="Handled">Set to true when the subscriber decided HttpAllowed; otherwise a native send reads the extension setting.</param>
+    [InternalEvent(false)]
+    local procedure OnTransportFailure(TimeoutMs: Integer; var ElapsedMs: BigInteger; var HttpAllowed: Boolean; var Handled: Boolean)
     begin
     end;
 
