@@ -228,7 +228,7 @@ codeunit 10075953 "Maventa Approval Mgt ori"
 
     local procedure CheckOperationCapability(Partner: Boolean; Operation: Text[100])
     begin
-        if not Partner and (Operation = 'Maventa.Invoice.Send') then begin
+        if not Partner and (Operation in ['Maventa.Invoice.Send', 'Maventa.Invoice.Reroute']) then begin
             MaventaToken.CheckSendCapability();
             exit;
         end;
@@ -307,6 +307,26 @@ codeunit 10075953 "Maventa Approval Mgt ori"
             Error(PayloadChangedErr);
         if not (Approval.State in [Approval.State::Completed, Approval.State::Failed]) then begin
             Approval.State := State;
+            Approval."Outcome At" := ApprovalClock();
+            Approval."Outcome HTTP Status" := StatusCode;
+            Approval.Modify();
+        end;
+        Commit();
+    end;
+
+    /// <summary>Atomically retains the successful reroute read-back with its terminal approval outcome.</summary>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Approval ori", 'RM')]
+    procedure RecordRerouteOutcome(ApprovalId: Guid; ProviderState: Text; ActionId: Text; StatusCode: Integer; var Approval: Record "Maventa Approval ori")
+    begin
+        CheckOperationCapability(false, 'Maventa.Invoice.Reroute');
+        Approval.ReadIsolation := IsolationLevel::UpdLock;
+        Approval.Get(ApprovalId);
+        if (Approval."Connection Kind" <> KindText(false)) or (Approval.Operation <> 'Maventa.Invoice.Reroute') then
+            Error(PayloadChangedErr);
+        if not (Approval.State in [Approval.State::Completed, Approval.State::Failed]) then begin
+            Approval."Reroute Provider State" := CopyStr(ProviderState, 1, MaxStrLen(Approval."Reroute Provider State"));
+            Approval."Reroute Action Key" := CopyStr(ActionId, 1, MaxStrLen(Approval."Reroute Action Key"));
+            Approval.State := Approval.State::Completed;
             Approval."Outcome At" := ApprovalClock();
             Approval."Outcome HTTP Status" := StatusCode;
             Approval.Modify();

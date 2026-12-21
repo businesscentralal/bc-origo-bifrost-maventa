@@ -273,7 +273,38 @@ codeunit 10075951 "Maventa HTTP ori"
     begin
     end;
 
-    local procedure SendTypedContent(HostUrl: Text; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; ContentType: Text; var BinaryBody: Codeunit "Temp Blob"; var StatusCode: Integer; var ResponseText: Text) Requests: Integer
+    local procedure SendTypedContent(HostUrl: Text; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; ContentType: Text; var BinaryBody: Codeunit "Temp Blob"; var StatusCode: Integer; var ResponseText: Text) : Integer
+    var
+        Download: Codeunit "Temp Blob";
+    begin
+        exit(SendContentCore(HostUrl, Method, Path, FormBody, HasBody, AccessToken, HasToken, TimeoutMs, Retryable,
+            PublicBodyPart, ContentType, BinaryBody, StatusCode, ResponseText, false, 0, Download));
+    end;
+
+    /// <summary>Retrieves bounded binary content on a fixed invoice path, preserving every byte.</summary>
+    internal procedure ReadInvoiceFile(Setup: Record "Maventa Setup ori"; Path: Text; AccessToken: SecretText; var StatusCode: Integer; var File: Codeunit "Temp Blob")
+    var
+        BinaryBody: Codeunit "Temp Blob";
+        Empty: SecretText;
+        ResponseText: Text;
+    begin
+        CheckMaxFileBytes(Setup."Max File Bytes");
+        SendContentCore(BaseUrl(Setup.Environment), 'GET', Path, Empty, false, AccessToken, true, Setup."Timeout Milliseconds", true,
+            '', '', BinaryBody, StatusCode, ResponseText, true, Setup."Max File Bytes", File);
+    end;
+
+    /// <summary>Issues one approved reroute PUT; the transport never retries a write.</summary>
+    internal procedure RerouteInvoice(Setup: Record "Maventa Setup ori"; Path: Text; Payload: Text; AccessToken: SecretText; var StatusCode: Integer)
+    var
+        Body: SecretText;
+        ResponseText: Text;
+    begin
+        Body := Payload;
+        SendTyped(BaseUrl(Setup.Environment), 'PUT', Path, Body, true, AccessToken, true, Setup."Timeout Milliseconds", false,
+            '', 'application/json', StatusCode, ResponseText);
+    end;
+
+    local procedure SendContentCore(HostUrl: Text; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; ContentType: Text; var BinaryBody: Codeunit "Temp Blob"; var StatusCode: Integer; var ResponseText: Text; DownloadBinary: Boolean; MaxFileBytes: Integer; var Download: Codeunit "Temp Blob") Requests: Integer
     var
         BinaryStream: InStream;
         Client: HttpClient;
@@ -345,7 +376,10 @@ codeunit 10075951 "Maventa HTTP ori"
                 if not (Retryable and IsRetryableStatus(StatusCode)) then begin
                     if Handled then
                         Response.Content.WriteFrom(MockBody);
-                    ReadBody(Response, ResponseText);
+                    if DownloadBinary then
+                        ReadBinaryBody(Response, MaxFileBytes, Download)
+                    else
+                        ReadBody(Response, ResponseText);
                     exit(Requests);
                 end;
                 if Handled then
@@ -450,6 +484,21 @@ codeunit 10075951 "Maventa HTTP ori"
             Error(TooLargeErr, MaxCallBytes());
         // Decode only after proving the complete raw byte length is within the cap.
         Response.Content.ReadAs(ResponseText);
+    end;
+
+    local procedure ReadBinaryBody(Response: HttpResponseMessage; MaxFileBytes: Integer; var File: Codeunit "Temp Blob")
+    var
+        Input: InStream;
+        Output: OutStream;
+    begin
+        Response.Content.ReadAs(Input);
+        if Input.Length() < 0 then
+            Error(UnknownBodySizeErr);
+        if Input.Length() > MaxFileBytes then
+            Error(TooLargeErr, MaxFileBytes);
+        Clear(File);
+        File.CreateOutStream(Output);
+        CopyStream(Output, Input);
     end;
 
     local procedure GetRetryAfter(Response: HttpResponseMessage): Integer

@@ -91,4 +91,28 @@ enumextension 10075950 "Maventa Message Types ori" extends "Message Type ori"
                          "Msg Discovery ori" = "Mav Inv Send Impl ori",
                          "Msg Contract ori" = "Mav Inv Send Impl ori";
     }
+    /// <summary>List invoices in an immutable UTC window with bounded pages.</summary>
+    value(10076418; "Maventa.Invoices.List")
+    {
+        Caption = 'Maventa.Invoices.List', Locked = true;
+        Implementation = "Msg Interface ori" = "Mav Invs List Impl ori", "Msg Discovery ori" = "Mav Invs List Impl ori", "Msg Contract ori" = "Mav Invs List Impl ori";
+    }
+    /// <summary>Read invoice status, actions and file metadata.</summary>
+    value(10076419; "Maventa.Invoice.Get")
+    {
+        Caption = 'Maventa.Invoice.Get', Locked = true;
+        Implementation = "Msg Interface ori" = "Mav Inv Get Impl ori", "Msg Discovery ori" = "Mav Inv Get Impl ori", "Msg Contract ori" = "Mav Inv Get Impl ori";
+    }
+    /// <summary>Stage a file belonging to an invoice; provider receive charges may apply.</summary>
+    value(10076420; "Maventa.Invoice.File")
+    {
+        Caption = 'Maventa.Invoice.File', Locked = true;
+        Implementation = "Msg Interface ori" = "Mav Inv File Impl ori", "Msg Discovery ori" = "Mav Inv File Impl ori", "Msg Contract ori" = "Mav Inv File Impl ori";
+    }
+    /// <summary>Reroute an invoice after person approval and fresh status checks.</summary>
+    value(10076421; "Maventa.Invoice.Reroute")
+    {
+        Caption = 'Maventa.Invoice.Reroute', Locked = true;
+        Implementation = "Msg Interface ori" = "Mav Inv Reroute Impl ori", "Msg Discovery ori" = "Mav Inv Reroute Impl ori", "Msg Contract ori" = "Mav Inv Reroute Impl ori";
+    }
 }

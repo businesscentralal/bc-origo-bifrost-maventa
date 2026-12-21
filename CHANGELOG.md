@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- M3b (#20): invoice list/get/actions, owner-checked binary file staging and person-approved electronic/email/print reroute. New handler and message enum IDs 10076418–10076421; test codeunit 99608. Fixed UTC paging, scoped reads, English runtime contracts and Icelandic catalogue/refusals. Reuses durable approvals; uncertain reroutes never repeat a provider write. No new tables or dependencies. Reroute checks local Sent ownership, reads status/actions before approval and before/after PUT, and shows status to the approver. Approval table 10075930 fields 10077822–10077823 retain the successful provider status/action for replay.
+
 - M3a help-language correction (#20, ruling 7901839854): send contract chapters remain English in both locales; catalogue descriptions, keywords, refusals and next steps remain translated. Locks chapter-only labels and tests public help/catalogue dispatch in 1033 and 1039. No new objects.
 
 - M3a compatibility (#20, PR #23): use Foundation 28.0.24.0's public staging Take API. Refused file validation restores staging without creating an exchange entry; test codeunit 99620 covers rollback in both languages. No new objects or dependency increase. MCP verification also corrected the send help error/effect metadata and localized its contract chapters.

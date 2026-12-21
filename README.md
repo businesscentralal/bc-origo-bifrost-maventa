@@ -3,13 +3,13 @@
 **App name:** Bifrost Maventa
 **Publisher:** Origo — **Version:** 28.0.0.0 — **Target:** Cloud (BC 28, runtime 17.0)
 **App ID:** `95501eac-4ebf-4b40-80d2-195d90bb7971` — **Test app ID:** `0fe177fe-945e-4aec-b667-c10117a9015c`
-**Object ID range:** 10075920–10075984 (tests 99600–99699) — **Namespace:** `Origo.Bifrost.Maventa`
+**Object ID ranges:** 10075920–10075984, 10076405–10076484, 10077806–10077884 (tests 99600–99699) — **Namespace:** `Origo.Bifrost.Maventa`
 
-Bifrost Maventa will connect Business Central to the [Maventa](https://documentation.maventa.com/) e-invoicing network
+Bifrost Maventa connects Business Central to the [Maventa](https://documentation.maventa.com/) e-invoicing network
 through Bifröst message types: sending and receiving electronic invoices and business documents, delivery status and
 recipient lookups. It is a feature app on Bifrost Foundation and depends on no other Bifröst app.
 
-**Status:** scaffold. The app installs, registers itself with Bifrost Foundation and reports that no message types are available yet. No message types and no calls to Maventa.
+**Status:** customer connections, recipient lookup, document validation, approved invoice sending, delivery inspection, file retrieval and approved rerouting are implemented. Provider writes require person approval. Live acceptance and production release remain separately gated.
 
 ---
 
@@ -17,7 +17,7 @@ recipient lookups. It is a feature app on Bifrost Foundation and depends on no o
 
 | Object | Range |
 | --- | --- |
-| App (`app/`) | 10075920-10075984 |
+| App (`app/`) | 10075920–10075984, 10076405–10076484, 10077806–10077884 |
 | Test app (`test/`) | 99600-99699 |
 
 ---
@@ -32,6 +32,9 @@ site repository and is published at <https://docs.bifrost.origo.is>.
 | Product documentation | <https://docs.bifrost.origo.is/en-us/maventa/> |
 | Bifröst documentation home | <https://docs.bifrost.origo.is> |
 | Release notes | [CHANGELOG.md](CHANGELOG.md) |
+| Delivery inspection, files and reroute | [Operator notes](docs/invoice-inspection.md) |
+| Exported invoice sending | [Sending notes](docs/invoice-send.md) |
+| Allocated objects | [Object map](.claude/CLAUDE.md) |
 
 ---
 
@@ -47,7 +50,7 @@ site repository and is published at <https://docs.bifrost.origo.is>.
 
 | Folder | Content |
 | --- | --- |
-| `app/` | The AppSource app (`Bifrost Maventa`), registration, app status and permission sets; no message types yet |
+| `app/` | The AppSource app (`Bifrost Maventa`), message handlers, approval and connection controls, runtime help and permission sets |
 | `test/` | Test app (`Bifrost Maventa - Tests`) |
 | `tools/` | Pipeline guard scripts |
 | `.AL-Go/`, `.github/`, `.alpaca/` | AL-Go for GitHub / COSMO Alpaca pipeline configuration |
