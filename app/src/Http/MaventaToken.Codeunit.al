@@ -21,6 +21,7 @@ codeunit 10075952 "Maventa Token ori"
         UserSuffixTok: Label 'USER', Locked = true;
         VendorSuffixTok: Label 'VENDOR', Locked = true;
         GlobalScopeTok: Label 'global', Locked = true;
+        CompanyWriteScopeTok: Label 'company:write', Locked = true;
         PublicTokenBodyTok: Label 'grant_type=client_credentials&scope=%1', Locked = true;
         TokenPathTok: Label '/oauth2/token', Locked = true;
         CurrentPathTok: Label '/oauth2/current', Locked = true;
@@ -321,6 +322,63 @@ codeunit 10075952 "Maventa Token ori"
         if not (Scopes in ['partner:lookups', 'company:read']) then
             Error(NoPartnerCapabilityErr);
         exit(AcquireToken(true, ConnectionCode, Scopes));
+    end;
+
+    /// <summary>Acquires exactly company:write in the partner context for the batch authorization page action. Requires the real partner capability. Never reachable from a message type.</summary>
+    /// <param name="ConnectionCode">The partner connection code.</param>
+    /// <returns>SecretText. The bearer token.</returns>
+    internal procedure GetPartnerWriteToken(ConnectionCode: Code[20]): SecretText
+    begin
+        CheckCapability(true);
+        exit(AcquireToken(true, ConnectionCode, CompanyWriteScopeTok));
+    end;
+
+    /// <summary>
+    /// Acquires exactly company:write in the context of one linked company for the single authorization page action: client_id is the
+    /// company's provider id and the user key is the one the link names. The token is never cached, so it is never stored under the
+    /// partner's token code. Requires the real partner capability. Never reachable from a message type.
+    /// </summary>
+    /// <param name="ConnectionCode">The partner connection code (vendor key and environment).</param>
+    /// <param name="ProviderCompanyId">The provider company id of the link.</param>
+    /// <param name="UserSecretCode">The user key reference stored on the link.</param>
+    /// <returns>SecretText. The bearer token.</returns>
+    [NonDebuggable]
+    internal procedure GetLinkWriteToken(ConnectionCode: Code[20]; ProviderCompanyId: Guid; UserSecretCode: Code[50]): SecretText
+    var
+        SecretStore: Codeunit "Secret Store ori";
+        Token: SecretText;
+        UserKey: SecretText;
+        VendorKey: SecretText;
+        Body: SecretText;
+        EmptyToken: SecretText;
+        Environment: Enum "Maventa Environment ori";
+        CompanyReference: Guid;
+        TokenCode: Code[50];
+        CachedScopes: Text;
+        ResponseText: Text;
+        ExpiresAt: DateTime;
+        ExpiresIn: Integer;
+        StatusCode: Integer;
+        Scope: Text;
+    begin
+        CheckCapability(true);
+        Scope := CompanyWriteScopeTok;
+        ReadConnection(true, ConnectionCode, Environment, CompanyReference, TokenCode, ExpiresAt, CachedScopes);
+        if Environment <> Environment::Test then
+            Error(NotTestEnvironmentErr, ConnectionCode);
+        if IsNullGuid(ProviderCompanyId) then
+            Error(CompanyReferenceMissingErr, ConnectionCode);
+        if (UserSecretCode = '') or not SecretStore.TryGet(GetAppId(), UserSecretCode, UserKey) then
+            Error(KeyMissingErr, UserKeyDescTxt, ConnectionCode);
+        if not SecretStore.TryGet(GetAppId(), KeyCode(true, ConnectionCode, true), VendorKey) then
+            Error(KeyMissingErr, VendorKeyDescTxt, ConnectionCode);
+        Body := SecretStrSubstNo(TokenBodyTok, Format(ProviderCompanyId, 0, 4).ToLower(), UserKey, Scope, VendorKey);
+        MaventaHttp.Send(Environment, 'POST', TokenPathTok, Body, true, EmptyToken, false, GetTimeout(true, ConnectionCode), true, StrSubstNo(PublicTokenBodyTok, CompanyWriteScopeTok), StatusCode, ResponseText);
+        if (StatusCode < 200) or (StatusCode > 299) then
+            Error(TokenRefusedErr, ConnectionCode, StatusCode, SanitizedCode(ResponseText));
+        if not ParseToken(ResponseText, CompanyWriteScopeTok, ConnectionCode, Token, ExpiresIn) then
+            Error(TokenInvalidErr, ConnectionCode);
+        exit(Token);
     end;
 
     [NonDebuggable]

@@ -29,5 +29,10 @@ permissionset 10075966 "MAV PtnrAdmin ori"
         page "Maventa Approvals ori" = X,
         codeunit "Maventa HTTP ori" = X,
         codeunit "Maventa Token ori" = X,
-        codeunit "Maventa Approval Mgt ori" = X;
+        codeunit "Maventa Approval Mgt ori" = X,
+        codeunit "Mav Auth Prepare Impl ori" = X,
+        codeunit "Maventa Auth Mgt ori" = X,
+        table "Maventa Auth Request ori" = X,
+        tabledata "Maventa Auth Request ori" = R,
+        page "Maventa Authorizations ori" = X;
 }

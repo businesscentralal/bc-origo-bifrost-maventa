@@ -63,6 +63,13 @@ Allocated objects (record every new id here):
 | Codeunit | 10076409 | Mav PtnrCo Create Impl ori |
 | Codeunit | 10076410 | Mav PtnrUser Create Impl ori |
 | Test codeunit | 99604 | Mav P1a Tests ori |
+| Table | 10075931 | Maventa Auth Request ori |
+| Page | 10075938 | Maventa Authorizations ori |
+| Codeunit | 10075960 | Maventa Auth Mgt ori |
+| Codeunit | 10076411 | Mav Auth Prepare Impl ori |
+| Codeunit | 10076412 | Mav PtnrCo Status Impl ori |
+| Enum value | 10076411-10076412 | Maventa Message Types ori (Maventa.Authorization.Prepare, Maventa.PartnerCompany.Status) |
+| Test codeunit | 99605 | Mav P1b Tests ori |
 | Codeunit | 10075961 | Maventa Billing Mgt ori |
 | Codeunit | 10076462 | Mav BillCounts Get Impl ori |
 | Page | 10075967 | Maventa Billing Counts ori (PageType Worksheet: a repeater is not supported on ListPlus, AW0008) |

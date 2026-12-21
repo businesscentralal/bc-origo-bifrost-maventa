@@ -195,6 +195,180 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Samantekt</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Approval ori - Field Summary - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 2994859763 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa Authorization Request</source>
+          <target>Maventa-auðkenningarbeiðni</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Maventa-auðkenningarbeiðni</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 2973365067 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies when the registry verification was acknowledged.</source>
+          <target>Tilgreinir hvenær athugunin í skránni var staðfest.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvenær athugunin í skránni var staðfest.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Acknowledged At - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 2973365067 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Acknowledged At</source>
+          <target>Staðfest í skrá þann</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfest í skrá þann</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Acknowledged At - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 310963001 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the user who acknowledged the registry verification.</source>
+          <target>Tilgreinir notandann sem staðfesti athugunina í skránni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir notandann sem staðfesti athugunina í skránni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Acknowledged By - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 310963001 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Acknowledged By</source>
+          <target>Staðfest í skrá af</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfest í skrá af</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Acknowledged By - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 2753916127 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies a hash of the company, customer and Registration Number that were acknowledged. It never contains the registration number itself.</source>
+          <target>Tilgreinir tætigildi fyrirtækisins, viðskiptamannsins og kennitölunnar sem voru staðfest. Það inniheldur aldrei kennitöluna sjálfa.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir tætigildi fyrirtækisins, viðskiptamannsins og kennitölunnar sem voru staðfest. Það inniheldur aldrei kennitöluna sjálfa.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Acknowledgement Key - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 2753916127 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Acknowledgement Key</source>
+          <target>Lykill staðfestingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lykill staðfestingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Acknowledgement Key - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 3682785842 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies when the authorization was confirmed.</source>
+          <target>Tilgreinir hvenær auðkenningin var staðfest.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvenær auðkenningin var staðfest.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Confirmed At - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 3682785842 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirmed At</source>
+          <target>Staðfest þann</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfest þann</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Confirmed At - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 437009332 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the user who confirmed the authorization.</source>
+          <target>Tilgreinir notandann sem staðfesti auðkenninguna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir notandann sem staðfesti auðkenninguna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Confirmed By - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 437009332 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirmed By</source>
+          <target>Staðfest af</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfest af</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Confirmed By - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 2632886192 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the validated contact e-mail sent as auth_email. No signing by e-mail is offered for Icelandic companies.</source>
+          <target>Tilgreinir staðfest netfang tengiliðar sem er sent sem auth_email. Undirritun með tölvupósti er ekki í boði fyrir íslensk fyrirtæki.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir staðfest netfang tengiliðar sem er sent sem auth_email. Undirritun með tölvupósti er ekki í boði fyrir íslensk fyrirtæki.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Contact Email - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 2632886192 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Contact Email</source>
+          <target>Netfang tengiliðar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Netfang tengiliðar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Contact Email - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 4215747581 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the reference the app built from its own customer records. It never contains the registration number.</source>
+          <target>Tilgreinir tilvísunina sem forritið bjó til úr eigin gögnum um viðskiptamenn. Hún inniheldur aldrei kennitöluna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir tilvísunina sem forritið bjó til úr eigin gögnum um viðskiptamenn. Hún inniheldur aldrei kennitöluna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Identity Check Reference - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 4215747581 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Identity Check Reference</source>
+          <target>Tilvísun auðkennisathugunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilvísun auðkennisathugunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Identity Check Reference - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 2505668655 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the local Maventa company link.</source>
+          <target>Tilgreinir staðbundnu Maventa-fyrirtækjatenginguna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir staðbundnu Maventa-fyrirtækjatenginguna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Link Id - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 2505668655 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Link Id</source>
+          <target>Auðkenni tengingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni tengingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Link Id - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 3230684804 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the Maventa locale: FI, NO, SE, EN, NL or DK.</source>
+          <target>Tilgreinir tungumál Maventa: FI, NO, SE, EN, NL eða DK.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir tungumál Maventa: FI, NO, SE, EN, NL eða DK.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Locale - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 3230684804 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Locale</source>
+          <target>Tungumál</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tungumál</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Locale - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 2231515381 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the partner connection used for the authorization.</source>
+          <target>Tilgreinir samstarfsaðilatenginguna sem notuð er við auðkenninguna.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir samstarfsaðilatenginguna sem notuð er við auðkenninguna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Partner Code - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 2231515381 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Partner Code</source>
+          <target>Kóði samstarfsaðila</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kóði samstarfsaðila</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Partner Code - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 4241862154 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the last company state read from Maventa: UNVERIFIED, VERIFIED or UNKNOWN.</source>
+          <target>Tilgreinir síðustu stöðu fyrirtækis sem lesin var frá Maventa: UNVERIFIED, VERIFIED eða UNKNOWN.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir síðustu stöðu fyrirtækis sem lesin var frá Maventa: UNVERIFIED, VERIFIED eða UNKNOWN.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Provider State - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 4241862154 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Provider State</source>
+          <target>Staða hjá þjónustuveitanda</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staða hjá þjónustuveitanda</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Provider State - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 2149771051 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies that the person verified that this Registration Number belongs to this company in the Icelandic company and VAT registry. Any change to the company, customer or Registration Number clears it.</source>
+          <target>Tilgreinir að einstaklingurinn hafi staðfest í fyrirtækjaskrá og virðisaukaskattsskrá að þessi kennitala tilheyri þessu fyrirtæki. Allar breytingar á fyrirtækinu, viðskiptamanninum eða kennitölunni hreinsa hana.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að einstaklingurinn hafi staðfest í fyrirtækjaskrá og virðisaukaskattsskrá að þessi kennitala tilheyri þessu fyrirtæki. Allar breytingar á fyrirtækinu, viðskiptamanninum eða kennitölunni hreinsa hana.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Registry Acknowledged - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 2149771051 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Registry Acknowledged</source>
+          <target>Staðfest í skrá</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfest í skrá</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Registry Acknowledged - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 2928927360 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the authorization request that prepared this row.</source>
+          <target>Tilgreinir auðkenningarbeiðnina sem undirbjó þessa línu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir auðkenningarbeiðnina sem undirbjó þessa línu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Request Id - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 2928927360 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Request Id</source>
+          <target>Auðkenni beiðni</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni beiðni</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Request Id - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 269761521 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether the row is pending, confirmed by a person, completed, refused or unknown.</source>
+          <target>Tilgreinir hvort línan bíður, hefur verið staðfest af einstaklingi, er lokið, var hafnað eða er óviss.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort línan bíður, hefur verið staðfest af einstaklingi, er lokið, var hafnað eða er óviss.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field State - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 269761521 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>State</source>
+          <target>Staða</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staða</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field State - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3918298937 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Maventa Company Link</source>
           <target state="translated">Maventa-fyrirtækjatenging</target>
@@ -705,23 +879,17 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Kóði hugbúnaðarlykils</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Setup ori - Field Vendor Secret Code - Property Caption</note>
         </trans-unit>
-        <trans-unit id="Codeunit 589424637 - NamedType 2454344001" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Assign the explicit partner read capability MAV PtnrRead ori.</source>
-          <target>Úthlutaðu skýrri samstarfsheimild til lesturs, MAV PtnrRead ori.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Úthlutaðu skýrri samstarfsheimild til lesturs, MAV PtnrRead ori.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav BillCounts Get Impl ori - NamedType CapabilityNextStepLbl</note>
+        <trans-unit id="Codeunit 3169642281 - NamedType 3668736966" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Assign the explicit Maventa partner capability MAV PtnrAdmin ori for this type.</source>
+          <target>Úthlutaðu sérstöku Maventa-samstarfsaðilaheimildinni MAV PtnrAdmin ori fyrir þessa tegund.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Úthlutaðu sérstöku Maventa-samstarfsaðilaheimildinni MAV PtnrAdmin ori fyrir þessa tegund.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Auth Prepare Impl ori - NamedType CapabilityLbl</note>
         </trans-unit>
-        <trans-unit id="Codeunit 589424637 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Read billed Maventa transaction counts of a partner for one month, with the latest complete month.</source>
-          <target>Lesa færslufjölda Maventa-samstarfsaðila til reikningsgerðar fyrir einn mánuð, ásamt síðasta fullgerða mánuði.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Lesa færslufjölda Maventa-samstarfsaðila til reikningsgerðar fyrir einn mánuð, ásamt síðasta fullgerða mánuði.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav BillCounts Get Impl ori - NamedType DescriptionLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 589424637 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Maventa billing, transaction counts, partner, latest complete month</source>
-          <target>Maventa-reikningar, færslufjöldi, samstarfsaðili, síðasti fullgerði mánuður</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Maventa-reikningar, færslufjöldi, samstarfsaðili, síðasti fullgerði mánuður</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav BillCounts Get Impl ori - NamedType KeywordsLbl</note>
+        <trans-unit id="Codeunit 3169642281 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Prepare a person-confirmed Maventa company authorization from our own customer records.</source>
+          <target>Undirbúa Maventa-auðkenningu fyrirtækis úr eigin gögnum um viðskiptamenn sem einstaklingur staðfestir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Undirbúa Maventa-auðkenningu fyrirtækis úr eigin gögnum um viðskiptamenn sem einstaklingur staðfestir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Auth Prepare Impl ori - NamedType DescriptionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 4244945888 - NamedType 2454344001" size-unit="char" translate="yes" xml:space="preserve">
           <source>Assign the customer capability of this type.</source>
@@ -842,6 +1010,18 @@
           <target state="translated">Stofnunaraðgerðinni hefur ekki lokið með árangri. Fylgdu næsta skrefi endurheimtar áður en önnur beiðni er undirbúin.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Stofnunaraðgerðinni hefur ekki lokið með árangri. Fylgdu næsta skrefi endurheimtar áður en önnur beiðni er undirbúin.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav PtnrCo Create Impl ori - NamedType OutcomeLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1106012338 - NamedType 3668736966" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Assign the explicit Maventa partner capability MAV PtnrRead ori for this type.</source>
+          <target>Úthlutaðu sérstöku Maventa-samstarfsaðilaheimildinni MAV PtnrRead ori fyrir þessa tegund.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Úthlutaðu sérstöku Maventa-samstarfsaðilaheimildinni MAV PtnrRead ori fyrir þessa tegund.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav PtnrCo Status Impl ori - NamedType CapabilityLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1106012338 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read the actual Maventa authorization state of a linked partner company.</source>
+          <target>Lesa raunverulega auðkenningarstöðu tengds fyrirtækis samstarfsaðila hjá Maventa.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lesa raunverulega auðkenningarstöðu tengds fyrirtækis samstarfsaðila hjá Maventa.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav PtnrCo Status Impl ori - NamedType DescriptionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1193839845 - NamedType 3668736966" size-unit="char" translate="yes" xml:space="preserve">
           <source>Assign the explicit Maventa partner capability for this type.</source>
@@ -1053,53 +1233,143 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Samþykkt þarf auðkenni beiðni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Approval Mgt ori - NamedType RequestIdMissingErr</note>
         </trans-unit>
-        <trans-unit id="Codeunit 3274616623 - NamedType 3077912804" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The month %1 is in the future. Use the current month or an earlier month.</source>
-          <target>Mánuðurinn %1 er í framtíðinni. Notaðu yfirstandandi mánuð eða fyrri mánuð.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = month as YYYY-MM, is-IS=Mánuðurinn %1 er í framtíðinni. Notaðu yfirstandandi mánuð eða fyrri mánuð.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Billing Mgt ori - NamedType FutureErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3274616623 - NamedType 1277429285" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The request must contain partnerCode (1 to 20 characters), year (integer) and month (integer 1 to 12) and only the documented fields. Correct the request and try again.</source>
-          <target>Beiðnin verður að innihalda partnerCode (1 til 20 stafi), year (heiltölu) og month (heiltölu 1 til 12) og aðeins skjalfesta reiti. Leiðréttu beiðnina og reyndu aftur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Beiðnin verður að innihalda partnerCode (1 til 20 stafi), year (heiltölu) og month (heiltölu 1 til 12) og aðeins skjalfesta reiti. Leiðréttu beiðnina og reyndu aftur.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Billing Mgt ori - NamedType InputErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3274616623 - NamedType 1830641468" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Maventa billing read %1 returned an invalid answer. No partial result was returned. Read again later.</source>
-          <target>Lestur Maventa-reikninga %1 skilaði ógildu svari. Engu hlutasvari var skilað. Lestu aftur síðar.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = fixed read path, is-IS=Lestur Maventa-reikninga %1 skilaði ógildu svari. Engu hlutasvari var skilað. Lestu aftur síðar.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Billing Mgt ori - NamedType InvalidAnswerErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3274616623 - NamedType 4218739489" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Maventa did not report a valid latest complete billing month. No result was returned. Read again later.</source>
-          <target>Maventa skilaði ekki gildum síðasta fullgerðum reikningsmánuði. Engu var skilað. Lestu aftur síðar.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Maventa skilaði ekki gildum síðasta fullgerðum reikningsmánuði. Engu var skilað. Lestu aftur síðar.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Billing Mgt ori - NamedType MarkerErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3274616623 - NamedType 2753774760" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The Maventa partner connection is missing, not enabled or incomplete. Complete Maventa Partner Setup and try again.</source>
-          <target>Maventa-samstarfstengingin vantar, er ekki virk eða er ófullgerð. Ljúktu uppsetningu Maventa-samstarfsaðila og reyndu aftur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Maventa-samstarfstengingin vantar, er ekki virk eða er ófullgerð. Ljúktu uppsetningu Maventa-samstarfsaðila og reyndu aftur.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Billing Mgt ori - NamedType NotConfiguredErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3274616623 - NamedType 4252454078" size-unit="char" translate="yes" xml:space="preserve">
-          <source>%1: Maventa no longer keeps the billing report of %2. The oldest month that can be read is %3. Use that month or a newer one.</source>
-          <target>%1: Maventa geymir ekki lengur reikningsskýrslu %2. Elsti mánuðurinn sem hægt er að lesa er %3. Notaðu þann mánuð eða nýrri.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = fixed error code, %2 = requested month as YYYY-MM, %3 = oldest readable month as YYYY-MM, is-IS=%1: Maventa geymir ekki lengur reikningsskýrslu %2. Elsti mánuðurinn sem hægt er að lesa er %3. Notaðu þann mánuð eða nýrri.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Billing Mgt ori - NamedType PeriodUnavailableErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3274616623 - NamedType 2732635145" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Maventa billing read %1 failed (HTTP %2, code %3). Check the partner connection and its billing scope, then read again later.</source>
-          <target>Lestur Maventa-reikninga %1 mistókst (HTTP %2, kóði %3). Athugaðu samstarfstenginguna og reikningsheimild hennar og lestu aftur síðar.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = fixed read path, %2 = status, %3 = sanitized code, is-IS=Lestur Maventa-reikninga %1 mistókst (HTTP %2, kóði %3). Athugaðu samstarfstenginguna og reikningsheimild hennar og lestu aftur síðar.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Billing Mgt ori - NamedType ReadErr</note>
-        </trans-unit>
         <trans-unit id="Codeunit 2556003395 - NamedType 2039217654" size-unit="char" translate="yes" xml:space="preserve">
           <source>A previous create for this partner is still in progress or unknown. Resolve it on Maventa Approvals before preparing another request.</source>
           <target state="translated">Fyrri stofnun fyrir þennan samstarfsaðila er enn í vinnslu eða óviss. Leystu hana á síðunni Maventa-samþykktir áður en önnur beiðni er undirbúin.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Fyrri stofnun fyrir þennan samstarfsaðila er enn í vinnslu eða óviss. Leystu hana á síðunni Maventa-samþykktir áður en önnur beiðni er undirbúin.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Approval Mgt ori - NamedType UnresolvedCreateErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 1737196754" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The company, customer or Registration Number changed after the acknowledgement, so the acknowledgement was cleared. Verify the registry again and tick it again. Nothing was sent.</source>
+          <target>Fyrirtækinu, viðskiptamanninum eða kennitölunni var breytt eftir staðfestinguna og því var hún hreinsuð. Athugaðu skrána aftur og hakaðu aftur við. Ekkert var sent.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fyrirtækinu, viðskiptamanninum eða kennitölunni var breytt eftir staðfestinguna og því var hún hreinsuð. Athugaðu skrána aftur og hakaðu aftur við. Ekkert var sent.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType AckChangedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 3739448088" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Tick the acknowledgement that you verified this Registration Number in the Icelandic company and VAT registry before you confirm. Nothing was sent.</source>
+          <target>Hakaðu við staðfestinguna um að þú hafir athugað þessa kennitölu í fyrirtækjaskrá og virðisaukaskattsskrá áður en þú staðfestir. Ekkert var sent.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hakaðu við staðfestinguna um að þú hafir athugað þessa kennitölu í fyrirtækjaskrá og virðisaukaskattsskrá áður en þú staðfestir. Ekkert var sent.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType AckErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 3932481987" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The existing Maventa company was linked to the customer. Prepare and confirm its authorization next.</source>
+          <target>Fyrirliggjandi Maventa-fyrirtæki var tengt viðskiptamanninum. Undirbúðu og staðfestu auðkenningu þess næst.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fyrirliggjandi Maventa-fyrirtæki var tengt viðskiptamanninum. Undirbúðu og staðfestu auðkenningu þess næst.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType AddedMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 1698601683" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A batch takes 1 to 50 rows that a person confirmed separately and that share partner, contact e-mail and locale. Nothing was sent.</source>
+          <target>Runa tekur 1 til 50 línur sem einstaklingur staðfesti hverja fyrir sig og deila samstarfsaðila, netfangi tengiliðar og tungumáli. Ekkert var sent.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Runa tekur 1 til 50 línur sem einstaklingur staðfesti hverja fyrir sig og deila samstarfsaðila, netfangi tengiliðar og tungumáli. Ekkert var sent.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType BatchErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 3019317638" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send one authorization for the %1 separately confirmed companies? This is a legal confirmation in your name.</source>
+          <target>Senda eina auðkenningu fyrir %1 fyrirtæki sem hvert um sig hefur verið staðfest? Þetta er lagaleg staðfesting í þínu nafni.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of rows, is-IS=Senda eina auðkenningu fyrir %1 fyrirtæki sem hvert um sig hefur verið staðfest? Þetta er lagaleg staðfesting í þínu nafni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType BatchQst</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 471605815" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Assign the explicit Maventa partner capability MAV PtnrAdmin ori for this operation.</source>
+          <target>Úthlutaðu sérstöku Maventa-samstarfsaðilaheimildinni MAV PtnrAdmin ori fyrir þessa aðgerð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Úthlutaðu sérstöku Maventa-samstarfsaðilaheimildinni MAV PtnrAdmin ori fyrir þessa aðgerð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType CapabilityErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 750120336" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirm that customer %1 passed the kennitala check in our own records and authorize this Maventa company? This is a legal confirmation in your name.</source>
+          <target>Staðfesta að viðskiptamaður %1 hafi staðist kennitöluathugun í okkar eigin gögnum og auðkenna þetta Maventa-fyrirtæki? Þetta er lagaleg staðfesting í þínu nafni.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = customer no., is-IS=Staðfesta að viðskiptamaður %1 hafi staðist kennitöluathugun í okkar eigin gögnum og auðkenna þetta Maventa-fyrirtæki? Þetta er lagaleg staðfesting í þínu nafni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType ConfirmQst</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 282344563" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The customer of a company link is missing or differs from the requested or prepared customer. Nothing was sent. Prepare the authorization again.</source>
+          <target>Viðskiptamann fyrirtækjatengingar vantar eða hann er annar en sá sem beðið var um eða undirbúinn. Ekkert var sent. Undirbúðu auðkenninguna aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Viðskiptamann fyrirtækjatengingar vantar eða hann er annar en sá sem beðið var um eða undirbúinn. Ekkert var sent. Undirbúðu auðkenninguna aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType CustomerErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 4288424883" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa accepted the authorization. Company state now: %1. An API success is not evidence of production process approval.</source>
+          <target>Maventa tók við auðkenningunni. Staða fyrirtækis núna: %1. Árangur í API er ekki sönnun um samþykkt ferli í raunumhverfi.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = company state, is-IS=Maventa tók við auðkenningunni. Staða fyrirtækis núna: %1. Árangur í API er ekki sönnun um samþykkt ferli í raunumhverfi.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType DoneMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 3225860759" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No Maventa company exists for this customer yet. Create it with the person-approved Maventa.PartnerUser.Create and Maventa.PartnerCompany.Create on Maventa Approvals, then return here.</source>
+          <target>Ekkert Maventa-fyrirtæki er til fyrir þennan viðskiptamann ennþá. Stofnaðu það með Maventa.PartnerUser.Create og Maventa.PartnerCompany.Create sem einstaklingur samþykkir á síðunni Maventa-samþykktir og komdu svo aftur hingað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekkert Maventa-fyrirtæki er til fyrir þennan viðskiptamann ennþá. Stofnaðu það með Maventa.PartnerUser.Create og Maventa.PartnerCompany.Create sem einstaklingur samþykkir á síðunni Maventa-samþykktir og komdu svo aftur hingað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType FreeMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 1277429285" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The authorization request has a missing, unknown or invalid field. Check the contract and prepare the request again.</source>
+          <target>Í auðkenningarbeiðninni vantar reit eða reitur er óþekktur eða ógildur. Athugaðu samninginn og undirbúðu beiðnina aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Í auðkenningarbeiðninni vantar reit eða reitur er óþekktur eða ógildur. Athugaðu samninginn og undirbúðu beiðnina aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType InputErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 166966014" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The registration number of the customer is missing, is not ten digits, or does not match the Maventa company. Nothing was sent. Correct the customer card; Icelandic companies cannot sign by e-mail.</source>
+          <target>Kennitölu viðskiptamanns vantar, hún er ekki tíu tölustafir eða passar ekki við Maventa-fyrirtækið. Ekkert var sent. Leiðréttu viðskiptamannaspjaldið; íslensk fyrirtæki geta ekki undirritað með tölvupósti.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kennitölu viðskiptamanns vantar, hún er ekki tíu tölustafir eða passar ekki við Maventa-fyrirtækið. Ekkert var sent. Leiðréttu viðskiptamannaspjaldið; íslensk fyrirtæki geta ekki undirritað með tölvupósti.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType KennitalaErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 4273257151" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A company link is missing, belongs to another partner or company, or is not an Icelandic company. Nothing was prepared or sent.</source>
+          <target>Fyrirtækjatengingu vantar, hún tilheyrir öðrum samstarfsaðila eða fyrirtæki eða er ekki íslenskt fyrirtæki. Ekkert var undirbúið eða sent.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fyrirtækjatengingu vantar, hún tilheyrir öðrum samstarfsaðila eða fyrirtæki eða er ekki íslenskt fyrirtæki. Ekkert var undirbúið eða sent.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType LinkErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 2511031596" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Only a person with the partner administration capability can confirm a Maventa authorization on the Maventa Authorizations page.</source>
+          <target>Aðeins einstaklingur með stjórnunarheimild samstarfsaðila getur staðfest Maventa-auðkenningu á síðunni Maventa-auðkenningar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins einstaklingur með stjórnunarheimild samstarfsaðila getur staðfest Maventa-auðkenningu á síðunni Maventa-auðkenningar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType PersonErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 2586478584" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa refused the authorization (HTTP %1, code %2). The actual company state is kept. Contact Maventa support with the request id from this page; do not try another reference.</source>
+          <target>Maventa hafnaði auðkenningunni (HTTP %1, kóði %2). Raunveruleg staða fyrirtækisins helst óbreytt. Hafðu samband við þjónustuver Maventa með auðkenni beiðninnar af þessari síðu; reyndu ekki aðra tilvísun.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = HTTP status, %2 = sanitized code, is-IS=Maventa hafnaði auðkenningunni (HTTP %1, kóði %2). Raunveruleg staða fyrirtækisins helst óbreytt. Hafðu samband við þjónustuver Maventa með auðkenni beiðninnar af þessari síðu; reyndu ekki aðra tilvísun.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType ProviderErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 1635744657" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Assign the explicit Maventa partner capability MAV PtnrRead ori for this operation.</source>
+          <target>Úthlutaðu sérstöku Maventa-samstarfsaðilaheimildinni MAV PtnrRead ori fyrir þessa aðgerð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Úthlutaðu sérstöku Maventa-samstarfsaðilaheimildinni MAV PtnrRead ori fyrir þessa aðgerð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType ReadCapabilityErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 491047484" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The last Maventa company state is not UNVERIFIED. Use Refresh Status first; nothing was sent.</source>
+          <target>Síðasta staða fyrirtækis hjá Maventa er ekki UNVERIFIED. Notaðu Uppfæra stöðu fyrst; ekkert var sent.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Síðasta staða fyrirtækis hjá Maventa er ekki UNVERIFIED. Notaðu Uppfæra stöðu fyrst; ekkert var sent.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType ReReadErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 2685700126" size-unit="char" translate="yes" xml:space="preserve">
+          <source>An enabled Test partner connection with its keys is required in this Business Central company.</source>
+          <target>Virk prófunartenging samstarfsaðila með lyklum þarf að vera í þessu Business Central-fyrirtæki.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Virk prófunartenging samstarfsaðila með lyklum þarf að vera í þessu Business Central-fyrirtæki.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType SetupErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 2146373006" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Only a pending row, or a row a person has confirmed, can be activated. Refresh the status or prepare a new request.</source>
+          <target>Aðeins línu í bið, eða línu sem einstaklingur hefur staðfest, er hægt að virkja. Uppfærðu stöðuna eða undirbúðu nýja beiðni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins línu í bið, eða línu sem einstaklingur hefur staðfest, er hægt að virkja. Uppfærðu stöðuna eða undirbúðu nýja beiðni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType StateErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 3152294443" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa did not return a known company state (HTTP %1, code %2). No state was changed. Try Refresh Status again later.</source>
+          <target>Maventa skilaði ekki þekktri stöðu fyrirtækis (HTTP %1, kóði %2). Engri stöðu var breytt. Reyndu Uppfæra stöðu aftur síðar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = HTTP status, %2 = sanitized code, is-IS=Maventa skilaði ekki þekktri stöðu fyrirtækis (HTTP %1, kóði %2). Engri stöðu var breytt. Reyndu Uppfæra stöðu aftur síðar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType StatusErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 1668614503" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The authorization outcome is unknown (HTTP %1). It is never repeated automatically. Use Refresh Status to read the actual state.</source>
+          <target>Niðurstaða auðkenningarinnar er óviss (HTTP %1). Hún er aldrei endurtekin sjálfkrafa. Notaðu Uppfæra stöðu til að lesa raunverulega stöðu.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = HTTP status, is-IS=Niðurstaða auðkenningarinnar er óviss (HTTP %1). Hún er aldrei endurtekin sjálfkrafa. Notaðu Uppfæra stöðu til að lesa raunverulega stöðu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType UnknownErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 1659477709" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The company is already verified at Maventa. No authorization is sent.</source>
+          <target>Fyrirtækið er þegar staðfest hjá Maventa. Engin auðkenning er send.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fyrirtækið er þegar staðfest hjá Maventa. Engin auðkenning er send.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType VerifiedErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 584968970 - NamedType 1698880782" size-unit="char" translate="yes" xml:space="preserve">
           <source>approvalId must be a nonempty UUID. Use the approval returned by the preparation request.</source>
@@ -1137,12 +1407,6 @@
           <note from="Developer" annotates="general" priority="2">%1 = fixed read path, %2 = status, %3 = sanitized code, is-IS=Maventa-lestur %1 mistókst (HTTP %2, kóði %3). Athugaðu tenginguna og heimildir hennar og lestu aftur síðar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Contract Parts ori - NamedType ReadErr</note>
         </trans-unit>
-        <trans-unit id="Codeunit 3424648364 - NamedType 1976387768" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Billing reports are available only in the Test environment until the production release of Bifrost Maventa.</source>
-          <target>Reikningsskýrslur eru aðeins í boði í Prófunarumhverfi þar til útgáfa Bifrost Maventa í raunumhverfi liggur fyrir.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Reikningsskýrslur eru aðeins í boði í Prófunarumhverfi þar til útgáfa Bifrost Maventa í raunumhverfi liggur fyrir.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa HTTP ori - NamedType BillingTestOnlyErr</note>
-        </trans-unit>
         <trans-unit id="Codeunit 584968970 - NamedType 3326744153" size-unit="char" translate="yes" xml:space="preserve">
           <source>The request contains a field that is not part of the contract. Remove it and try again.</source>
           <target state="translated">Beiðnin inniheldur reit sem er ekki hluti samningsins. Fjarlægðu hann og reyndu aftur.</target>
@@ -1166,12 +1430,6 @@
           <target state="translated">Hámarksstærð skrár verður að vera á bilinu 1 til %1 bæti.</target>
           <note from="Developer" annotates="general" priority="2">%1 = the upper limit in bytes, is-IS=Hámarksstærð skrár verður að vera á bilinu 1 til %1 bæti.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa HTTP ori - NamedType MaxFileRangeErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3424648364 - NamedType 3168094793" size-unit="char" translate="yes" xml:space="preserve">
-          <source>no connection</source>
-          <target state="translated">engin tenging</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=engin tenging</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa HTTP ori - NamedType NoConnectionTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3424648364 - NamedType 3377522067" size-unit="char" translate="yes" xml:space="preserve">
           <source>Maventa answered with a redirect (HTTP %1). The answer was refused and not read; no further request was made. Check the environment of the connection and try again later.</source>
@@ -1214,18 +1472,6 @@
           <target state="translated">Ekki tókst að staðfesta stærð svarsins frá Maventa. Svarinu var hafnað án þess að afkóða það.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Ekki tókst að staðfesta stærð svarsins frá Maventa. Svarinu var hafnað án þess að afkóða það.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa HTTP ori - NamedType UnknownBodySizeErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1247802493 - NamedType 2365741755" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Billing Company Reference of partner connection %1 is blank. Open Maventa Partner Setup and fill it in; it may be the same company as the partner company.</source>
-          <target>Tilvísun reikningsfyrirtækis samstarfstengingarinnar %1 er auð. Opnaðu Uppsetningu Maventa-samstarfsaðila og fylltu hana út; hún má vera sama fyrirtæki og fyrirtæki samstarfsaðilans.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = connection code, is-IS=Tilvísun reikningsfyrirtækis samstarfstengingarinnar %1 er auð. Opnaðu Uppsetningu Maventa-samstarfsaðila og fylltu hana út; hún má vera sama fyrirtæki og fyrirtæki samstarfsaðilans.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Token ori - NamedType BillingReferenceMissingErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1247802493 - NamedType 2297265871" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The scope billing:reports is available only to partner connections.</source>
-          <target>Heimildin billing:reports er aðeins í boði fyrir samstarfstengingar.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Heimildin billing:reports er aðeins í boði fyrir samstarfstengingar.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Token ori - NamedType BillingScopeAloneErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 2708526388 - NamedType 2543350756" size-unit="char" translate="yes" xml:space="preserve">
           <source>Link this reachable Maventa company to the selected local customer? No company is created or authorized.</source>
@@ -1515,156 +1761,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Hafna</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Approvals ori - Action Refuse - Property Caption</note>
         </trans-unit>
-        <trans-unit id="Page 2170788533 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Maventa Billing Counts</source>
-          <target>Maventa-reikningsfjöldi</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Maventa-reikningsfjöldi</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - NamedType 2266898344" size-unit="char" translate="yes" xml:space="preserve">
-          <source>You need the permission set MAV PtnrRead ori to read Maventa billing counts.</source>
-          <target>Þú þarft heimildasafnið MAV PtnrRead ori til að lesa Maventa-reikningsfjölda.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Þú þarft heimildasafnið MAV PtnrRead ori til að lesa Maventa-reikningsfjölda.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - NamedType NoCapabilityErr</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - NamedType 878188361" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The latest complete month at Maventa is older than the previous month. Treat the numbers as incomplete.</source>
-          <target>Síðasti fullgerði mánuður hjá Maventa er eldri en síðasti mánuður. Líttu á tölurnar sem ófullgerðar.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Síðasti fullgerði mánuður hjá Maventa er eldri en síðasti mánuður. Líttu á tölurnar sem ófullgerðar.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - NamedType StaleNoticeLbl</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - Control 4196529918 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Completeness</source>
-          <target>Fullgerð gögn</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Fullgerð gögn</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control Completeness - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - Control 372329868 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the latest month for which Maventa reports complete data (YYYY-MM).</source>
-          <target>Tilgreinir síðasta mánuð sem Maventa skilar fullgerðum gögnum fyrir (ÁÁÁÁ-MM).</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir síðasta mánuð sem Maventa skilar fullgerðum gögnum fyrir (ÁÁÁÁ-MM).</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control LatestCompleteMonthField - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - Control 372329868 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Latest Complete Month</source>
-          <target>Síðasti fullgerði mánuður</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Síðasti fullgerði mánuður</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control LatestCompleteMonthField - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - Control 4204945266 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies that the month is newer than the latest complete month. An empty answer is then no proof of zero charges.</source>
-          <target>Tilgreinir að mánuðurinn er nýrri en síðasti fullgerði mánuður. Tómt svar sannar þá ekki að engin gjöld séu.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að mánuðurinn er nýrri en síðasti fullgerði mánuður. Tómt svar sannar þá ekki að engin gjöld séu.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control ProvisionalField - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - Control 4204945266 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Provisional</source>
-          <target>Til bráðabirgða</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Til bráðabirgða</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control ProvisionalField - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - Control 3125051687 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies that the latest complete month at Maventa is older than the previous month.</source>
-          <target>Tilgreinir að síðasti fullgerði mánuður hjá Maventa er eldri en síðasti mánuður.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að síðasti fullgerði mánuður hjá Maventa er eldri en síðasti mánuður.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control StaleNotice - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - Control 2086537869 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the sum of the counts of rows that have no company link for this partner. No names are shown.</source>
-          <target>Tilgreinir summu fjölda lína sem hafa enga fyrirtækjatengingu fyrir þennan samstarfsaðila. Engin nöfn eru sýnd.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir summu fjölda lína sem hafa enga fyrirtækjatengingu fyrir þennan samstarfsaðila. Engin nöfn eru sýnd.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control UnlinkedCountField - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - Control 2086537869 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Unlinked Count</source>
-          <target>Ótengdur fjöldi</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ótengdur fjöldi</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control UnlinkedCountField - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - Control 3351914939 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Request</source>
-          <target>Beiðni</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Beiðni</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control Request - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - Control 1433287590 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the calendar month (1 to 12) to read.</source>
-          <target>Tilgreinir almanaksmánuðinn (1 til 12) sem lesa á.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir almanaksmánuðinn (1 til 12) sem lesa á.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control MonthField - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - Control 1433287590 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Month</source>
-          <target>Mánuður</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Mánuður</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control MonthField - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - Control 523405955 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the partner connection to read the billing counts of.</source>
-          <target>Tilgreinir samstarfstenginguna sem lesa á reikningsfjölda fyrir.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir samstarfstenginguna sem lesa á reikningsfjölda fyrir.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control PartnerCodeField - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - Control 523405955 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Partner Code</source>
-          <target>Kóði samstarfsaðila</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Kóði samstarfsaðila</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control PartnerCodeField - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - Control 1257699511 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the calendar year of the month to read.</source>
-          <target>Tilgreinir almanaksár mánaðarins sem lesa á.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir almanaksár mánaðarins sem lesa á.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control YearField - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - Control 1257699511 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Year</source>
-          <target>Ár</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ár</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control YearField - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - Control 2099597673 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Transactions</source>
-          <target>Færslur</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Færslur</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control Transactions - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - Control 2466856067 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies how many times the action was billed in the month.</source>
-          <target>Tilgreinir hversu oft aðgerðin var gjaldfærð í mánuðinum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hversu oft aðgerðin var gjaldfærð í mánuðinum.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control CountField - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - Control 2466856067 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Count</source>
-          <target>Fjöldi</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Fjöldi</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control CountField - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - Control 3308554270 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the type of the billed action.</source>
-          <target>Tilgreinir tegund gjaldfærðu aðgerðarinnar.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir tegund gjaldfærðu aðgerðarinnar.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control TypeField - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - Control 3308554270 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Type</source>
-          <target>Tegund</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tegund</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control TypeField - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - Action 66562478 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Reads the billed counts of the month from Maventa. Nothing is changed at Maventa.</source>
-          <target>Les gjaldfærðan fjölda mánaðarins frá Maventa. Engu er breytt hjá Maventa.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Les gjaldfærðan fjölda mánaðarins frá Maventa. Engu er breytt hjá Maventa.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Action ReadCounts - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 2170788533 - Action 66562478 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Read Counts</source>
-          <target>Lesa fjölda</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Lesa fjölda</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Action ReadCounts - Property Caption</note>
-        </trans-unit>
         <trans-unit id="Page 576013496 - Action 2387105691 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Resolve an unknown user creation by entering its key in the secure dialog. This never creates another user.</source>
           <target state="translated">Leystu óvissa notandastofnun með því að slá inn lykil hennar í örugga glugganum. Þetta stofnar aldrei annan notanda.</target>
@@ -1676,6 +1772,144 @@
           <target state="translated">Vista notandalykil</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Vista notandalykil</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Approvals ori - Action StoreUserKey - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa Authorizations</source>
+          <target>Maventa-auðkenningar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Maventa-auðkenningar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - NamedType 2266898344" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Assign the explicit Maventa partner capability to open Maventa Authorizations.</source>
+          <target>Úthlutaðu sérstakri Maventa-samstarfsaðilaheimild til að opna Maventa-auðkenningar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Úthlutaðu sérstakri Maventa-samstarfsaðilaheimild til að opna Maventa-auðkenningar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - NamedType NoCapabilityErr</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Control 1832547214 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Add Customer</source>
+          <target>Bæta við viðskiptamanni</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bæta við viðskiptamanni</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Control AddCustomerGroup - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Control 328206769 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Select a customer whose registration number holds the kennitala of the Icelandic company.</source>
+          <target>Veldu viðskiptamann sem hefur kennitölu íslenska fyrirtækisins skráða.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Veldu viðskiptamann sem hefur kennitölu íslenska fyrirtækisins skráða.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Control CustomerNoField - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Control 328206769 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Customer No.</source>
+          <target>Nr. viðskiptamanns</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Nr. viðskiptamanns</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Control CustomerNoField - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Control 523405955 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Select the enabled partner connection in this management company.</source>
+          <target>Veldu virka samstarfsaðilatengingu í þessu stjórnunarfyrirtæki.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Veldu virka samstarfsaðilatengingu í þessu stjórnunarfyrirtæki.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Control PartnerCodeField - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Control 523405955 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Partner Code</source>
+          <target>Kóði samstarfsaðila</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kóði samstarfsaðila</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Control PartnerCodeField - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Control 3882618450 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Tick after you verified this Registration Number in the Icelandic company and VAT registry. The confirm actions are enabled only for a ticked row; any change to the company, customer or Registration Number clears the tick.</source>
+          <target>Hakaðu við eftir að þú hefur athugað þessa kennitölu í fyrirtækjaskrá og virðisaukaskattsskrá. Staðfestingaraðgerðirnar eru aðeins virkar fyrir línu sem er hakað við; allar breytingar á fyrirtækinu, viðskiptamanninum eða kennitölunni hreinsa hakið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hakaðu við eftir að þú hefur athugað þessa kennitölu í fyrirtækjaskrá og virðisaukaskattsskrá. Staðfestingaraðgerðirnar eru aðeins virkar fyrir línu sem er hakað við; allar breytingar á fyrirtækinu, viðskiptamanninum eða kennitölunni hreinsa hakið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Control AcknowledgedField - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Control 3882618450 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>I have verified that this Registration Number belongs to this company in the Icelandic company and VAT registry.</source>
+          <target>Ég hef staðfest í fyrirtækjaskrá og virðisaukaskattsskrá að þessi kennitala tilheyri þessu fyrirtæki.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ég hef staðfest í fyrirtækjaskrá og virðisaukaskattsskrá að þessi kennitala tilheyri þessu fyrirtæki.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Control AcknowledgedField - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Control 2957453998 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the name of the customer whose Maventa company is authorized.</source>
+          <target>Tilgreinir heiti viðskiptamannsins sem Maventa-fyrirtækið er auðkennt fyrir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir heiti viðskiptamannsins sem Maventa-fyrirtækið er auðkennt fyrir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Control CompanyNameField - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Control 2957453998 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Company Name</source>
+          <target>Heiti fyrirtækis</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Heiti fyrirtækis</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Control CompanyNameField - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Control 1229995326 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the Registration Number being authorized.</source>
+          <target>Tilgreinir kennitöluna sem er auðkennd.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir kennitöluna sem er auðkennd.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Control RegistrationNoField - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Control 1229995326 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Registration Number</source>
+          <target>Kennitala</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kennitala</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Control RegistrationNoField - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Action 1674467578 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Re-check the kennitala, confirm in your name and send the authorization of this company to Maventa. Icelandic companies cannot sign by e-mail.</source>
+          <target>Athuga kennitöluna aftur, staðfesta í þínu nafni og senda auðkenningu þessa fyrirtækis til Maventa. Íslensk fyrirtæki geta ekki undirritað með tölvupósti.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Athuga kennitöluna aftur, staðfesta í þínu nafni og senda auðkenningu þessa fyrirtækis til Maventa. Íslensk fyrirtæki geta ekki undirritað með tölvupósti.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Action ActivateCompany - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Action 1674467578 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirm Company Authorisation</source>
+          <target>Staðfesta auðkenningu fyrirtækis</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesta auðkenningu fyrirtækis</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Action ActivateCompany - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Action 1771369588 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send one authorization for 1 to 50 selected companies that were confirmed separately and share partner, contact e-mail and locale.</source>
+          <target>Senda eina auðkenningu fyrir 1 til 50 valin fyrirtæki sem voru staðfest hvert fyrir sig og deila samstarfsaðila, netfangi tengiliðar og tungumáli.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Senda eina auðkenningu fyrir 1 til 50 valin fyrirtæki sem voru staðfest hvert fyrir sig og deila samstarfsaðila, netfangi tengiliðar og tungumáli.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Action ActivateSelected - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Action 1771369588 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirm Selected Authorisations</source>
+          <target>Staðfesta valdar auðkenningar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesta valdar auðkenningar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Action ActivateSelected - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Action 849759887 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Check the customer kennitala at Maventa. An existing company is linked after your confirmation; a new one is created through the person-approved create on Maventa Approvals.</source>
+          <target>Athugaðu kennitölu viðskiptamannsins hjá Maventa. Fyrirliggjandi fyrirtæki er tengt eftir staðfestingu þína; nýtt er stofnað með stofnun sem einstaklingur samþykkir á síðunni Maventa-samþykktir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Athugaðu kennitölu viðskiptamannsins hjá Maventa. Fyrirliggjandi fyrirtæki er tengt eftir staðfestingu þína; nýtt er stofnað með stofnun sem einstaklingur samþykkir á síðunni Maventa-samþykktir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Action AddCustomer - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Action 849759887 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Add Customer</source>
+          <target>Bæta við viðskiptamanni</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bæta við viðskiptamanni</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Action AddCustomer - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Action 2721633207 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Re-check the kennitala in our own records and confirm this company in your name for a later batch. Nothing is sent.</source>
+          <target>Athuga kennitöluna aftur í eigin gögnum og staðfesta þetta fyrirtæki í þínu nafni fyrir síðari runu. Ekkert er sent.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Athuga kennitöluna aftur í eigin gögnum og staðfesta þetta fyrirtæki í þínu nafni fyrir síðari runu. Ekkert er sent.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Action ConfirmCompany - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Action 2721633207 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Confirm Company for Batch</source>
+          <target>Staðfesta fyrirtæki fyrir runu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesta fyrirtæki fyrir runu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Action ConfirmCompany - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Action 2144283875 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read the actual company state from Maventa. Only UNVERIFIED companies can be activated.</source>
+          <target>Lesa raunverulega stöðu fyrirtækisins frá Maventa. Aðeins fyrirtæki með stöðuna UNVERIFIED er hægt að virkja.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lesa raunverulega stöðu fyrirtækisins frá Maventa. Aðeins fyrirtæki með stöðuna UNVERIFIED er hægt að virkja.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Action RefreshStatus - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Action 2144283875 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Refresh Status</source>
+          <target>Uppfæra stöðu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Uppfæra stöðu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Action RefreshStatus - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 3895995856 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Maventa Company Links</source>
@@ -2102,6 +2336,276 @@
           <target state="translated">Maventa-samstarfsaðili lestur</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Maventa-samstarfsaðili lestur</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet MAV PtnrRead ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 904549807 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies when the authorization request expires, 15 minutes after preparation. Prepare a new request after expiry or a credential change.</source>
+          <target>Tilgreinir hvenær auðkenningarbeiðnin rennur út, 15 mínútum eftir undirbúning. Undirbúðu nýja beiðni eftir að hún rennur út eða auðkennum er breytt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvenær auðkenningarbeiðnin rennur út, 15 mínútum eftir undirbúning. Undirbúðu nýja beiðni eftir að hún rennur út eða auðkennum er breytt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Expires At - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 904549807 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Expires At</source>
+          <target>Rennur út</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Rennur út</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Expires At - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 831361042 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the binding to the prepared payload, company and credential revision. No secret value is stored.</source>
+          <target>Tilgreinir bindingu við undirbúin gögn, fyrirtæki og útgáfu auðkenna. Ekkert leynilegt gildi er vistað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir bindingu við undirbúin gögn, fyrirtæki og útgáfu auðkenna. Ekkert leynilegt gildi er vistað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Preparation Key - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 831361042 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Preparation Key</source>
+          <target>Lykill undirbúnings</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lykill undirbúnings</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Preparation Key - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 1559042574" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The authorization request has expired. Requests are valid for 15 minutes after preparation; prepare a new request. Nothing was sent.</source>
+          <target>Auðkenningarbeiðnin er útrunnin. Beiðnir gilda í 15 mínútur eftir undirbúning; undirbúðu nýja beiðni. Ekkert var sent.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Auðkenningarbeiðnin er útrunnin. Beiðnir gilda í 15 mínútur eftir undirbúning; undirbúðu nýja beiðni. Ekkert var sent.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType ExpiredErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 1867977106" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The authorization payload, company or credentials changed after preparation. Prepare a new request and confirm it again. Nothing was sent.</source>
+          <target>Gögnum auðkenningarbeiðninnar, fyrirtækinu eða auðkennum var breytt eftir undirbúning. Undirbúðu nýja beiðni og staðfestu hana aftur. Ekkert var sent.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gögnum auðkenningarbeiðninnar, fyrirtækinu eða auðkennum var breytt eftir undirbúning. Undirbúðu nýja beiðni og staðfestu hana aftur. Ekkert var sent.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType PreparationChangedErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3424648364 - NamedType 3168094793" size-unit="char" translate="yes" xml:space="preserve">
+          <source>no connection</source>
+          <target state="translated">engin tenging</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=engin tenging</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa HTTP ori - NamedType NoConnectionTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 589424637 - NamedType 2454344001" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Assign the explicit partner read capability MAV PtnrRead ori.</source>
+          <target>Úthlutaðu skýrri samstarfsheimild til lesturs, MAV PtnrRead ori.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Úthlutaðu skýrri samstarfsheimild til lesturs, MAV PtnrRead ori.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav BillCounts Get Impl ori - NamedType CapabilityNextStepLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 589424637 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read billed Maventa transaction counts of a partner for one month, with the latest complete month.</source>
+          <target>Lesa færslufjölda Maventa-samstarfsaðila til reikningsgerðar fyrir einn mánuð, ásamt síðasta fullgerða mánuði.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lesa færslufjölda Maventa-samstarfsaðila til reikningsgerðar fyrir einn mánuð, ásamt síðasta fullgerða mánuði.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav BillCounts Get Impl ori - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 589424637 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa billing, transaction counts, partner, latest complete month</source>
+          <target>Maventa-reikningar, færslufjöldi, samstarfsaðili, síðasti fullgerði mánuður</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Maventa-reikningar, færslufjöldi, samstarfsaðili, síðasti fullgerði mánuður</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav BillCounts Get Impl ori - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3274616623 - NamedType 3077912804" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The month %1 is in the future. Use the current month or an earlier month.</source>
+          <target>Mánuðurinn %1 er í framtíðinni. Notaðu yfirstandandi mánuð eða fyrri mánuð.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = month as YYYY-MM, is-IS=Mánuðurinn %1 er í framtíðinni. Notaðu yfirstandandi mánuð eða fyrri mánuð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Billing Mgt ori - NamedType FutureErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3274616623 - NamedType 1277429285" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The request must contain partnerCode (1 to 20 characters), year (integer) and month (integer 1 to 12) and only the documented fields. Correct the request and try again.</source>
+          <target>Beiðnin verður að innihalda partnerCode (1 til 20 stafi), year (heiltölu) og month (heiltölu 1 til 12) og aðeins skjalfesta reiti. Leiðréttu beiðnina og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Beiðnin verður að innihalda partnerCode (1 til 20 stafi), year (heiltölu) og month (heiltölu 1 til 12) og aðeins skjalfesta reiti. Leiðréttu beiðnina og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Billing Mgt ori - NamedType InputErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3274616623 - NamedType 1830641468" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa billing read %1 returned an invalid answer. No partial result was returned. Read again later.</source>
+          <target>Lestur Maventa-reikninga %1 skilaði ógildu svari. Engu hlutasvari var skilað. Lestu aftur síðar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = fixed read path, is-IS=Lestur Maventa-reikninga %1 skilaði ógildu svari. Engu hlutasvari var skilað. Lestu aftur síðar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Billing Mgt ori - NamedType InvalidAnswerErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3274616623 - NamedType 4218739489" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa did not report a valid latest complete billing month. No result was returned. Read again later.</source>
+          <target>Maventa skilaði ekki gildum síðasta fullgerðum reikningsmánuði. Engu var skilað. Lestu aftur síðar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Maventa skilaði ekki gildum síðasta fullgerðum reikningsmánuði. Engu var skilað. Lestu aftur síðar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Billing Mgt ori - NamedType MarkerErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3274616623 - NamedType 2753774760" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The Maventa partner connection is missing, not enabled or incomplete. Complete Maventa Partner Setup and try again.</source>
+          <target>Maventa-samstarfstengingin vantar, er ekki virk eða er ófullgerð. Ljúktu uppsetningu Maventa-samstarfsaðila og reyndu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Maventa-samstarfstengingin vantar, er ekki virk eða er ófullgerð. Ljúktu uppsetningu Maventa-samstarfsaðila og reyndu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Billing Mgt ori - NamedType NotConfiguredErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3274616623 - NamedType 4252454078" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1: Maventa no longer keeps the billing report of %2. The oldest month that can be read is %3. Use that month or a newer one.</source>
+          <target>%1: Maventa geymir ekki lengur reikningsskýrslu %2. Elsti mánuðurinn sem hægt er að lesa er %3. Notaðu þann mánuð eða nýrri.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = fixed error code, %2 = requested month as YYYY-MM, %3 = oldest readable month as YYYY-MM, is-IS=%1: Maventa geymir ekki lengur reikningsskýrslu %2. Elsti mánuðurinn sem hægt er að lesa er %3. Notaðu þann mánuð eða nýrri.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Billing Mgt ori - NamedType PeriodUnavailableErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3274616623 - NamedType 2732635145" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa billing read %1 failed (HTTP %2, code %3). Check the partner connection and its billing scope, then read again later.</source>
+          <target>Lestur Maventa-reikninga %1 mistókst (HTTP %2, kóði %3). Athugaðu samstarfstenginguna og reikningsheimild hennar og lestu aftur síðar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = fixed read path, %2 = status, %3 = sanitized code, is-IS=Lestur Maventa-reikninga %1 mistókst (HTTP %2, kóði %3). Athugaðu samstarfstenginguna og reikningsheimild hennar og lestu aftur síðar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Billing Mgt ori - NamedType ReadErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3424648364 - NamedType 1976387768" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Billing reports are available only in the Test environment until the production release of Bifrost Maventa.</source>
+          <target>Reikningsskýrslur eru aðeins í boði í Prófunarumhverfi þar til útgáfa Bifrost Maventa í raunumhverfi liggur fyrir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Reikningsskýrslur eru aðeins í boði í Prófunarumhverfi þar til útgáfa Bifrost Maventa í raunumhverfi liggur fyrir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa HTTP ori - NamedType BillingTestOnlyErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1247802493 - NamedType 2365741755" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Billing Company Reference of partner connection %1 is blank. Open Maventa Partner Setup and fill it in; it may be the same company as the partner company.</source>
+          <target>Tilvísun reikningsfyrirtækis samstarfstengingarinnar %1 er auð. Opnaðu Uppsetningu Maventa-samstarfsaðila og fylltu hana út; hún má vera sama fyrirtæki og fyrirtæki samstarfsaðilans.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = connection code, is-IS=Tilvísun reikningsfyrirtækis samstarfstengingarinnar %1 er auð. Opnaðu Uppsetningu Maventa-samstarfsaðila og fylltu hana út; hún má vera sama fyrirtæki og fyrirtæki samstarfsaðilans.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Token ori - NamedType BillingReferenceMissingErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1247802493 - NamedType 2297265871" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The scope billing:reports is available only to partner connections.</source>
+          <target>Heimildin billing:reports er aðeins í boði fyrir samstarfstengingar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Heimildin billing:reports er aðeins í boði fyrir samstarfstengingar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Token ori - NamedType BillingScopeAloneErr</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa Billing Counts</source>
+          <target>Maventa-reikningsfjöldi</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Maventa-reikningsfjöldi</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - NamedType 2266898344" size-unit="char" translate="yes" xml:space="preserve">
+          <source>You need the permission set MAV PtnrRead ori to read Maventa billing counts.</source>
+          <target>Þú þarft heimildasafnið MAV PtnrRead ori til að lesa Maventa-reikningsfjölda.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þú þarft heimildasafnið MAV PtnrRead ori til að lesa Maventa-reikningsfjölda.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - NamedType NoCapabilityErr</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - NamedType 878188361" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The latest complete month at Maventa is older than the previous month. Treat the numbers as incomplete.</source>
+          <target>Síðasti fullgerði mánuður hjá Maventa er eldri en síðasti mánuður. Líttu á tölurnar sem ófullgerðar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Síðasti fullgerði mánuður hjá Maventa er eldri en síðasti mánuður. Líttu á tölurnar sem ófullgerðar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - NamedType StaleNoticeLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Control 4196529918 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Completeness</source>
+          <target>Fullgerð gögn</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fullgerð gögn</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control Completeness - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Control 372329868 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the latest month for which Maventa reports complete data (YYYY-MM).</source>
+          <target>Tilgreinir síðasta mánuð sem Maventa skilar fullgerðum gögnum fyrir (ÁÁÁÁ-MM).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir síðasta mánuð sem Maventa skilar fullgerðum gögnum fyrir (ÁÁÁÁ-MM).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control LatestCompleteMonthField - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Control 372329868 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Latest Complete Month</source>
+          <target>Síðasti fullgerði mánuður</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Síðasti fullgerði mánuður</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control LatestCompleteMonthField - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Control 4204945266 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies that the month is newer than the latest complete month. An empty answer is then no proof of zero charges.</source>
+          <target>Tilgreinir að mánuðurinn er nýrri en síðasti fullgerði mánuður. Tómt svar sannar þá ekki að engin gjöld séu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að mánuðurinn er nýrri en síðasti fullgerði mánuður. Tómt svar sannar þá ekki að engin gjöld séu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control ProvisionalField - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Control 4204945266 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Provisional</source>
+          <target>Til bráðabirgða</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Til bráðabirgða</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control ProvisionalField - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Control 3125051687 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies that the latest complete month at Maventa is older than the previous month.</source>
+          <target>Tilgreinir að síðasti fullgerði mánuður hjá Maventa er eldri en síðasti mánuður.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að síðasti fullgerði mánuður hjá Maventa er eldri en síðasti mánuður.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control StaleNotice - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Control 2086537869 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the sum of the counts of rows that have no company link for this partner. No names are shown.</source>
+          <target>Tilgreinir summu fjölda lína sem hafa enga fyrirtækjatengingu fyrir þennan samstarfsaðila. Engin nöfn eru sýnd.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir summu fjölda lína sem hafa enga fyrirtækjatengingu fyrir þennan samstarfsaðila. Engin nöfn eru sýnd.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control UnlinkedCountField - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Control 2086537869 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Unlinked Count</source>
+          <target>Ótengdur fjöldi</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ótengdur fjöldi</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control UnlinkedCountField - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Control 3351914939 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Request</source>
+          <target>Beiðni</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Beiðni</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control Request - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Control 1433287590 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the calendar month (1 to 12) to read.</source>
+          <target>Tilgreinir almanaksmánuðinn (1 til 12) sem lesa á.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir almanaksmánuðinn (1 til 12) sem lesa á.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control MonthField - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Control 1433287590 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Month</source>
+          <target>Mánuður</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Mánuður</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control MonthField - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Control 523405955 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the partner connection to read the billing counts of.</source>
+          <target>Tilgreinir samstarfstenginguna sem lesa á reikningsfjölda fyrir.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir samstarfstenginguna sem lesa á reikningsfjölda fyrir.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control PartnerCodeField - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Control 523405955 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Partner Code</source>
+          <target>Kóði samstarfsaðila</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kóði samstarfsaðila</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control PartnerCodeField - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Control 1257699511 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the calendar year of the month to read.</source>
+          <target>Tilgreinir almanaksár mánaðarins sem lesa á.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir almanaksár mánaðarins sem lesa á.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control YearField - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Control 1257699511 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Year</source>
+          <target>Ár</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ár</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control YearField - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Control 2099597673 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Transactions</source>
+          <target>Færslur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Færslur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control Transactions - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Control 2466856067 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies how many times the action was billed in the month.</source>
+          <target>Tilgreinir hversu oft aðgerðin var gjaldfærð í mánuðinum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hversu oft aðgerðin var gjaldfærð í mánuðinum.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control CountField - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Control 2466856067 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Count</source>
+          <target>Fjöldi</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fjöldi</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control CountField - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Control 3308554270 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the type of the billed action.</source>
+          <target>Tilgreinir tegund gjaldfærðu aðgerðarinnar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir tegund gjaldfærðu aðgerðarinnar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control TypeField - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Control 3308554270 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Type</source>
+          <target>Tegund</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tegund</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Control TypeField - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Action 66562478 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Reads the billed counts of the month from Maventa. Nothing is changed at Maventa.</source>
+          <target>Les gjaldfærðan fjölda mánaðarins frá Maventa. Engu er breytt hjá Maventa.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Les gjaldfærðan fjölda mánaðarins frá Maventa. Engu er breytt hjá Maventa.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Action ReadCounts - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2170788533 - Action 66562478 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read Counts</source>
+          <target>Lesa fjölda</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lesa fjölda</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Action ReadCounts - Property Caption</note>
         </trans-unit>
       </group>
     </body>
