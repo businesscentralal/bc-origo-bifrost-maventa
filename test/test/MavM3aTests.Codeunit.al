@@ -579,6 +579,69 @@ codeunit 99620 "Mav M3a Tests ori"
         UiFixture := false;
     end;
 
+    /// <summary>AC02: public help dispatch accepts the contract and returns localized chapters without provider calls.</summary>
+    [Test]
+    procedure Scenario_AC02_PublicHelp_LocalizedContract()
+    var
+        Dispatcher: Codeunit "Dispatcher ori";
+        RequestContent: BigText;
+        ResponseContent: BigText;
+        Response: JsonObject;
+        Details: JsonObject;
+        Chapter: JsonObject;
+        Entries: JsonArray;
+        Entry: JsonToken;
+        ContentType: Text[100];
+        ResponseText: Text;
+        EnglishOverview: Text;
+        EnglishNotes: Text;
+        EnglishParameter: Text;
+        OriginalLanguage: Integer;
+    begin
+        // Story #20 AC02 | Time: none | Risk: runtime contract validation must run through public help dispatch.
+        OriginalLanguage := GlobalLanguage();
+        foreach Lcid in Languages() do begin
+            // [GIVEN] A caller with the send capability and a full-help request.
+            Initialize(false);
+            GlobalLanguage(Lcid);
+            Clear(RequestContent);
+            Clear(ResponseContent);
+            RequestContent.AddText('{"detail":"full"}');
+
+            // [WHEN] Foundation validates and renders this type's complete contract.
+            Dispatcher.Execute(Enum::"Message Type ori"::"Help.Implementation.Get", Enum::"Message Version ori"::"1.0",
+                'Maventa.Invoice.Send', 'X-M3A-TEST', 'text/json', RequestContent, ResponseContent, ContentType, false);
+            ResponseContent.GetSubText(ResponseText, 1);
+            Response.ReadFrom(ResponseText);
+
+            // [THEN] The help succeeds, uses valid protocol metadata, and translates the contract prose.
+            Assert.AreEqual('Success', Response.GetText('status'), 'Public help accepts the send contract.');
+            Entries := Response.GetArray('result');
+            Entries.Get(0, Entry);
+            Details := Entry.AsObject();
+            Entries := Details.GetArray('errors');
+            Entries.Get(0, Entry);
+            Assert.AreEqual('BusinessCentralError', Entry.AsObject().GetText('code'), 'Validation failures use the Foundation error code.');
+            Chapter := Details.GetObject('effect');
+            Assert.AreEqual('write', Chapter.GetText('effect'), 'The send contract declares a write.');
+            Entries := Details.GetArray('parameters');
+            Entries.Get(0, Entry);
+            Chapter := Entry.AsObject();
+            if Lcid = 1033 then begin
+                EnglishOverview := Details.GetText('overview');
+                EnglishNotes := Details.GetText('notes');
+                EnglishParameter := Chapter.GetText('description');
+            end else begin
+                Assert.AreNotEqual(EnglishOverview, Details.GetText('overview'), 'Overview is localized.');
+                Assert.AreNotEqual(EnglishNotes, Details.GetText('notes'), 'Notes are localized.');
+                Assert.AreNotEqual(EnglishParameter, Chapter.GetText('description'), 'Parameter help is localized.');
+            end;
+            Assert.AreEqual(0, Calls, 'Help makes no provider call.');
+            Cleanup();
+        end;
+        GlobalLanguage(OriginalLanguage);
+    end;
+
     /// <summary>Removes only the synthetic UI fixture and its local setup, approval and source record.</summary>
     [Test]
     procedure UI_CleanupFixture()
