@@ -17,6 +17,12 @@ enumextension 10075950 "Maventa Message Types ori" extends "Message Type ori"
         Caption = 'Maventa.Vendor.Link', Locked = true;
         Implementation = "Msg Interface ori" = "Mav Vendor Link Impl ori", "Msg Discovery ori" = "Mav Vendor Link Impl ori", "Msg Contract ori" = "Mav Vendor Link Impl ori";
     }
+    /// <summary>Maventa.BillingCounts.Get reads billed counts of a partner connection; it is partner read only.</summary>
+    value(10076462; "Maventa.BillingCounts.Get")
+    {
+        Caption = 'Maventa.BillingCounts.Get', Locked = true;
+        Implementation = "Msg Interface ori" = "Mav BillCounts Get Impl ori", "Msg Discovery ori" = "Mav BillCounts Get Impl ori", "Msg Contract ori" = "Mav BillCounts Get Impl ori";
+    }
     /// <summary>Maventa.Receivers.Lookup is a chargeable read with the customer connection only.</summary>
     value(10076413; "Maventa.Receivers.Lookup")
     {
