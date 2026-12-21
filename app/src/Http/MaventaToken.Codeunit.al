@@ -297,6 +297,28 @@ codeunit 10075952 "Maventa Token ori"
         exit(AcquireToken(true, PartnerCode, BillingScopeTok));
     end;
 
+    /// <summary>Checks the real send capability before intent access or invoice HTTP.</summary>
+    internal procedure HasSendCapability(): Boolean
+    var
+        Exchange: Record "Maventa Exchange Entry ori";
+    begin
+        exit(Exchange.ReadPermission());
+    end;
+
+    /// <summary>Refuses invoice operations unless the caller has the send capability.</summary>
+    internal procedure CheckSendCapability()
+    begin
+        if not HasSendCapability() then
+            Error(NoCustomerCapabilityErr);
+    end;
+
+    /// <summary>Obtains the fixed invoice:send scope, also used to read sent invoices during reconciliation.</summary>
+    internal procedure GetInvoiceToken(ConnectionCode: Code[20]): SecretText
+    begin
+        CheckSendCapability();
+        exit(AcquireToken(false, ConnectionCode, 'invoice:send'));
+    end;
+
     /// <summary>Acquires a fixed read scope of the M2 lookups and validation (lookup or validate), after checking the customer read capability.</summary>
     /// <param name="ConnectionCode">The customer connection code.</param>
     /// <param name="Scope">Exactly lookup or validate.</param>

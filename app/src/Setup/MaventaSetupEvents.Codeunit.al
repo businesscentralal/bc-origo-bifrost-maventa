@@ -31,7 +31,7 @@ codeunit 10075954 "Maventa Setup Events ori"
     [EventSubscriber(ObjectType::Table, Database::"Message Argument ori", OnAfterIsTableReadRestrictedForDataRecords, '', false, false)]
     local procedure OnAfterIsTableReadRestricted(TableNo: Integer; var IsRestricted: Boolean)
     begin
-        if TableNo in [Database::"Maventa Partner Setup ori", Database::"Maventa Approval ori"] then
+        if TableNo in [Database::"Maventa Partner Setup ori", Database::"Maventa Approval ori", Database::"Maventa Exchange Entry ori"] then
             IsRestricted := true;
     end;
 
@@ -40,7 +40,7 @@ codeunit 10075954 "Maventa Setup Events ori"
     var
         MaventaSetup: Record "Maventa Setup ori";
     begin
-        if TableNo in [Database::"Maventa Partner Setup ori", Database::"Maventa Approval ori"] then begin
+        if TableNo in [Database::"Maventa Partner Setup ori", Database::"Maventa Approval ori", Database::"Maventa Exchange Entry ori"] then begin
             IsRestricted := true;
             exit;
         end;
@@ -57,6 +57,6 @@ codeunit 10075954 "Maventa Setup Events ori"
     /// <returns>Boolean. True for Maventa Setup ori, Maventa Partner Setup ori and Maventa Approval ori.</returns>
     procedure IsMaventaTable(TableNo: Integer): Boolean
     begin
-        exit(TableNo in [Database::"Maventa Setup ori", Database::"Maventa Partner Setup ori", Database::"Maventa Approval ori", Database::"Maventa Company Link ori"]);
+        exit(TableNo in [Database::"Maventa Setup ori", Database::"Maventa Partner Setup ori", Database::"Maventa Approval ori", Database::"Maventa Company Link ori", Database::"Maventa Exchange Entry ori"]);
     end;
 }

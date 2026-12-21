@@ -79,6 +79,14 @@ Allocated objects (record every new id here):
 | Test permission set | 99603 | Maventa NoAppSet ori (restricted tests without the NAV App Setting read, #13) |
 | Test codeunit | 99607 | Mav HttpBlock Tests ori |
 
+| Table | 10075928 | Maventa Exchange Entry ori |
+| Page | 10075936 | Maventa Exchange Log ori |
+| Enum | 10075947 | Maventa Exchange State ori |
+| Codeunit | 10075955 | Maventa Send Mgt ori |
+| Permission set | 10075962 | MAV Send ori |
+| Codeunit / enum value | 10076417 | Mav Inv Send Impl ori / Maventa.Invoice.Send |
+| Test codeunit | 99620 | Mav M3a Tests ori |
+
 The test permission set 99601 was ruled on 16.12.2026 (issue #1). Its name is "Maventa Test ori" because permission set names are limited to 20 characters.
 
 The set includes `Extension Management - Read` (Architect ruling 16.12.2026, extends the 16.12.2026 ruling on issue #1 for this one set): the restricted tests need the indirect read on NAV App Installed App. It is test-only, read-only and grants no Maventa or customer-data rights. No other Microsoft set is added.

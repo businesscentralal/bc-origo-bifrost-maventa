@@ -24,6 +24,7 @@ permissionset 99601 "Maventa Test ori"
         codeunit "Mav M1b Tests ori" = X,
         codeunit "Mav P4 Tests ori" = X,
         codeunit "Mav M2 Tests ori" = X,
+        codeunit "Mav M3a Tests ori" = X,
         codeunit "Mav P1a Tests ori" = X,
         codeunit "Mav HttpBlock Tests ori" = X,
         codeunit "Library Assert" = X,

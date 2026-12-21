@@ -83,4 +83,12 @@ enumextension 10075950 "Maventa Message Types ori" extends "Message Type ori"
         Caption = 'Maventa.PartnerCompany.Status', Locked = true;
         Implementation = "Msg Interface ori" = "Mav PtnrCo Status Impl ori", "Msg Discovery ori" = "Mav PtnrCo Status Impl ori", "Msg Contract ori" = "Mav PtnrCo Status Impl ori";
     }
+    /// <summary>Person-approved invoice or credit memo send with durable UUID reconciliation.</summary>
+    value(10076417; "Maventa.Invoice.Send")
+    {
+        Caption = 'Maventa.Invoice.Send', Locked = true;
+        Implementation = "Msg Interface ori" = "Mav Inv Send Impl ori",
+                         "Msg Discovery ori" = "Mav Inv Send Impl ori",
+                         "Msg Contract ori" = "Mav Inv Send Impl ori";
+    }
 }
