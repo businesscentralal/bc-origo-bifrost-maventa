@@ -240,6 +240,7 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         Cursor: Record "Maventa Poll Cursor ori";
         Existing: Record "Maventa Exchange Entry ori";
         IncomingDocument: Record "Incoming Document";
+        LastDocument: Record "Incoming Document";
         Attachment: Record "Incoming Document Attachment";
         Staging: Codeunit "Blob Staging ori";
         Blob: Codeunit "Temp Blob";
@@ -276,7 +277,12 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         Clear(Entry.Payload);
         Payload.Get('files', Files);
         IncomingDocument.Init();
-        IncomingDocument."Entry No." := 0;
+        LastDocument.ReadIsolation := IsolationLevel::UpdLock;
+        LastDocument.SetFilter("Entry No.", '<%1', 2000000000); // demo data may sit at the top of the integer range; +1 there would overflow
+        if LastDocument.FindLast() then
+            IncomingDocument."Entry No." := LastDocument."Entry No." + 1
+        else
+            IncomingDocument."Entry No." := 1;
         IncomingDocument.Description := CopyStr(Payload.GetText('number'), 1, MaxStrLen(IncomingDocument.Description));
         IncomingDocument."Created Date-Time" := CurrentDateTime();
         IncomingDocument."Created By User ID" := UserSecurityId();
