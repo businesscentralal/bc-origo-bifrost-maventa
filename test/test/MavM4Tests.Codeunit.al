@@ -227,6 +227,59 @@ codeunit 99609 "Mav M4 Tests ori"
         Cleanup();
     end;
 
+    /// <summary>AC3: an acknowledgment attempt that may still be in flight (another connection) is neither reconciled nor repeated; an abandoned one is reconciled.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Scenario_AC03_InFlightAttemptNotRepeated()
+    var
+        Exchange: Record "Maventa Exchange Entry ori";
+        Response: JsonObject;
+        Ids: JsonArray;
+    begin
+        Initialize(Enum::"Maventa Receive Owner ori"::Maventa, true);
+        PatchStatus := 503;
+        Window();
+        RunApproved();
+        Assert.AreEqual(1, Patches, 'One attempt.');
+        Exchange.SetRange("Connection Code", ConnectionCode);
+        Exchange.FindFirst();
+        Exchange."Attempted At" := CurrentDateTime();
+        Exchange.Modify();
+        Commit();
+        PatchStatus := 204;
+        Clear(Request);
+        Request.Add('connectionCode', ConnectionCode);
+        Ids.Add(LowerCase(Format(InvoiceId, 0, 4)));
+        Request.Add('invoiceIds', Ids);
+        Response := RunApproved();
+        Assert.AreEqual(1, Patches, 'An attempt in flight is never sent beside.');
+        Assert.AreEqual(1, Response.GetInteger('pendingAcknowledgments'), 'Still pending.');
+        Exchange.Get(Exchange."Entry Id");
+        Assert.AreEqual(Exchange.State::AckPending, Exchange.State, 'Untouched while in flight.');
+        Exchange."Attempted At" := CurrentDateTime() - 3600000;
+        Exchange.Modify();
+        Commit();
+        Clear(Request);
+        Clear(Ids);
+        Request.Add('connectionCode', ConnectionCode);
+        Ids.Add(LowerCase(Format(InvoiceId, 0, 4)));
+        Request.Add('invoiceIds', Ids);
+        Response := RunApproved();
+        Assert.AreEqual(2, Patches, 'An abandoned attempt is reconciled and sent once.');
+        Assert.AreEqual(0, Response.GetInteger('pendingAcknowledgments'), 'Handled.');
+        Assert.AreEqual(1, Documents(), 'Import never repeated.');
+        Cleanup();
+    end;
+
+    /// <summary>The poll cursor controls the receive window: generic record writes are restricted even with force.</summary>
+    [Test]
+    procedure Scenario_PollCursor_GenericWriteRestricted()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+    begin
+        Assert.IsTrue(TempArgument.IsTableWriteRestrictedForDataRecords(Database::"Maventa Poll Cursor ori", true), 'Force never bypasses the cursor write restriction.');
+    end;
+
     /// <summary>AC3: a local failure (no files) makes no HANDLED call, no record and does not move the cursor.</summary>
     [Test]
     [HandlerFunctions('ConfirmPerson')]

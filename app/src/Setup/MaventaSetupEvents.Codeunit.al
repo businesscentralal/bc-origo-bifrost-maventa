@@ -54,9 +54,9 @@ codeunit 10075954 "Maventa Setup Events ori"
 
     /// <summary>Tells whether a table is one of the Maventa control tables.</summary>
     /// <param name="TableNo">The table number.</param>
-    /// <returns>Boolean. True for Maventa Setup ori, Maventa Partner Setup ori and Maventa Approval ori.</returns>
+    /// <returns>Boolean. True for Maventa Setup ori, Maventa Partner Setup ori and Maventa Approval ori, Maventa Company Link ori, Maventa Exchange Entry ori and Maventa Poll Cursor ori.</returns>
     procedure IsMaventaTable(TableNo: Integer): Boolean
     begin
-        exit(TableNo in [Database::"Maventa Setup ori", Database::"Maventa Partner Setup ori", Database::"Maventa Approval ori", Database::"Maventa Company Link ori", Database::"Maventa Exchange Entry ori"]);
+        exit(TableNo in [Database::"Maventa Setup ori", Database::"Maventa Partner Setup ori", Database::"Maventa Approval ori", Database::"Maventa Company Link ori", Database::"Maventa Exchange Entry ori", Database::"Maventa Poll Cursor ori"]);
     end;
 }

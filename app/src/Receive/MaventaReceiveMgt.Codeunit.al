@@ -401,6 +401,11 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         AccessToken := Tokens.GetCustomerScopeToken(Setup.Code, 'invoice:send invoice:receive');
         Path := '/v1/invoices/' + LowerCase(Format(Entry."Provider Document Id", 0, 4));
         if Entry."Error Code" = AckUnknownTok then begin
+            // An attempt younger than the send timeout plus one minute may still be on its way to the provider (another connection of the same company):
+            // leave it alone, never reconcile or send beside it. Only an abandoned attempt (older, or finished without an answer) is reconciled.
+            if Entry."Attempted At" <> 0DT then // AL does not short-circuit: 0DT plus milliseconds is an invalid date
+                if CurrentDateTime() <= Entry."Attempted At" + Setup."Timeout Milliseconds" + 60000 then
+                    exit;
             if not TryReconcile(Setup, Entry, Handled) then
                 exit; // still unclear: never assume, never send again before a successful read
             if Handled then begin
@@ -419,6 +424,7 @@ codeunit 10075956 "Maventa Receive Mgt ori"
             MarkHandled(Entry, StatusCode);
             exit;
         end;
+        Entry."Attempted At" := 0DT; // the attempt has ended without a confirmed answer: a later call may reconcile it
         Entry."Last HTTP Status" := StatusCode;
         if StatusCode in [400, 401, 403, 404, 409, 422] then
             Entry."Error Code" := AckRefusedTok;
