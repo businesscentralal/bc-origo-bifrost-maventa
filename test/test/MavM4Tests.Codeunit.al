@@ -115,6 +115,7 @@ codeunit 99609 "Mav M4 Tests ori"
             Assert.AreEqual(1, Response.GetArray('duplicates').Count(), 'Overlap is a duplicate.');
             Clear(Request);
             Request.Add('connectionCode', ConnectionCode);
+            Clear(Ids);
             Ids.Add(LowerCase(Format(InvoiceId, 0, 4)));
             Request.Add('invoiceIds', Ids);
             Response := RunApproved();
@@ -165,6 +166,7 @@ codeunit 99609 "Mav M4 Tests ori"
             Assert.IsTrue(Exchange.Acknowledged, 'Acknowledged.');
             Clear(Request);
             Request.Add('connectionCode', ConnectionCode);
+            Clear(Ids);
             Ids.Add(LowerCase(Format(InvoiceId, 0, 4)));
             Request.Add('invoiceIds', Ids);
             Response := RunApproved();
