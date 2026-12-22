@@ -22,6 +22,7 @@ codeunit 10075952 "Maventa Token ori"
         VendorSuffixTok: Label 'VENDOR', Locked = true;
         GlobalScopeTok: Label 'global', Locked = true;
         CompanyWriteScopeTok: Label 'company:write', Locked = true;
+        CompanyReadScopeTok: Label 'company:read', Locked = true;
         PublicTokenBodyTok: Label 'grant_type=client_credentials&scope=%1', Locked = true;
         TokenPathTok: Label '/oauth2/token', Locked = true;
         CurrentPathTok: Label '/oauth2/current', Locked = true;
@@ -381,6 +382,31 @@ codeunit 10075952 "Maventa Token ori"
     /// <returns>SecretText. The bearer token.</returns>
     [NonDebuggable]
     internal procedure GetLinkWriteToken(ConnectionCode: Code[20]; ProviderCompanyId: Guid; UserSecretCode: Code[50]): SecretText
+    begin
+        CheckCapability(true);
+        exit(AcquireLinkToken(ConnectionCode, ProviderCompanyId, UserSecretCode, CompanyWriteScopeTok));
+    end;
+
+    /// <summary>
+    /// Acquires exactly company:read in the context of one company with the key of the user that Maventa support added to it. The token
+    /// is never cached, so it never mixes with the partner token cache. Requires the partner-read capability.
+    /// </summary>
+    /// <param name="ConnectionCode">The partner connection code (vendor key and environment).</param>
+    /// <param name="ProviderCompanyId">The provider company id.</param>
+    /// <param name="UserSecretCode">The user key reference.</param>
+    /// <returns>SecretText. The bearer token.</returns>
+    [NonDebuggable]
+    internal procedure GetLinkReadToken(ConnectionCode: Code[20]; ProviderCompanyId: Guid; UserSecretCode: Code[50]): SecretText
+    var
+        Link: Record "Maventa Company Link ori";
+    begin
+        if not Link.ReadPermission() then
+            Error(NoPartnerCapabilityErr);
+        exit(AcquireLinkToken(ConnectionCode, ProviderCompanyId, UserSecretCode, CompanyReadScopeTok));
+    end;
+
+    [NonDebuggable]
+    local procedure AcquireLinkToken(ConnectionCode: Code[20]; ProviderCompanyId: Guid; UserSecretCode: Code[50]; Scope: Text): SecretText
     var
         SecretStore: Codeunit "Secret Store ori";
         Token: SecretText;
@@ -396,10 +422,7 @@ codeunit 10075952 "Maventa Token ori"
         ExpiresAt: DateTime;
         ExpiresIn: Integer;
         StatusCode: Integer;
-        Scope: Text;
     begin
-        CheckCapability(true);
-        Scope := CompanyWriteScopeTok;
         ReadConnection(true, ConnectionCode, Environment, CompanyReference, TokenCode, ExpiresAt, CachedScopes);
         if Environment <> Environment::Test then
             Error(NotTestEnvironmentErr, ConnectionCode);
@@ -410,10 +433,10 @@ codeunit 10075952 "Maventa Token ori"
         if not SecretStore.TryGet(GetAppId(), KeyCode(true, ConnectionCode, true), VendorKey) then
             Error(KeyMissingErr, VendorKeyDescTxt, ConnectionCode);
         Body := SecretStrSubstNo(TokenBodyTok, Format(ProviderCompanyId, 0, 4).ToLower(), UserKey, Scope, VendorKey);
-        MaventaHttp.Send(Environment, 'POST', TokenPathTok, Body, true, EmptyToken, false, GetTimeout(true, ConnectionCode), true, StrSubstNo(PublicTokenBodyTok, CompanyWriteScopeTok), StatusCode, ResponseText);
+        MaventaHttp.Send(Environment, 'POST', TokenPathTok, Body, true, EmptyToken, false, GetTimeout(true, ConnectionCode), true, StrSubstNo(PublicTokenBodyTok, Scope), StatusCode, ResponseText);
         if (StatusCode < 200) or (StatusCode > 299) then
             Error(TokenRefusedErr, ConnectionCode, StatusCode, SanitizedCode(ResponseText));
-        if not ParseToken(ResponseText, CompanyWriteScopeTok, ConnectionCode, Token, ExpiresIn) then
+        if not ParseToken(ResponseText, Scope, ConnectionCode, Token, ExpiresIn) then
             Error(TokenInvalidErr, ConnectionCode);
         exit(Token);
     end;

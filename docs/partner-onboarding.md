@@ -3,10 +3,20 @@
 1. Open **Maventa Partner Setup** in the management company. Use the Test environment and enter credentials through the secure key dialogs. **Allow HttpClient Requests** must be on for Bifrost Maventa in **Extension Management**; otherwise Business Central blocks every request to Maventa and the app refuses it at once with no retry.
 2. Assign partner read or administration capability explicitly. Customer roles have no partner access.
 3. Open **Maventa Company Links** and choose **Edit List**. Select the partner connection and a customer in this Business Central company, then enter the existing company’s country and business identifier. The stored company-link rows remain read-only.
-4. Choose **Link Existing Company**. The app checks availability, lists companies reachable with the partner key, and asks you to confirm the unique matching company. A reserved identifier alone proves no ownership. The app creates only a local adopted link; it does not change the provider company, users or keys.
+4. Choose **Link Existing Company**. The app checks availability, lists companies reachable with the partner key, and asks you to confirm the unique matching company. A reserved identifier alone proves no ownership. The app creates only a local adopted link; it does not change the provider company, users or keys. A free identifier points you to a new company (step 5 onwards). A reserved company that your key cannot reach needs Maventa partner support (below).
 5. For a new registration, review every field under **Exact Request Draft** on **Maventa Approvals** before approving. Approval binds that draft and the credential revision for fifteen minutes. Changed drafts, expired approvals and foreign connections are refused.
 6. Creation attempts the provider write once. Keep the same approval and onboarding intent during recovery. A company with an uncertain outcome is reconciled through accessible-company reads; an already completed registration only refreshes its actual state.
 7. For an uncertain user creation, obtain the result from Maventa. On **Maventa Approvals**, use **Store User Key** to enter the recovered key in the secure dialog. Use **Close as Not Created** only after Maventa confirms that no user was created. Cancellation preserves the unresolved intent.
 8. Never prepare another user creation while an earlier one is in progress or unknown. Returned keys stay in company-scoped secure storage and never appear in an integration response.
 
 Registration does not legally authorize a company. Creating a genuinely FREE company remains demonstrated with synthetic mocked responses until an authorized free test fixture is available. The runtime catalogue owns the integration contracts and recovery details.
+
+## An existing company that your partner key cannot reach
+
+Maventa has no usable API for taking over an existing company; partner support does it by hand. The app never sends anything to support and does not use the experimental takeover endpoints.
+
+1. Create a Maventa user with `Maventa.PartnerUser.Create`: prepare the draft without `approvalId`, approve it on **Maventa Approvals**, then execute it with the approval id and the same onboarding id. If the outcome is unknown, recover it as in step 7; never create a second user.
+2. Contact Maventa partner support yourself with the user's e-mail, the company name and the registration number.
+3. On **Maventa Company Links**, select the partner connection, the customer and, in **Maventa User**, the user you created. Choose **Mark Request Sent**. The row shows **Waiting for Maventa support**, the date and the user's e-mail.
+4. When support sends the company UUID, select the same customer and user, enter the UUID in **Company UUID** (masked) and choose **Link with Company UUID**. The app reads the company list with that user's key and links only when the company has the registration number on the customer card. Otherwise nothing changes.
+5. The app then reads the company state. Maventa authorizes a company once: an already authorized company is not authorized again. Status reads for this link use the key of that user.
