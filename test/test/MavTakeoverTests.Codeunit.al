@@ -29,6 +29,7 @@ codeunit 99621 "Mav Takeover Tests ori"
         Paths: List of [Text];
         Messages: List of [Text];
         Calls: Integer;
+        CompetingLink: Boolean;
         Lcid: Integer;
         Bound: Boolean;
         ConfirmAnswer: Boolean;
@@ -113,6 +114,30 @@ codeunit 99621 "Mav Takeover Tests ori"
             asserterror PartnerMgt.Adopt(PartnerCode, CustomerNo, 'IS', KennitalaTok);
             Assert.IsTrue(GetLastErrorText().Contains('401'), 'Failed read keeps the sanitized error.');
             AssertSafeError();
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>AC2: a link that another session saves while the status is read refuses the adoption; one company keeps one link.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Adopt_ConcurrentLinkRefused()
+    var
+        Link: Record "Maventa Company Link ori";
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            EnqueueReserved(StrSubstNo(ListTok, CompanyIdTok, KennitalaTok));
+            Enqueue(200, StrSubstNo(StateTok, 'UNVERIFIED'));
+            CompetingLink := true;
+            asserterror PartnerMgt.Adopt(PartnerCode, CustomerNo, 'IS', KennitalaTok);
+            AssertSafeError();
+            Assert.AreEqual(Statuses.Count(), Calls, 'Refused after the status read.');
+            Link.SetRange("Partner Code", PartnerCode);
+            Link.SetRange("Provider Company Id", CompanyGuid());
+            Assert.AreEqual(1, Link.Count(), 'One link per provider company.');
+            Link.FindFirst();
+            Assert.AreEqual(OtherCustomerNo, Link."Customer No.", 'The other session keeps its link.');
             Cleanup();
         end;
     end;
@@ -479,6 +504,7 @@ codeunit 99621 "Mav Takeover Tests ori"
         Clear(Paths);
         Clear(Messages);
         Calls := 0;
+        CompetingLink := false;
     end;
 
     local procedure Enqueue(Status: Integer; Body: Text)
@@ -515,6 +541,29 @@ codeunit 99621 "Mav Takeover Tests ori"
         Body := Bodies.Get(Calls);
         RetryAfter := '0';
         Handled := true;
+    end;
+
+    /// <summary>Stands in for a second session that links the same company to another customer.</summary>
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Maventa Partner Mgt ori", OnAfterAdoptStateRead, '', false, false)]
+    local procedure SaveCompetingLink()
+    var
+        Setup: Record "Maventa Partner Setup ori";
+        Link: Record "Maventa Company Link ori";
+    begin
+        if not CompetingLink then
+            exit;
+        PermissionsMock.Stop();
+        Setup.Get(PartnerCode);
+        Link."Link Id" := CreateGuid();
+        Link."Partner Code" := PartnerCode;
+        Link.Environment := Setup.Environment;
+        Link."Provider Company Id" := CompanyGuid();
+        Link."BC Company Id" := CompanyProperty.Id();
+        Link."Customer No." := OtherCustomerNo;
+        Link.Insert(true);
+        Commit();
+        PermissionsMock.Start();
+        SetRole('MAV PtnrAdmin ori');
     end;
 
     /// <summary>Person confirmation with explicit yes or cancel.</summary>

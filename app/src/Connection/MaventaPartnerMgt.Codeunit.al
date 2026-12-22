@@ -115,7 +115,15 @@ codeunit 10075959 "Maventa Partner Mgt ori"
             Error(AmbiguousErr);
         if not Confirm(AdoptQst, false) then
             exit;
+        Link."Partner Code" := PartnerCode;
+        Link."Provider Company Id" := Seen.Get(1);
+        if not TryReadState(Setup, Link, ProviderState) then
+            Error(AnswerErr);
+        OnAfterAdoptStateRead(PartnerCode, Seen.Get(1));
+
+        // Take the lock only after the provider read, which commits: the duplicate check and the write stay in one transaction.
         LockPartner(PartnerCode);
+        Link.Reset();
         Link.ReadIsolation := IsolationLevel::UpdLock;
         Link.SetRange("Partner Code", PartnerCode);
         Link.SetRange(Environment, Setup.Environment);
@@ -133,8 +141,6 @@ codeunit 10075959 "Maventa Partner Mgt ori"
         Link."User Secret Code" := Setup."User Secret Code";
         Link."Owner Verified" := true;
         Link.Adopted := true;
-        if not TryReadState(Setup, Link, ProviderState) then
-            Error(AnswerErr);
         Link."Provider State" := ProviderState;
         SaveVerified(Link);
         exit(Link."Link Id");
@@ -1018,6 +1024,11 @@ codeunit 10075959 "Maventa Partner Mgt ori"
     end;
 
     /// <summary>Internal failure seam contains no key or payload; public dispatch tests prove durable partial failure.</summary>
+    [InternalEvent(false)]
+    local procedure OnAfterAdoptStateRead(PartnerCode: Code[20]; ProviderId: Guid)
+    begin
+    end;
+
     [InternalEvent(false)]
     local procedure OnBeforeStoreUserKey(var Refuse: Boolean)
     begin
