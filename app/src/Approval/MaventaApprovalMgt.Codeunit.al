@@ -304,6 +304,13 @@ codeunit 10075953 "Maventa Approval Mgt ori"
     [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Approval ori", 'RM')]
     procedure RecordOperationOutcome(Partner: Boolean; Operation: Text[100]; ApprovalId: Guid; State: Enum "Maventa Approval State ori"; StatusCode: Integer; var Approval: Record "Maventa Approval ori")
     begin
+        RecordOperationOutcome(Partner, Operation, ApprovalId, State, StatusCode, '', Approval);
+    end;
+
+    /// <summary>Stores the sanitized reason atomically with its HTTP outcome; absent reasons clear prior ones.</summary>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Approval ori", 'RM')]
+    internal procedure RecordOperationOutcome(Partner: Boolean; Operation: Text[100]; ApprovalId: Guid; State: Enum "Maventa Approval State ori"; StatusCode: Integer; ReasonText: Text[250]; var Approval: Record "Maventa Approval ori")
+    begin
         CheckOperationCapability(Partner, Operation);
         Approval.ReadIsolation := IsolationLevel::UpdLock;
         Approval.Get(ApprovalId);
@@ -313,6 +320,7 @@ codeunit 10075953 "Maventa Approval Mgt ori"
             Approval.State := State;
             Approval."Outcome At" := ApprovalClock();
             Approval."Outcome HTTP Status" := StatusCode;
+            Approval."Refusal Reason" := ReasonText;
             Approval.Modify();
         end;
         Commit();
@@ -328,6 +336,7 @@ codeunit 10075953 "Maventa Approval Mgt ori"
         if (Approval."Connection Kind" <> KindText(false)) or (Approval.Operation <> 'Maventa.Invoice.Reroute') then
             Error(PayloadChangedErr);
         if not (Approval.State in [Approval.State::Completed, Approval.State::Failed]) then begin
+            Approval."Refusal Reason" := '';
             Approval."Reroute Provider State" := CopyStr(ProviderState, 1, MaxStrLen(Approval."Reroute Provider State"));
             Approval."Reroute Action Key" := CopyStr(ActionId, 1, MaxStrLen(Approval."Reroute Action Key"));
             Approval.State := Approval.State::Completed;

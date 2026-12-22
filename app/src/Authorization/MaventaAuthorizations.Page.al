@@ -70,6 +70,13 @@ page 10075938 "Maventa Authorizations ori"
                 field("Acknowledged At"; Rec."Acknowledged At") { Editable = false; }
                 field("Request Id"; Rec."Request Id") { Editable = false; }
                 field("Partner Code"; Rec."Partner Code") { Editable = false; }
+                field("Outcome HTTP Status"; Rec."Outcome HTTP Status") { Editable = false; }
+                field(RefusalReason; Refusal.Display(Rec."Refusal Reason", Rec."Outcome HTTP Status", false))
+                {
+                    Caption = 'Refusal Reason', Comment = 'is-IS=Ástæða höfnunar';
+                    ToolTip = 'Specifies the sanitized reason recorded for the refused call.', Comment = 'is-IS=Tilgreinir hreinsaða ástæðu sem skráð er fyrir höfnun aðgerðar.';
+                    Editable = false;
+                }
                 field(State; Rec.State) { Editable = false; }
                 field("Provider State"; Rec."Provider State") { Editable = false; }
                 field("Contact Email"; Rec."Contact Email") { Editable = false; }
@@ -163,6 +170,7 @@ page 10075938 "Maventa Authorizations ori"
 
     var
         AuthMgt: Codeunit "Maventa Auth Mgt ori";
+        Refusal: Codeunit "Maventa Refusal ori";
         PartnerMgt: Codeunit "Maventa Partner Mgt ori";
         PartnerCode: Code[20];
         CustomerNo: Code[20];

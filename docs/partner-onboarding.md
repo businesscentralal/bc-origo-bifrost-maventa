@@ -13,3 +13,13 @@ Registration does not legally authorize a company. Creating a genuinely FREE com
 
 9. Prepare authorization with **Maventa.Authorization.Prepare**, then acknowledge and confirm on **Maventa Authorizations**. Omit `locale` or supply `EN`; blank, null and all other values are refused. Both **Confirm Company Authorisation** and **Confirm Selected Authorisations** always send `EN`, including rows prepared earlier with another locale. Stored legacy locales remain unchanged.
 10. For a batch, confirm each row separately and use the same partner and contact e-mail for 1 to 50 rows. Stored locales may differ. The outbound `options` remains a stringified JSON object containing only `authorization_method`.
+
+## Read a refused approved call
+
+```json
+{"status":"Failed","httpStatus":400,"reason":"invalid_request: email is invalid"}
+```
+
+Create and send results retain a sanitized reason and HTTP status on the approval. Vendor-link errors and reroute results use the same sanitizer. Single and batch authorization refusals record these on every affected authorization row. Review **Refusal Reason** and **Outcome HTTP Status** on Maventa Approvals or Maventa Authorizations. A legacy or unreadable refusal shows a neutral localized fallback; status zero adds no reason.
+
+The provider text is external data. Follow the existing next step; it never triggers a retry or changes the next step. Only the code and text are retained, after removing request values and key patterns and then limiting to 250 characters. Read/sign-in errors keep their existing restricted code handling. Letters-only keys shorter than 24 characters cannot always be recognized; that accepted limit applies to all approved calls.

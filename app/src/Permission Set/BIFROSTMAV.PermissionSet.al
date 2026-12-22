@@ -9,6 +9,7 @@ permissionset 10075920 "BIFROST MAV ori"
     Access = Public;
     Caption = 'Bifrost Maventa', MaxLength = 30, Comment = 'is-IS=Bifröst - Maventa';
     Permissions =
+        codeunit "Maventa Refusal ori" = X,
         codeunit "Maventa Registration ori" = X,
         codeunit "Maventa App Status ori" = X,
         codeunit "Maventa Setup Events ori" = X;

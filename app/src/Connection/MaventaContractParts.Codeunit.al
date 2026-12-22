@@ -298,7 +298,7 @@ codeunit 10075969 "Maventa Contract Parts ori"
     procedure GetNotes(Link: Boolean; var Notes: Text): Boolean
     begin
         if Link then
-            Notes := 'Writes are sent once per approval, with no automatic retry. A timeout or uncertain HTTP result is preserved as Unknown and reconciled with one bounded vendor-status read. A young claim returns InProgress. A claim older than timeout plus 60 seconds is reconciled. Completed returns Linked; Failed returns the recorded HTTP refusal and needs a new request and approval. Unlink exists only on the Setup page: a person confirms, default Cancel, then one DELETE and one bounded status read. Refresh later if Unknown.'
+            Notes := 'Writes are sent once per approval, with no automatic retry. A timeout or uncertain HTTP result is preserved as Unknown and reconciled with one bounded vendor-status read. A young claim returns InProgress. A claim older than timeout plus 60 seconds is reconciled. Completed returns Linked; Failed returns the recorded HTTP status and sanitized refusal reason (or a localized no-readable-reason fallback) and needs a new request and approval. Unlink exists only on the Setup page: a person confirms, default Cancel, then one DELETE and one bounded status read. Refresh later if Unknown.'
         else
             Notes := 'A request that Business Central blocks (Allow HttpClient Requests off for Bifrost Maventa in Extension Management) is refused at once, with no retry. Every read retries only 429, 500, 503 and transport failures, at most three attempts; a failure reports timeout only when the timeout was reached, else no connection. The result is all or nothing. current.scopes and undocumented current.company_state are ignored. Unknown provider states never imply a link.';
         exit(true);
@@ -725,6 +725,7 @@ codeunit 10075969 "Maventa Contract Parts ori"
         Setup: Record "Maventa Setup ori";
         Approval: Record "Maventa Approval ori";
         Approvals: Codeunit "Maventa Approval Mgt ori";
+        Refusal: Codeunit "Maventa Refusal ori";
         ConnectionCode: Code[20];
         InvoiceId: Guid;
         ApprovalId: Guid;
@@ -733,6 +734,7 @@ codeunit 10075969 "Maventa Contract Parts ori"
         Route: Text;
         CanonicalText: Text;
         PayloadText: Text;
+        ResponseText: Text;
         Path: Text;
         StatusCode: Integer;
         Claimed: Boolean;
@@ -782,7 +784,7 @@ codeunit 10075969 "Maventa Contract Parts ori"
         if not Claimed then
             exit(RerouteResult(InvoiceId, Approval)); // Unknown never sends another PUT, even after successful reads.
         Payload.WriteTo(PayloadText);
-        if not TryRerouteWrite(Setup, Path + '/reroute/' + Route, PayloadText, AccessToken, StatusCode) then
+        if not TryRerouteWrite(Setup, Path + '/reroute/' + Route, PayloadText, AccessToken, StatusCode, ResponseText) then
             StatusCode := 0;
         case StatusCode of
             200, 204:
@@ -791,11 +793,12 @@ codeunit 10075969 "Maventa Contract Parts ori"
                 else
                     Approvals.RecordOperationOutcome(false, 'Maventa.Invoice.Reroute', ApprovalId, Approval.State::Unknown, StatusCode, Approval);
             400, 401, 403, 404, 409, 422:
-                Approvals.RecordOperationOutcome(false, 'Maventa.Invoice.Reroute', ApprovalId, Approval.State::Failed, StatusCode, Approval);
+                Approvals.RecordOperationOutcome(false, 'Maventa.Invoice.Reroute', ApprovalId, Approval.State::Failed, StatusCode, Refusal.Reason(ResponseText, StatusCode, Canonical, '', false), Approval);
             else
                 Approvals.RecordOperationOutcome(false, 'Maventa.Invoice.Reroute', ApprovalId, Approval.State::Unknown, StatusCode, Approval);
         end;
-        exit(RerouteResult(InvoiceId, Approval));
+        Clear(ResponseText);
+        exit(RerouteResult(InvoiceId, Approval, true));
     end;
 
     local procedure CheckRerouteOwner(Setup: Record "Maventa Setup ori"; InvoiceId: Guid)
@@ -841,12 +844,19 @@ codeunit 10075969 "Maventa Contract Parts ori"
     end;
 
     [TryFunction]
-    local procedure TryRerouteWrite(Setup: Record "Maventa Setup ori"; Path: Text; Payload: Text; AccessToken: SecretText; var StatusCode: Integer)
+    local procedure TryRerouteWrite(Setup: Record "Maventa Setup ori"; Path: Text; Payload: Text; AccessToken: SecretText; var StatusCode: Integer; var ResponseText: Text)
     begin
-        Http.RerouteInvoice(Setup, Path, Payload, AccessToken, StatusCode);
+        Http.RerouteInvoice(Setup, Path, Payload, AccessToken, StatusCode, ResponseText);
     end;
 
-    local procedure RerouteResult(InvoiceId: Guid; Approval: Record "Maventa Approval ori") Result: JsonObject
+    local procedure RerouteResult(InvoiceId: Guid; Approval: Record "Maventa Approval ori"): JsonObject
+    begin
+        exit(RerouteResult(InvoiceId, Approval, false));
+    end;
+
+    local procedure RerouteResult(InvoiceId: Guid; Approval: Record "Maventa Approval ori"; Fresh: Boolean) Result: JsonObject
+    var
+        Refusal: Codeunit "Maventa Refusal ori";
     begin
         Result.Add('invoiceId', LowerCase(Format(InvoiceId, 0, 4)));
         Result.Add('approvalId', LowerCase(Format(Approval."Approval Id", 0, 4)));
@@ -859,6 +869,8 @@ codeunit 10075969 "Maventa Contract Parts ori"
         Result.Add('outcome', Approval.State.Names().Get(Approval.State.Ordinals().IndexOf(Approval.State.AsInteger())));
         if Approval."Outcome HTTP Status" <> 0 then
             Result.Add('httpStatus', Approval."Outcome HTTP Status");
+        if (Approval."Outcome HTTP Status" >= 400) and (Approval."Outcome HTTP Status" <= 499) then
+            Result.Add('reason', Refusal.Display(Approval."Refusal Reason", Approval."Outcome HTTP Status", Fresh));
         Result.Add('approvalRequired', Approval.State = Approval.State::Pending);
         if Approval.State = Approval.State::Pending then
             Result.Add('nextStep', RerouteApprovalLbl)

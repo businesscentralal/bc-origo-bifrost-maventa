@@ -23,6 +23,7 @@ codeunit 10075959 "Maventa Partner Mgt ori"
         StagedSetup: Record "Maventa Partner Setup ori";
         TokenMgt: Codeunit "Maventa Token ori";
         Http: Codeunit "Maventa HTTP ori";
+        Refusal: Codeunit "Maventa Refusal ori";
         ApprovalMgt: Codeunit "Maventa Approval Mgt ori";
         Parts: Codeunit "Maventa Contract Parts ori";
         StagedUserKey: SecretText;
@@ -236,6 +237,10 @@ codeunit 10075959 "Maventa Partner Mgt ori"
                 exit(CompanyResult(Setup, Approval));
         if Approval.State = Approval.State::Completed then
             exit;
+        if (Approval."Outcome HTTP Status" >= 400) and (Approval."Outcome HTTP Status" <= 499) then begin
+            Result.Add('httpStatus', Approval."Outcome HTTP Status");
+            Result.Add('reason', Refusal.Display(Approval."Refusal Reason", Approval."Outcome HTTP Status", SendWrite));
+        end;
         case Approval.State of
             Approval.State::Consumed:
                 begin
@@ -263,6 +268,7 @@ codeunit 10075959 "Maventa Partner Mgt ori"
         ResponseText: Text;
         Status: Integer;
         Stored: Boolean;
+        ReasonText: Text[250];
     begin
         // All failures after the committed claim remain Unknown; the key is never returned or logged.
         if TryUserWrite(Setup, Request, Body, Status, ResponseText) then
@@ -274,6 +280,7 @@ codeunit 10075959 "Maventa Partner Mgt ori"
                         Clear(ResponseText);
                         Stored := TryStoreUserKey(Reference, KeyValue);
                     end;
+        ReasonText := Refusal.Reason(ResponseText, Status, Request, '', false);
         Clear(Body);
         Clear(KeyValue);
         Clear(Answer);
@@ -281,7 +288,7 @@ codeunit 10075959 "Maventa Partner Mgt ori"
         if Stored then
             ApprovalMgt.RecordOperationOutcome(true, TypeName(3), Approval."Approval Id", Approval.State::Completed, Status, Approval)
         else
-            ApprovalMgt.RecordOperationOutcome(true, TypeName(3), Approval."Approval Id", FailureState(Status), Status, Approval);
+            ApprovalMgt.RecordOperationOutcome(true, TypeName(3), Approval."Approval Id", FailureState(Status), Status, ReasonText, Approval);
     end;
 
     [TryFunction]
@@ -403,6 +410,7 @@ codeunit 10075959 "Maventa Partner Mgt ori"
         ProviderId: Guid;
         Status: Integer;
         ResponseText: Text;
+        ReasonText: Text[250];
     begin
         if TryCompanyWrite(Setup, Request, Status, ResponseText) then
             if Status = 201 then
@@ -412,8 +420,9 @@ codeunit 10075959 "Maventa Partner Mgt ori"
                         ApprovalMgt.RecordOperationOutcome(true, TypeName(2), Approval."Approval Id", Approval.State::Completed, Status, Approval);
                         exit;
                     end;
+        ReasonText := Refusal.Reason(ResponseText, Status, Request, '', false);
         Clear(ResponseText);
-        ApprovalMgt.RecordOperationOutcome(true, TypeName(2), Approval."Approval Id", FailureState(Status), Status, Approval);
+        ApprovalMgt.RecordOperationOutcome(true, TypeName(2), Approval."Approval Id", FailureState(Status), Status, ReasonText, Approval);
     end;
 
     [TryFunction]

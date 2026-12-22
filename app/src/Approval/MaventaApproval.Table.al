@@ -133,6 +133,13 @@ table 10075930 "Maventa Approval ori"
             DataClassification = SystemMetadata;
             Editable = false;
         }
+        field(10077824; "Refusal Reason"; Text[250])
+        {
+            Caption = 'Refusal Reason', Comment = 'is-IS=Ástæða höfnunar';
+            DataClassification = CustomerContent;
+            ToolTip = 'Specifies the sanitized reason Maventa gave for refusing the approved call.', Comment = 'is-IS=Tilgreinir hreinsaða ástæðu sem Maventa gaf fyrir höfnun samþykktrar aðgerðar.';
+            Editable = false;
+        }
     }
 
     keys

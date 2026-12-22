@@ -32,6 +32,7 @@ codeunit 99620 "Mav M3a Tests ori"
         Calls: Integer;
         Writes: Integer;
         Reads: Integer;
+        RefusalBody: Text;
         PostStatus: Integer;
         ReadStatus: Integer;
         ActionsStatus: Integer;
@@ -275,7 +276,8 @@ codeunit 99620 "Mav M3a Tests ori"
             Response := Dispatch(Request, false);
             AssertState(Response, 'Unknown');
             OriginalBody := LastBody;
-            PostStatus := 201;
+            Clear(RefusalBody);
+        PostStatus := 201;
             ReadStatus := 404;
             ActionsStatus := 404;
             Response := Dispatch(Request, false);
@@ -726,6 +728,55 @@ codeunit 99620 "Mav M3a Tests ori"
         Values.Add(1039);
     end;
 
+    /// <summary>Issue 37 AC1/2: public send retains sanitized reasons, including Unknown 409, in both languages.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Refusal_StatusReasonReplay()
+    var
+        Approval: Record "Maventa Approval ori";
+        Exchange: Record "Maventa Exchange Entry ori";
+        Response: JsonObject;
+        Result: JsonObject;
+        Status: Integer;
+    begin
+        foreach Lcid in Languages() do
+            foreach Status in RefusalStatuses() do begin
+                Initialize(false);
+                PrepareAndApprove();
+                PostStatus := Status;
+                RefusalBody := '{"code":"invalid_request","message":"invoice invalid X-RECIPIENT X-OPERATOR invoice.xml ' + ConnectionCode + ' bift-m3a-user-key 00000000-0000-0000-0000-000000000111"}';
+                Response := Dispatch(Request, false);
+                Result := Response.GetObject('result');
+                Assert.AreEqual(Status, Result.GetInteger('httpStatus'), 'Status retained.');
+                Assert.IsTrue(Result.GetText('reason').Contains('invoice invalid'), 'Readable reason.');
+                Assert.IsFalse(Result.GetText('reason').Contains('X-RECIPIENT') or Result.GetText('reason').Contains('invoice.xml') or Result.GetText('reason').Contains(ConnectionCode) or Result.GetText('reason').Contains('bift-m3a-user-key'), 'No submitted values or keys.');
+                Exchange.SetRange("Connection Code", ConnectionCode);
+                Exchange.FindFirst();
+                Approval.Get(Exchange."Approval Id");
+                Assert.AreEqual(Result.GetText('reason'), Approval."Refusal Reason", 'Persisted sanitized reason.');
+                if Status = 409 then begin
+                    AssertState(Response, 'Unknown');
+                    Response := Dispatch(Request, false);
+                    Approval.Get(Exchange."Approval Id");
+                    Assert.AreEqual('', Approval."Refusal Reason", 'Later accepted read clears stale reason.');
+                    Assert.AreEqual(200, Approval."Outcome HTTP Status", 'Later status changes with reason.');
+                end else begin
+                    Response := Dispatch(Request, false);
+                    Assert.AreEqual(Approval."Refusal Reason", Response.GetObject('result').GetText('reason'), 'Terminal replay.');
+                end;
+                Cleanup();
+            end;
+    end;
+
+    local procedure RefusalStatuses() Values: List of [Integer]
+    begin
+        Values.Add(400);
+        Values.Add(401);
+        Values.Add(403);
+        Values.Add(409);
+        Values.Add(422);
+    end;
+
     local procedure Initialize(CreditMemo: Boolean)
     var
         Setup: Record "Maventa Setup ori";
@@ -793,6 +844,7 @@ codeunit 99620 "Mav M3a Tests ori"
         Writes := 0;
         Reads := 0;
         ClockOffset := 0;
+        Clear(RefusalBody);
         PostStatus := 201;
         ReadStatus := 200;
         ActionsStatus := 200;
@@ -920,6 +972,8 @@ codeunit 99620 "Mav M3a Tests ori"
             Writes += 1;
             StatusCode := PostStatus;
             Sent := PostStatus <> 0;
+            if RefusalBody <> '' then
+                Body := RefusalBody;
             if MalformedAnswer then
                 Body := '{"id":"invalid","message":"bift-m3a-token"}';
             exit;

@@ -29,6 +29,13 @@ page 10075937 "Maventa Approvals ori"
                 field("Connection Code"; Rec."Connection Code") { }
                 field(Operation; Rec.Operation) { }
                 field(Summary; Rec.Summary) { }
+                field("Outcome HTTP Status"; Rec."Outcome HTTP Status") { Editable = false; }
+                field(RefusalReason; Refusal.Display(Rec."Refusal Reason", Rec."Outcome HTTP Status", false))
+                {
+                    Caption = 'Refusal Reason', Comment = 'is-IS=Ástæða höfnunar';
+                    ToolTip = 'Specifies the sanitized reason recorded for the refused call.', Comment = 'is-IS=Tilgreinir hreinsaða ástæðu sem skráð er fyrir höfnun aðgerðar.';
+                    Editable = false;
+                }
                 field(State; Rec.State) { }
                 field("Expires At"; Rec."Expires At") { }
                 field("Approved At"; Rec."Approved At") { }
@@ -111,6 +118,7 @@ page 10075937 "Maventa Approvals ori"
     }
 
     var
+        Refusal: Codeunit "Maventa Refusal ori";
         PartnerMgt: Codeunit "Maventa Partner Mgt ori";
         ApprovalMgt: Codeunit "Maventa Approval Mgt ori";
         DraftText: Text;

@@ -108,6 +108,19 @@ table 10075931 "Maventa Auth Request ori"
             ToolTip = 'Specifies when the authorization request expires, 15 minutes after preparation. Prepare a new request after expiry or a credential change.', Comment = 'is-IS=Tilgreinir hvenær auðkenningarbeiðnin rennur út, 15 mínútum eftir undirbúning. Undirbúðu nýja beiðni eftir að hún rennur út eða auðkennum er breytt.';
             DataClassification = SystemMetadata;
         }
+        field(10077825; "Refusal Reason"; Text[250])
+        {
+            Caption = 'Refusal Reason', Comment = 'is-IS=Ástæða höfnunar';
+            DataClassification = CustomerContent;
+            ToolTip = 'Specifies the sanitized reason Maventa gave for refusing the approved call.', Comment = 'is-IS=Tilgreinir hreinsaða ástæðu sem Maventa gaf fyrir höfnun samþykktrar aðgerðar.';
+            Editable = false;
+        }
+        field(10077826; "Outcome HTTP Status"; Integer)
+        {
+            Caption = 'Outcome HTTP Status', Comment = 'is-IS=HTTP-staða niðurstöðu';
+            ToolTip = 'Specifies the HTTP status of the last approved provider call.', Comment = 'is-IS=Tilgreinir HTTP-stöðu síðustu samþykktu aðgerðar hjá þjónustuveitanda.';
+            Editable = false;
+        }
     }
 
     keys

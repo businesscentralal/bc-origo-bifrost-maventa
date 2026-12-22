@@ -11,6 +11,7 @@ codeunit 10075955 "Maventa Send Mgt ori"
     Access = Internal;
 
     var
+        Refusal: Codeunit "Maventa Refusal ori";
         Parts: Codeunit "Maventa Contract Parts ori";
         Tokens: Codeunit "Maventa Token ori";
         ApprovalMgt: Codeunit "Maventa Approval Mgt ori";
@@ -107,7 +108,7 @@ codeunit 10075955 "Maventa Send Mgt ori"
         end;
         if IsNullGuid(ApprovalId) then begin
             Commit();
-            exit(Answer(Exchange, Duplicate, true));
+            exit(Answer(Exchange, Duplicate, true, false));
         end;
         if ApprovalId <> Exchange."Approval Id" then
             Error(ApprovalErr);
@@ -122,7 +123,7 @@ codeunit 10075955 "Maventa Send Mgt ori"
                 ((Exchange."Attempted At" = 0DT) or (CurrentDateTime() > Exchange."Attempted At" + Setup."Timeout Milliseconds" + 60000))) then
                 Reconcile(Setup, Exchange);
         Exchange.Get(Exchange."Entry Id");
-        exit(Answer(Exchange, Duplicate, false));
+        exit(Answer(Exchange, Duplicate, false, SendWrite));
     end;
 
     local procedure ValidateRequest(Request: JsonObject; var ConnectionCode: Code[20]; var SourceId: RecordId; var StagingId: Guid; var ApprovalId: Guid; var FileName: Text; var Kind: Text; var Number: Text; var Currency: Text)
@@ -321,6 +322,7 @@ codeunit 10075955 "Maventa Send Mgt ori"
             Outcome(Exchange, Exchange.State::Unknown, Status);
             exit;
         end;
+        Body := SendReason(Exchange, Body, Status);
         case Status of
             201:
                 if MatchesId(Body, Exchange."Provider Document Id") then
@@ -328,9 +330,9 @@ codeunit 10075955 "Maventa Send Mgt ori"
                 else
                     Outcome(Exchange, Exchange.State::Unknown, Status);
             400, 401, 403, 404, 422:
-                Outcome(Exchange, Exchange.State::Failed, Status);
+                Outcome(Exchange, Exchange.State::Failed, Status, CopyStr(Body, 1, 250));
             else
-                Outcome(Exchange, Exchange.State::Unknown, Status);
+                Outcome(Exchange, Exchange.State::Unknown, Status, CopyStr(Body, 1, 250));
         end;
     end;
 
@@ -430,6 +432,12 @@ codeunit 10075955 "Maventa Send Mgt ori"
 
     [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Exchange Entry ori", 'RM')]
     local procedure Outcome(var Exchange: Record "Maventa Exchange Entry ori"; State: Enum "Maventa Exchange State ori"; Status: Integer)
+    begin
+        Outcome(Exchange, State, Status, '');
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Exchange Entry ori", 'RM')]
+    local procedure Outcome(var Exchange: Record "Maventa Exchange Entry ori"; State: Enum "Maventa Exchange State ori"; Status: Integer; ReasonText: Text[250])
     var
         Approval: Record "Maventa Approval ori";
     begin
@@ -448,15 +456,38 @@ codeunit 10075955 "Maventa Send Mgt ori"
         Commit();
         case Exchange.State of
             Exchange.State::Sent:
-                ApprovalMgt.RecordOperationOutcome(false, 'Maventa.Invoice.Send', Exchange."Approval Id", Approval.State::Completed, Exchange."Last HTTP Status", Approval);
+                ApprovalMgt.RecordOperationOutcome(false, 'Maventa.Invoice.Send', Exchange."Approval Id", Approval.State::Completed, Exchange."Last HTTP Status", ReasonText, Approval);
             Exchange.State::Failed:
-                ApprovalMgt.RecordOperationOutcome(false, 'Maventa.Invoice.Send', Exchange."Approval Id", Approval.State::Failed, Exchange."Last HTTP Status", Approval);
+                ApprovalMgt.RecordOperationOutcome(false, 'Maventa.Invoice.Send', Exchange."Approval Id", Approval.State::Failed, Exchange."Last HTTP Status", ReasonText, Approval);
             Exchange.State::Unknown:
-                ApprovalMgt.RecordOperationOutcome(false, 'Maventa.Invoice.Send', Exchange."Approval Id", Approval.State::Unknown, Exchange."Last HTTP Status", Approval);
+                ApprovalMgt.RecordOperationOutcome(false, 'Maventa.Invoice.Send', Exchange."Approval Id", Approval.State::Unknown, Exchange."Last HTTP Status", ReasonText, Approval);
         end;
     end;
 
-    local procedure Answer(Exchange: Record "Maventa Exchange Entry ori"; Duplicate: Boolean; ApprovalRequired: Boolean) Result: JsonObject
+    local procedure SendReason(Exchange: Record "Maventa Exchange Entry ori"; Body: Text; Status: Integer): Text[250]
+    var
+        XmlContent: BigText;
+        Request: JsonObject;
+        Stream: InStream;
+        XmlText: Text;
+        RouteText: Text;
+    begin
+        Exchange.CalcFields(Payload, "Route Snapshot");
+        Exchange.Payload.CreateInStream(Stream, TextEncoding::UTF8);
+        XmlContent.Read(Stream);
+        XmlContent.GetSubText(XmlText, 1);
+        Exchange."Route Snapshot".CreateInStream(Stream, TextEncoding::UTF8);
+        Stream.ReadText(RouteText);
+        Request.ReadFrom(RouteText);
+        Request.Add('fileName', Exchange."File Name");
+        Request.Add('documentNumber', Exchange."External Reference");
+        Request.Add('uuid', LowerCase(Format(Exchange."Provider Document Id", 0, 4)));
+        exit(Refusal.Reason(Body, Status, Request, XmlText, true));
+    end;
+
+    local procedure Answer(Exchange: Record "Maventa Exchange Entry ori"; Duplicate: Boolean; ApprovalRequired: Boolean; Fresh: Boolean) Result: JsonObject
+    var
+        Approval: Record "Maventa Approval ori";
     begin
         Result.Add('exchangeEntryId', LowerCase(Format(Exchange."Entry Id", 0, 4)));
         Result.Add('invoiceId', LowerCase(Format(Exchange."Provider Document Id", 0, 4)));
@@ -464,5 +495,10 @@ codeunit 10075955 "Maventa Send Mgt ori"
         Result.Add('duplicate', Duplicate);
         Result.Add('approvalId', LowerCase(Format(Exchange."Approval Id", 0, 4)));
         Result.Add('approvalRequired', ApprovalRequired);
+        if Approval.Get(Exchange."Approval Id") then
+            if (Approval."Outcome HTTP Status" >= 400) and (Approval."Outcome HTTP Status" <= 499) then begin
+                Result.Add('httpStatus', Approval."Outcome HTTP Status");
+                Result.Add('reason', Refusal.Display(Approval."Refusal Reason", Approval."Outcome HTTP Status", Fresh));
+            end;
     end;
 }

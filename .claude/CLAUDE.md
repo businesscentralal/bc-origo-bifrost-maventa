@@ -195,3 +195,12 @@ Key rules always in effect:
 | Table 10075930 fields | 10077822–10077823 | Reroute Provider State / Reroute Action Key (durable successful read-back) |
 
 | Test codeunit | 99622 | Mav Auth Locale Tests ori (issue #31) |
+
+## Refusal reason allocations (issue #37)
+
+| Codeunit | 10075971 | Maventa Refusal ori |
+| Test codeunit | 99624 | Mav Refusal Tests ori |
+| Table 10075930 field | 10077824 | Refusal Reason |
+| Table 10075931 fields | 10077825–10077826 | Refusal Reason / Outcome HTTP Status |
+
+Approved-call refusals use the shared sanitizer; read/sign-in SanitizedCode is unchanged.
