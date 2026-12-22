@@ -127,7 +127,7 @@ page 10075938 "Maventa Authorizations ori"
             {
                 Enabled = CanConfirm;
                 Caption = 'Confirm Company Authorisation', Comment = 'is-IS=Staðfesta auðkenningu fyrirtækis';
-                ToolTip = 'Re-check the kennitala, confirm in your name and send the authorization of this company to Maventa. Icelandic companies cannot sign by e-mail.', Comment = 'is-IS=Athuga kennitöluna aftur, staðfesta í þínu nafni og senda auðkenningu þessa fyrirtækis til Maventa. Íslensk fyrirtæki geta ekki undirritað með tölvupósti.';
+                ToolTip = 'Re-check the kennitala, confirm in your name and send the authorization of this company to Maventa. Authorization always uses EN. Icelandic companies cannot sign by e-mail.', Comment = 'is-IS=Athuga kennitöluna aftur, staðfesta í þínu nafni og senda auðkenningu þessa fyrirtækis til Maventa. Auðkenning notar alltaf EN. Íslensk fyrirtæki geta ekki undirritað með tölvupósti.';
                 Image = Approval;
 
                 trigger OnAction()
@@ -140,7 +140,7 @@ page 10075938 "Maventa Authorizations ori"
             {
                 Enabled = CanAdminister;
                 Caption = 'Confirm Selected Authorisations', Comment = 'is-IS=Staðfesta valdar auðkenningar';
-                ToolTip = 'Send one authorization for 1 to 50 selected companies that were confirmed separately and share partner, contact e-mail and locale.', Comment = 'is-IS=Senda eina auðkenningu fyrir 1 til 50 valin fyrirtæki sem voru staðfest hvert fyrir sig og deila samstarfsaðila, netfangi tengiliðar og tungumáli.';
+                ToolTip = 'Send one authorization for 1 to 50 selected companies that were confirmed separately and share partner and contact e-mail. Authorization always uses EN.', Comment = 'is-IS=Senda eina auðkenningu fyrir 1 til 50 valin fyrirtæki sem voru staðfest hvert fyrir sig og deila samstarfsaðila og netfangi tengiliðar. Auðkenning notar alltaf EN.';
                 Image = SendApprovalRequest;
 
                 trigger OnAction()
