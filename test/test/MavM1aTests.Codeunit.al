@@ -378,7 +378,7 @@ codeunit 99602 "Mav M1a Tests ori"
             Assert.ExpectedError(ExpectedErrorText('(company:write 1 unrecognized)', '(company:write 1 óþekkt)'));
             Assert.IsFalse(GetLastErrorText().Contains(Echo), 'An extra scope word does not echo the value.');
             foreach FieldName in Fields do begin
-                Assert.AreEqual('none', MaventaToken.SanitizedCode('{"' + FieldName + '":"' + Echo + '"}'), 'Single credential-shaped field is suppressed.');
+                Assert.AreEqual(ExpectedErrorText('none', 'enginn'), MaventaToken.SanitizedCode('{"' + FieldName + '":"' + Echo + '"}'), 'Single credential-shaped field is suppressed.');
                 Enqueue(400, '{"' + FieldName + '":"' + Echo + '"}', '');
                 asserterror MaventaToken.GetToken(false, 'XECHO', 'global');
                 Assert.ExpectedError(ExpectedErrorText('code none', 'kóði enginn'));
@@ -392,8 +392,8 @@ codeunit 99602 "Mav M1a Tests ori"
             end;
         end;
         Assert.AreEqual('invalid_client', MaventaToken.SanitizedCode('{"error":"invalid_client"}'), 'Recognized OAuth code is retained.');
-        Assert.AreEqual('none', MaventaToken.SanitizedCode('{"code":"provider_unknown_code"}'), 'Unknown provider codes are suppressed.');
-        Assert.AreEqual('lookup 2 unrecognized', MaventaToken.SafeScopeNames('lookup bift-a bift-b'), 'Only documented scope names are named.');
+        Assert.AreEqual(ExpectedErrorText('none', 'enginn'), MaventaToken.SanitizedCode('{"code":"provider_unknown_code"}'), 'Unknown provider codes are suppressed.');
+        Assert.AreEqual(ExpectedErrorText('lookup 2 unrecognized', 'lookup 2 óþekkt'), MaventaToken.SafeScopeNames('lookup bift-a bift-b'), 'Only documented scope names are named.');
     end;
 
     /// <summary>No Content-Length: ASCII exact boundary is accepted; one byte beyond it is refused.</summary>
