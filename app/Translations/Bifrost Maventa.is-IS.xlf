@@ -334,9 +334,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Link Id - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2994859763 - Field 3230684804 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the Maventa locale: FI, NO, SE, EN, NL or DK.</source>
-          <target>Tilgreinir tungumál Maventa: FI, NO, SE, EN, NL eða DK.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir tungumál Maventa: FI, NO, SE, EN, NL eða DK.</note>
+          <source>Specifies the locale stored at preparation. Authorization always uses EN.</source>
+          <target>Tilgreinir tungumálið sem var vistað við undirbúning. Auðkenning notar alltaf EN.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir tungumálið sem var vistað við undirbúning. Auðkenning notar alltaf EN.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Locale - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 2994859763 - Field 3230684804 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -1846,9 +1846,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType AckErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3804306194 - NamedType 1698601683" size-unit="char" translate="yes" xml:space="preserve">
-          <source>A batch takes 1 to 50 rows that a person confirmed separately and that share partner, contact e-mail and locale. Nothing was sent.</source>
-          <target>Runa tekur 1 til 50 línur sem einstaklingur staðfesti hverja fyrir sig og deila samstarfsaðila, netfangi tengiliðar og tungumáli. Ekkert var sent.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Runa tekur 1 til 50 línur sem einstaklingur staðfesti hverja fyrir sig og deila samstarfsaðila, netfangi tengiliðar og tungumáli. Ekkert var sent.</note>
+          <source>A batch takes 1 to 50 rows that a person confirmed separately and that share partner and contact e-mail. Nothing was sent.</source>
+          <target>Runa tekur 1 til 50 línur sem einstaklingur staðfesti hverja fyrir sig og deila samstarfsaðila og netfangi tengiliðar. Ekkert var sent.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Runa tekur 1 til 50 línur sem einstaklingur staðfesti hverja fyrir sig og deila samstarfsaðila og netfangi tengiliðar. Ekkert var sent.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType BatchErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3804306194 - NamedType 3019317638" size-unit="char" translate="yes" xml:space="preserve">
@@ -2746,9 +2746,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Control RegistrationNoField - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 3562587204 - Action 1674467578 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Re-check the kennitala, confirm in your name and send the authorization of this company to Maventa. Icelandic companies cannot sign by e-mail.</source>
-          <target>Athuga kennitöluna aftur, staðfesta í þínu nafni og senda auðkenningu þessa fyrirtækis til Maventa. Íslensk fyrirtæki geta ekki undirritað með tölvupósti.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Athuga kennitöluna aftur, staðfesta í þínu nafni og senda auðkenningu þessa fyrirtækis til Maventa. Íslensk fyrirtæki geta ekki undirritað með tölvupósti.</note>
+          <source>Re-check the kennitala, confirm in your name and send the authorization of this company to Maventa. Authorization always uses EN. Icelandic companies cannot sign by e-mail.</source>
+          <target>Athuga kennitöluna aftur, staðfesta í þínu nafni og senda auðkenningu þessa fyrirtækis til Maventa. Auðkenning notar alltaf EN. Íslensk fyrirtæki geta ekki undirritað með tölvupósti.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Athuga kennitöluna aftur, staðfesta í þínu nafni og senda auðkenningu þessa fyrirtækis til Maventa. Auðkenning notar alltaf EN. Íslensk fyrirtæki geta ekki undirritað með tölvupósti.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Action ActivateCompany - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3562587204 - Action 1674467578 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
@@ -2758,9 +2758,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Action ActivateCompany - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 3562587204 - Action 1771369588 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Send one authorization for 1 to 50 selected companies that were confirmed separately and share partner, contact e-mail and locale.</source>
-          <target>Senda eina auðkenningu fyrir 1 til 50 valin fyrirtæki sem voru staðfest hvert fyrir sig og deila samstarfsaðila, netfangi tengiliðar og tungumáli.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Senda eina auðkenningu fyrir 1 til 50 valin fyrirtæki sem voru staðfest hvert fyrir sig og deila samstarfsaðila, netfangi tengiliðar og tungumáli.</note>
+          <source>Send one authorization for 1 to 50 selected companies that were confirmed separately and share partner and contact e-mail. Authorization always uses EN.</source>
+          <target>Senda eina auðkenningu fyrir 1 til 50 valin fyrirtæki sem voru staðfest hvert fyrir sig og deila samstarfsaðila og netfangi tengiliðar. Auðkenning notar alltaf EN.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Senda eina auðkenningu fyrir 1 til 50 valin fyrirtæki sem voru staðfest hvert fyrir sig og deila samstarfsaðila og netfangi tengiliðar. Auðkenning notar alltaf EN.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Action ActivateSelected - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3562587204 - Action 1771369588 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">

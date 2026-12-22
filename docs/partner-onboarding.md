@@ -11,6 +11,9 @@
 
 Registration does not legally authorize a company. Creating a genuinely FREE company remains demonstrated with synthetic mocked responses until an authorized free test fixture is available. The runtime catalogue owns the integration contracts and recovery details.
 
+9. Prepare authorization with **Maventa.Authorization.Prepare**, then acknowledge and confirm on **Maventa Authorizations**. Omit `locale` or supply `EN`; blank, null and all other values are refused. Both **Confirm Company Authorisation** and **Confirm Selected Authorisations** always send `EN`, including rows prepared earlier with another locale. Stored legacy locales remain unchanged.
+10. For a batch, confirm each row separately and use the same partner and contact e-mail for 1 to 50 rows. Stored locales may differ. The outbound `options` remains a stringified JSON object containing only `authorization_method`.
+
 ## An existing company that your partner key cannot reach
 
 Maventa has no usable API for taking over an existing company; partner support does it by hand. The app never sends anything to support and does not use the experimental takeover endpoints.

@@ -30,7 +30,7 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         StateErr: Label 'Only a pending row, or a row a person has confirmed, can be activated. Refresh the status or prepare a new request.', Comment = 'is-IS=Aðeins línu í bið, eða línu sem einstaklingur hefur staðfest, er hægt að virkja. Uppfærðu stöðuna eða undirbúðu nýja beiðni.';
         VerifiedErr: Label 'The company is already verified at Maventa. No authorization is sent.', Comment = 'is-IS=Fyrirtækið er þegar staðfest hjá Maventa. Engin auðkenning er send.';
         ReReadErr: Label 'The last Maventa company state is not UNVERIFIED. Use Refresh Status first; nothing was sent.', Comment = 'is-IS=Síðasta staða fyrirtækis hjá Maventa er ekki UNVERIFIED. Notaðu Uppfæra stöðu fyrst; ekkert var sent.';
-        BatchErr: Label 'A batch takes 1 to 50 rows that a person confirmed separately and that share partner, contact e-mail and locale. Nothing was sent.', Comment = 'is-IS=Runa tekur 1 til 50 línur sem einstaklingur staðfesti hverja fyrir sig og deila samstarfsaðila, netfangi tengiliðar og tungumáli. Ekkert var sent.';
+        BatchErr: Label 'A batch takes 1 to 50 rows that a person confirmed separately and that share partner and contact e-mail. Nothing was sent.', Comment = 'is-IS=Runa tekur 1 til 50 línur sem einstaklingur staðfesti hverja fyrir sig og deila samstarfsaðila og netfangi tengiliðar. Ekkert var sent.';
         ProviderErr: Label 'Maventa refused the authorization (HTTP %1, code %2). The actual company state is kept. Contact Maventa support with the request id from this page; do not try another reference.', Comment = '%1 = HTTP status, %2 = sanitized code, is-IS=Maventa hafnaði auðkenningunni (HTTP %1, kóði %2). Raunveruleg staða fyrirtækisins helst óbreytt. Hafðu samband við þjónustuver Maventa með auðkenni beiðninnar af þessari síðu; reyndu ekki aðra tilvísun.';
         UnknownErr: Label 'The authorization outcome is unknown (HTTP %1). It is never repeated automatically. Use Refresh Status to read the actual state.', Comment = '%1 = HTTP status, is-IS=Niðurstaða auðkenningarinnar er óviss (HTTP %1). Hún er aldrei endurtekin sjálfkrafa. Notaðu Uppfæra stöðu til að lesa raunverulega stöðu.';
         StatusErr: Label 'Maventa did not return a known company state (HTTP %1, code %2). No state was changed. Try Refresh Status again later.', Comment = '%1 = HTTP status, %2 = sanitized code, is-IS=Maventa skilaði ekki þekktri stöðu fyrirtækis (HTTP %1, kóði %2). Engri stöðu var breytt. Reyndu Uppfæra stöðu aftur síðar.';
@@ -72,8 +72,12 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         CustomerNo := CopyStr(RequireText(Request, 'customerNo', 20, false), 1, 20);
         ContactEmail := RequireText(Request, 'contactEmail', 254, true);
         CheckEmail(ContactEmail);
-        Locale := RequireText(Request, 'locale', 2, true);
-        CheckLocale(Locale);
+        Locale := 'EN';
+        if Request.Contains('locale') then begin
+            Locale := RequireText(Request, 'locale', 2, true);
+            if UpperCase(Locale) <> 'EN' then
+                Error(InputErr);
+        end;
         ReadLinkIds(Request, LinkIds);
         RequireConnection(PartnerCode, Setup);
         foreach LinkId in LinkIds do begin
@@ -257,7 +261,7 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         AuthRequest.Modify(true);
         Commit();
         Body.Add('auth_email', AuthRequest."Contact Email");
-        Body.Add('locale', AuthRequest.Locale);
+        Body.Add('locale', 'EN');
         Body.Add('options', Options(AcknowledgementMethod(AuthRequest, Link."Customer No.", false)));
         Body.WriteTo(BodyText);
         AccessToken := TokenMgt.GetLinkWriteToken(Setup.Code, Link."Provider Company Id", Link."User Secret Code");
@@ -284,7 +288,6 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         BatchId: Guid;
         PartnerCode: Code[20];
         Email: Text;
-        Locale: Text;
         BodyText: Text;
         BatchReference: Text;
         RowMethods: Text;
@@ -296,14 +299,13 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         Selected.FindSet();
         PartnerCode := Selected."Partner Code";
         Email := Selected."Contact Email";
-        Locale := Selected.Locale;
         RequireConnection(PartnerCode, Setup);
         repeat
             AuthRequest.ReadIsolation := IsolationLevel::UpdLock;
             AuthRequest.Get(Selected."Request Id", Selected."Link Id");
             if (AuthRequest.State <> AuthRequest.State::Approved) or IsNullGuid(AuthRequest."Confirmed By") then
                 Error(BatchErr);
-            if (AuthRequest."Partner Code" <> PartnerCode) or (AuthRequest."Contact Email" <> Email) or (AuthRequest.Locale <> Locale) then
+            if (AuthRequest."Partner Code" <> PartnerCode) or (AuthRequest."Contact Email" <> Email) then
                 Error(BatchErr);
             if Rows.Contains(AuthRequest."Link Id") then
                 Error(BatchErr);
@@ -327,7 +329,7 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         Commit();
         Body.Add('auth_email', Email);
         Body.Add('company_ids', CompanyIds);
-        Body.Add('locale', Locale);
+        Body.Add('locale', 'EN');
         Body.Add('options', Options(BatchReference));
         Body.WriteTo(BodyText);
         AccessToken := TokenMgt.GetPartnerWriteToken(Setup.Code);
@@ -402,7 +404,14 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         PublicPart := 'json:auth_email,locale,options';
         if Path = '/v1/companies/authorizations' then
             PublicPart += ',company_ids';
+        OnBeforeSendAuthorization(Path, BodyText);
         Http.SendAuthorization(Environment, Path, Body, AccessToken, PublicPart, StatusCode, ResponseText);
+    end;
+
+    /// <summary>Lets the test app inspect the exact authorization payload without exposing it in transport logs.</summary>
+    [InternalEvent(false)]
+    local procedure OnBeforeSendAuthorization(Path: Text; Payload: Text)
+    begin
     end;
 
     local procedure ReadState(Setup: Record "Maventa Partner Setup ori"; Link: Record "Maventa Company Link ori"; var CompanyState: Text[30]; var AuthState: Text[30])
@@ -490,7 +499,6 @@ codeunit 10075960 "Maventa Auth Mgt ori"
             Error(CustomerErr);
         CheckKennitala(Link, Link."Customer No.");
         CheckEmail(AuthRequest."Contact Email");
-        CheckLocale(AuthRequest.Locale);
         case Link."Provider State" of
             'UNVERIFIED':
                 ;
@@ -727,9 +735,4 @@ codeunit 10075960 "Maventa Auth Mgt ori"
             Error(InputErr);
     end;
 
-    local procedure CheckLocale(Value: Text)
-    begin
-        if not (Value in ['FI', 'NO', 'SE', 'EN', 'NL', 'DK']) then
-            Error(InputErr);
-    end;
 }
