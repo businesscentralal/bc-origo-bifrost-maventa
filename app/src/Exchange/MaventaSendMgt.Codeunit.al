@@ -307,6 +307,7 @@ codeunit 10075955 "Maventa Send Mgt ori"
         AccessToken: SecretText;
         Status: Integer;
         Body: Text;
+        ReasonText: Text[250];
     begin
         Exchange.LockTable();
         Exchange.Get(Exchange."Entry Id");
@@ -322,7 +323,7 @@ codeunit 10075955 "Maventa Send Mgt ori"
             Outcome(Exchange, Exchange.State::Unknown, Status);
             exit;
         end;
-        Body := SendReason(Exchange, Body, Status);
+        ReasonText := SendReason(Exchange, Body, Status);
         case Status of
             201:
                 if MatchesId(Body, Exchange."Provider Document Id") then
@@ -330,9 +331,9 @@ codeunit 10075955 "Maventa Send Mgt ori"
                 else
                     Outcome(Exchange, Exchange.State::Unknown, Status);
             400, 401, 403, 404, 422:
-                Outcome(Exchange, Exchange.State::Failed, Status, CopyStr(Body, 1, 250));
+                Outcome(Exchange, Exchange.State::Failed, Status, ReasonText);
             else
-                Outcome(Exchange, Exchange.State::Unknown, Status, CopyStr(Body, 1, 250));
+                Outcome(Exchange, Exchange.State::Unknown, Status, ReasonText);
         end;
     end;
 
@@ -472,6 +473,8 @@ codeunit 10075955 "Maventa Send Mgt ori"
         XmlText: Text;
         RouteText: Text;
     begin
+        if (Status < 400) or (Status > 499) then
+            exit('');
         Exchange.CalcFields(Payload, "Route Snapshot");
         Exchange.Payload.CreateInStream(Stream, TextEncoding::UTF8);
         XmlContent.Read(Stream);

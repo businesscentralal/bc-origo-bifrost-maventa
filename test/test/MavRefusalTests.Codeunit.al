@@ -119,6 +119,16 @@ codeunit 99624 "Mav Refusal Tests ori"
         ReasonText := Refusal.Reason(Body, 422, Request, '<Invoice><Name>Xenia</Name><No>101</No><ID value="XMLSECRET"/></Invoice>', true);
         Assert.IsFalse(ReasonText.Contains('Xenia') or ReasonText.Contains('101') or ReasonText.Contains('XMLSECRET'), 'XML elements and attributes redacted.');
         Assert.AreEqual('', Refusal.Reason(Body, 422, Request, '<broken', true), 'Unreadable XML drops text.');
+        Answer.Replace('message', PadStr('', 248, '.') + 'Xenia invalid');
+        Answer.WriteTo(Body);
+        ReasonText := Refusal.Reason(Body, 400, Request, '', false);
+        Assert.IsFalse(ReasonText.Contains('Xe'), 'Value crossing character 250 removed before truncation.');
+        Answer.Replace('message', PadStr('invalid ', 250, '.'));
+        Answer.WriteTo(Body);
+        Assert.AreEqual(250, StrLen(Refusal.Reason(Body, 400, Request, '', false)), 'Exact 250 boundary.');
+        Answer.Replace('message', PadStr('invalid ', 251, '.'));
+        Answer.WriteTo(Body);
+        Assert.AreEqual(250, StrLen(Refusal.Reason(Body, 400, Request, '', false)), '251 truncated to 250.');
         Assert.AreEqual('', Refusal.Reason('{"message":"*** !!!"}', 400, Request, '', false), 'Punctuation alone is missing.');
         Assert.AreEqual('', Refusal.Reason('{"code":"abcdefghijklmnopqrstu"}', 400, Request, '', false), 'Long code segment dropped.');
         Assert.AreEqual('email is invalid', Refusal.Reason('{"error":"email is invalid","details":"PRIVATE"}', 400, Request, '', false), 'Noncode error string fallback.');

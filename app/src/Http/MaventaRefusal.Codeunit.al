@@ -57,7 +57,7 @@ codeunit 10075971 "Maventa Refusal ori"
         MessageText := Regex.Replace(MessageText, '(?i)[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}', '***');
         MessageText := Regex.Replace(MessageText, '[A-Za-z0-9_+/=-]{8,}\.[A-Za-z0-9_+/=-]{8,}\.[A-Za-z0-9_+/=-]{8,}', '***');
         MessageText := Regex.Replace(MessageText, '(?:\d[ -]*){4,}', '***');
-        MessageText := Regex.Replace(MessageText, '(?=[A-Za-z0-9_+/=-]{16,}(?![A-Za-z0-9_+/=-]))(?=[A-Za-z0-9_+/=-]*[0-9_+/=-])[A-Za-z0-9_+/=-]{16,}', '***');
+        MessageText := Regex.Replace(MessageText, '(?<![A-Za-z0-9_+/=-])(?=[A-Za-z0-9_+/=-]*[0-9_+/=-])[A-Za-z0-9_+/=-]{16,}', '***');
         MessageText := Regex.Replace(MessageText, '[A-Za-z]{24,}', '***');
         if not Regex.IsMatch(MessageText, '[\p{L}\p{N}]') then
             MessageText := '';
@@ -124,7 +124,7 @@ codeunit 10075971 "Maventa Refusal ori"
         if PropertyName = 'options' then
             if OptionsJson.ReadFrom(Token.AsValue().AsText()) then
                 CollectJson(OptionsJson.AsToken(), '', Values, Names);
-        if LowerCase(PropertyName).Contains('name') then
+        if PropertyName in ['name', 'firstName', 'lastName', 'first_name', 'last_name'] then
             AddName(Token.AsValue().AsText(), Values, Names);
     end;
 
