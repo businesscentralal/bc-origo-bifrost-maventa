@@ -164,6 +164,85 @@ codeunit 99624 "Mav Refusal Tests ori"
         GlobalLanguage(1033);
     end;
 
+    /// <summary>AC3: malformed and long refusal bodies pass through the public approved-call dispatcher.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure UnreadableAndLong_PublicRefusal()
+    var
+        Approval: Record "Maventa Approval ori";
+        Refusal: Codeunit "Maventa Refusal ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        BodiesToTest: List of [Text];
+        Body: Text;
+        ApprovalId: Guid;
+        ReasonText: Text;
+    begin
+        BodiesToTest := MissingBodies();
+        BodiesToTest.Add('{"message":"' + PadStr('invalid ', 1000, '.') + '"}');
+        foreach Lcid in Languages() do
+            foreach Body in BodiesToTest do begin
+                Initialize();
+                Request := UserRequest();
+                ApprovalId := Prepare(3, Request);
+                Request.Add('approvalId', LowerCase(Format(ApprovalId, 0, 4)));
+                Enqueue(400, Body);
+                Response := Dispatch(3, Request);
+                Assert.AreEqual('Error', Response.GetText('status'), 'Structured refused outcome.');
+                Assert.AreEqual(400, Response.GetObject('result').GetInteger('httpStatus'), 'HTTP status retained.');
+                Approval.Get(ApprovalId);
+                ReasonText := Response.GetObject('result').GetText('reason');
+                if StrLen(Body) > 1000 then begin
+                    Assert.AreEqual(250, StrLen(Approval."Refusal Reason"), 'Readable long text is truncated after sanitization.');
+                    Assert.AreEqual(Approval."Refusal Reason", ReasonText, 'Stored reason matches response.');
+                end else begin
+                    GlobalLanguage(Lcid);
+                    Assert.AreEqual('', Approval."Refusal Reason", 'Unreadable raw bodies never stored.');
+                    Assert.AreEqual(Refusal.Display('', 400, true), ReasonText, 'Localized fresh missing-reason message.');
+                end;
+                Cleanup();
+            end;
+        GlobalLanguage(1033);
+    end;
+
+    /// <summary>AC4: both real management pages open legacy 4xx rows with no recorded reason.</summary>
+    [Test]
+    procedure LegacyRows_OpenBothPages()
+    var
+        Approval: Record "Maventa Approval ori";
+        AuthRequest: Record "Maventa Auth Request ori";
+        Refusal: Codeunit "Maventa Refusal ori";
+        Approvals: TestPage "Maventa Approvals ori";
+        Authorizations: TestPage "Maventa Authorizations ori";
+    begin
+        foreach Lcid in Languages() do begin
+            UI_PrepareFixture();
+            PermissionsMock.Stop();
+            Approval.SetRange("Connection Code", 'X-37-UI');
+            Approval.FindFirst();
+            Approval."Refusal Reason" := '';
+            Approval.Modify();
+            AuthRequest.SetRange("Partner Code", 'X-37-UI');
+            AuthRequest.FindFirst();
+            AuthRequest."Refusal Reason" := '';
+            AuthRequest.Modify();
+            Commit();
+            PermissionsMock.Start();
+            SetRole('MAV PtnrAdmin ori');
+            GlobalLanguage(Lcid);
+            Approvals.OpenView();
+            Approvals.GoToRecord(Approval);
+            Approvals.RefusalReason.AssertEquals(Refusal.Display('', 400, false));
+            Approvals.Close();
+            Authorizations.OpenEdit();
+            Authorizations.GoToRecord(AuthRequest);
+            Authorizations.RefusalReason.AssertEquals(Refusal.Display('', 400, false));
+            Authorizations.Close();
+            UI_CleanupFixture();
+        end;
+        GlobalLanguage(1033);
+    end;
+
     /// <summary>Seeds invented refused rows for owned-tenant captures, without any provider request.</summary>
     [Test]
     procedure UI_PrepareFixture()
