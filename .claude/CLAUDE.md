@@ -143,7 +143,7 @@ Repository: bc-origo-bifrost-maventa
 Default branch: main
 
 ## Dependencies
-- Bifrost Foundation (`7505e808-6e52-4b96-a328-82573391297a`, 28.0.24.0, the live AppSource version)
+- Bifrost Foundation (`7505e808-6e52-4b96-a328-82573391297a`, 28.0.26.0 dependency floor; AppSource live release stays 28.0.24 until 28.0.26 ships)
 - No other app. Never add a dependency on Bifrost Iceland DocEx: it has its own, separate connection.
 
 ## Naming Rules
