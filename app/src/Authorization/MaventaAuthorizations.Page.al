@@ -66,6 +66,25 @@ page 10075938 "Maventa Authorizations ori"
                         CurrPage.Update(false);
                     end;
                 }
+                field(InventedCompanyField; InventedCompany)
+                {
+                    Visible = ShowInventedCompany;
+                    Editable = CanAcknowledgeInvented;
+                    Caption = 'This is an invented test company. I have checked that this Registration Number is not in the Icelandic company registry.', Comment = 'is-IS=Þetta er tilbúið prófunarfyrirtæki. Ég hef staðfest að þessi kennitala er ekki í fyrirtækjaskrá.';
+                    ToolTip = 'Tick only for an invented company in the Maventa Test environment, after you checked that the Registration Number is not in the Icelandic company registry. It replaces the registry acknowledgement; any change to the company, customer or Registration Number clears the tick.', Comment = 'is-IS=Hakaðu aðeins við fyrir tilbúið fyrirtæki í prófunarumhverfi Maventa, eftir að þú hefur athugað að kennitalan er ekki í fyrirtækjaskrá. Þetta kemur í stað staðfestingar í skrá; allar breytingar á fyrirtækinu, viðskiptamanninum eða kennitölunni hreinsa hakið.';
+
+                    trigger OnValidate()
+                    begin
+                        AuthMgt.AcknowledgeInventedCompany(Rec, InventedCompany);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(AcknowledgementMethodField; ActiveMethod)
+                {
+                    Editable = false;
+                    Caption = 'Acknowledgement Method', Comment = 'is-IS=Aðferð staðfestingar';
+                    ToolTip = 'Specifies what the person acknowledged: verified in the registry, or an invented test company that is not in the registry (Maventa Test environment only).', Comment = 'is-IS=Tilgreinir hvað einstaklingurinn staðfesti: athugað í skrá, eða tilbúið prófunarfyrirtæki sem er ekki í skránni (aðeins í prófunarumhverfi Maventa).';
+                }
                 field("Acknowledged By"; Rec."Acknowledged By") { Editable = false; }
                 field("Acknowledged At"; Rec."Acknowledged At") { Editable = false; }
                 field("Request Id"; Rec."Request Id") { Editable = false; }
@@ -177,6 +196,10 @@ page 10075938 "Maventa Authorizations ori"
         CanAdminister: Boolean;
         CanConfirm: Boolean;
         Acknowledged: Boolean;
+        InventedCompany: Boolean;
+        ShowInventedCompany: Boolean;
+        CanAcknowledgeInvented: Boolean;
+        ActiveMethod: Enum "Maventa Ack Method ori";
         DisplayCompanyName: Text;
         DisplayRegistrationNo: Text;
         NoCapabilityErr: Label 'Assign the explicit Maventa partner capability to open Maventa Authorizations.', Comment = 'is-IS=Úthlutaðu sérstakri Maventa-samstarfsaðilaheimild til að opna Maventa-auðkenningar.';
@@ -186,16 +209,21 @@ page 10075938 "Maventa Authorizations ori"
         if not PartnerMgt.IsEnabled(false) then
             Error(NoCapabilityErr);
         CanAdminister := PartnerMgt.IsEnabled(true);
+        ShowInventedCompany := AuthMgt.HasEnabledTestConnection();
     end;
 
     trigger OnAfterGetRecord()
     begin
         Acknowledged := Rec."Registry Acknowledged";
+        ActiveMethod := AuthMgt.ActiveMethod(Rec);
+        InventedCompany := ActiveMethod = ActiveMethod::"Invented Test Company";
+        CanAcknowledgeInvented := CanAdminister and AuthMgt.IsTestConnection(Rec."Partner Code");
         AuthMgt.GetDisplay(Rec, DisplayCompanyName, DisplayRegistrationNo);
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
-        CanConfirm := CanAdminister and Rec."Registry Acknowledged";
+        CanConfirm := CanAdminister and (AuthMgt.ActiveMethod(Rec) <> Enum::"Maventa Ack Method ori"::" ");
+        CanAcknowledgeInvented := CanAdminister and AuthMgt.IsTestConnection(Rec."Partner Code");
     end;
 }

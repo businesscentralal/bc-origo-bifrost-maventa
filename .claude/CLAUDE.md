@@ -204,3 +204,7 @@ Key rules always in effect:
 | Table 10075931 fields | 10077825–10077826 | Refusal Reason / Outcome HTTP Status |
 
 Approved-call refusals use the shared sanitizer; read/sign-in SanitizedCode is unchanged.
+
+| Enum | 10075970 | Maventa Ack Method ori (issue #34) |
+| Table 10075931 field | 10077822 | Acknowledgement Method (issue #34) |
+| Test codeunit | 99623 | Mav Invented Co Tests ori (issue #34) |

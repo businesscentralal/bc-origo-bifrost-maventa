@@ -479,7 +479,7 @@ codeunit 10075955 "Maventa Send Mgt ori"
         Exchange."Route Snapshot".CreateInStream(Stream, TextEncoding::UTF8);
         Stream.ReadText(RouteText);
         Request.ReadFrom(RouteText);
-        Request.Add('fileName', Exchange."File Name");
+        Request.Replace('fileName', Exchange."File Name");
         Request.Add('documentNumber', Exchange."External Reference");
         Request.Add('uuid', LowerCase(Format(Exchange."Provider Document Id", 0, 4)));
         exit(Refusal.Reason(Body, Status, Request, XmlText, true));

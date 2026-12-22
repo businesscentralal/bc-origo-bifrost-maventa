@@ -43,6 +43,10 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         MatchTok: Label 'KTNR-match', Locked = true;
         NoneTok: Label 'none', Locked = true;
         AckTok: Label 'registry verified by user acknowledgement', Locked = true;
+        InventedTok: Label 'invented test company, not in the registry, by user acknowledgement', Locked = true;
+        InventedKeyTok: Label 'InventedTestCompany', Locked = true;
+        InventedEnvironmentErr: Label 'A company can be acknowledged as an invented test company only when the partner connection uses the Maventa Test environment. Nothing was sent.', Comment = 'is-IS=Aðeins er hægt að staðfesta fyrirtæki sem tilbúið prófunarfyrirtæki þegar samstarfsaðilatengingin notar prófunarumhverfi Maventa. Ekkert var sent.';
+        MixedMethodErr: Label 'A batch cannot mix invented test companies with companies verified in the registry. Select rows with the same acknowledgement method. Nothing was sent.', Comment = 'is-IS=Ekki er hægt að blanda saman tilbúnum prófunarfyrirtækjum og fyrirtækjum sem voru staðfest í skrá í sömu runu. Veldu línur með sömu aðferð staðfestingar. Ekkert var sent.';
         AckErr: Label 'Tick the acknowledgement that you verified this Registration Number in the Icelandic company and VAT registry before you confirm. Nothing was sent.', Comment = 'is-IS=Hakaðu við staðfestinguna um að þú hafir athugað þessa kennitölu í fyrirtækjaskrá og virðisaukaskattsskrá áður en þú staðfestir. Ekkert var sent.';
         AckChangedErr: Label 'The company, customer or Registration Number changed after the acknowledgement, so the acknowledgement was cleared. Verify the registry again and tick it again. Nothing was sent.', Comment = 'is-IS=Fyrirtækinu, viðskiptamanninum eða kennitölunni var breytt eftir staðfestinguna og því var hún hreinsuð. Athugaðu skrána aftur og hakaðu aftur við. Ekkert var sent.';
 
@@ -189,20 +193,77 @@ codeunit 10075960 "Maventa Auth Mgt ori"
     /// <param name="Acknowledged">True to acknowledge, false to clear the acknowledgement.</param>
     [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Auth Request ori", 'RM')]
     procedure Acknowledge(var AuthRequest: Record "Maventa Auth Request ori"; Acknowledged: Boolean)
+    begin
+        CheckPerson();
+        SetAcknowledgement(AuthRequest, Acknowledged, Enum::"Maventa Ack Method ori"::Registry);
+    end;
+
+    /// <summary>Page tick, Maventa Test environment only: a person acknowledges that the row is an invented test company whose Registration Number is not in the Icelandic company registry. It is never stored as registry verified. No HTTP call.</summary>
+    /// <param name="AuthRequest">The row.</param>
+    /// <param name="Acknowledged">True to acknowledge, false to clear the acknowledgement.</param>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Auth Request ori", 'RM')]
+    procedure AcknowledgeInventedCompany(var AuthRequest: Record "Maventa Auth Request ori"; Acknowledged: Boolean)
+    begin
+        CheckPerson();
+        AuthRequest.Get(AuthRequest."Request Id", AuthRequest."Link Id");
+        CheckInventedEnvironment(AuthRequest."Partner Code");
+        SetAcknowledgement(AuthRequest, Acknowledged, Enum::"Maventa Ack Method ori"::"Invented Test Company");
+    end;
+
+    /// <summary>Returns the active acknowledgement of a row. Rows acknowledged before the method was stored count as Registry.</summary>
+    /// <param name="AuthRequest">The row.</param>
+    /// <returns>Enum. Blank when nothing is acknowledged.</returns>
+    procedure ActiveMethod(AuthRequest: Record "Maventa Auth Request ori"): Enum "Maventa Ack Method ori"
+    begin
+        if AuthRequest."Registry Acknowledged" then
+            exit(Enum::"Maventa Ack Method ori"::Registry);
+        if AuthRequest."Acknowledgement Method" = AuthRequest."Acknowledgement Method"::"Invented Test Company" then
+            exit(Enum::"Maventa Ack Method ori"::"Invented Test Company");
+        exit(Enum::"Maventa Ack Method ori"::" ");
+    end;
+
+    /// <summary>Tells the page whether the row's partner connection uses the Maventa Test environment.</summary>
+    /// <param name="PartnerCode">The partner connection.</param>
+    /// <returns>Boolean. True only for an existing connection in the Test environment.</returns>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Partner Setup ori", 'R')]
+    procedure IsTestConnection(PartnerCode: Code[20]): Boolean
+    var
+        Setup: Record "Maventa Partner Setup ori";
+    begin
+        Setup.SetLoadFields(Environment);
+        if not Setup.Get(PartnerCode) then
+            exit(false);
+        exit(Setup.Environment = Setup.Environment::Test);
+    end;
+
+    /// <summary>Tells the page whether at least one enabled partner connection uses the Maventa Test environment.</summary>
+    /// <returns>Boolean. True when the invented-company column may be shown.</returns>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Partner Setup ori", 'R')]
+    procedure HasEnabledTestConnection(): Boolean
+    var
+        Setup: Record "Maventa Partner Setup ori";
+    begin
+        Setup.SetRange(Enabled, true);
+        Setup.SetRange(Environment, Setup.Environment::Test);
+        exit(not Setup.IsEmpty());
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Auth Request ori", 'RM')]
+    local procedure SetAcknowledgement(var AuthRequest: Record "Maventa Auth Request ori"; Acknowledged: Boolean; Method: Enum "Maventa Ack Method ori")
     var
         Link: Record "Maventa Company Link ori";
     begin
-        CheckPerson();
         AuthRequest.ReadIsolation := IsolationLevel::UpdLock;
         AuthRequest.Get(AuthRequest."Request Id", AuthRequest."Link Id");
         if not (AuthRequest.State in [AuthRequest.State::Pending, AuthRequest.State::Approved]) then
             Error(StateErr);
         if Acknowledged then begin
             RecheckRow(AuthRequest, Link, false);
-            AuthRequest."Registry Acknowledged" := true;
+            AuthRequest."Acknowledgement Method" := Method;
+            AuthRequest."Registry Acknowledged" := Method = Method::Registry;
             AuthRequest."Acknowledged By" := CopyStr(UserId(), 1, MaxStrLen(AuthRequest."Acknowledged By"));
             AuthRequest."Acknowledged At" := CurrentDateTime();
-            AuthRequest."Acknowledgement Key" := AcknowledgementKey(AuthRequest, Link);
+            AuthRequest."Acknowledgement Key" := MethodKey(AuthRequest, Link);
         end else
             ClearAcknowledgement(AuthRequest);
         AuthRequest.Modify(true);
@@ -266,6 +327,7 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         AuthRequest.Get(AuthRequest."Request Id", AuthRequest."Link Id");
         if not (AuthRequest.State in [AuthRequest.State::Pending, AuthRequest.State::Approved]) then
             Error(StateErr);
+        CheckInventedRow(AuthRequest);
         RequireConnection(AuthRequest."Partner Code", Setup);
         RecheckRow(AuthRequest, Link, true);
         if not Confirm(ConfirmQst, false, Link."Customer No.") then
@@ -305,6 +367,7 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         BodyText: Text;
         BatchReference: Text;
         RowMethods: Text;
+        BatchMethod: Enum "Maventa Ack Method ori";
         i: Integer;
     begin
         CheckPerson();
@@ -313,6 +376,7 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         Selected.FindSet();
         PartnerCode := Selected."Partner Code";
         Email := Selected."Contact Email";
+        CheckInventedRow(Selected);
         RequireConnection(PartnerCode, Setup);
         repeat
             AuthRequest.ReadIsolation := IsolationLevel::UpdLock;
@@ -324,6 +388,10 @@ codeunit 10075960 "Maventa Auth Mgt ori"
             if Rows.Contains(AuthRequest."Link Id") then
                 Error(BatchErr);
             RecheckRow(AuthRequest, Link, true);
+            if Rows.Count() = 0 then
+                BatchMethod := ActiveMethod(AuthRequest);
+            if ActiveMethod(AuthRequest) <> BatchMethod then
+                Error(MixedMethodErr);
             Rows.Add(AuthRequest."Link Id");
             RequestIds.Add(AuthRequest."Request Id");
             CompanyIds.Add(LowerCase(Format(Link."Provider Company Id", 0, 4)));
@@ -334,7 +402,7 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         if not Confirm(BatchQst, false, Rows.Count()) then
             Error('');
         BatchId := CreateGuid();
-        BatchReference := AppTok + ';batch=' + LowerCase(Format(BatchId, 0, 4)) + ';' + AckTok + ';confirmedBy=' + UserId() + ';confirmed=' + Format(CurrentDateTime(), 0, 9) + ';rows=' + RowMethods;
+        BatchReference := AppTok + ';batch=' + LowerCase(Format(BatchId, 0, 4)) + ';' + MethodText(BatchMethod) + ';confirmedBy=' + UserId() + ';confirmed=' + Format(CurrentDateTime(), 0, 9) + ';rows=' + RowMethods;
         for i := 1 to Rows.Count() do begin
             AuthRequest.Get(RequestIds.Get(i), Rows.Get(i));
             AuthRequest."Identity Check Reference" := CopyStr(AuthRequest."Identity Check Reference" + ';batch=' + LowerCase(Format(BatchId, 0, 4)), 1, MaxStrLen(AuthRequest."Identity Check Reference"));
@@ -506,12 +574,14 @@ codeunit 10075960 "Maventa Auth Mgt ori"
     var
         Setup: Record "Maventa Partner Setup ori";
     begin
+        if RequireAcknowledgement then
+            CheckInventedRow(AuthRequest);
         RequireConnection(AuthRequest."Partner Code", Setup);
         GetLink(Setup, AuthRequest."Link Id", Link);
         if RequireAcknowledgement then begin
-            if not AuthRequest."Registry Acknowledged" then
+            if ActiveMethod(AuthRequest) = Enum::"Maventa Ack Method ori"::" " then
                 Error(AckErr);
-            if AuthRequest."Acknowledgement Key" <> AcknowledgementKey(AuthRequest, Link) then begin
+            if AuthRequest."Acknowledgement Key" <> MethodKey(AuthRequest, Link) then begin
                 ClearAcknowledgement(AuthRequest);
                 AuthRequest.Modify(true);
                 Commit();
@@ -581,6 +651,7 @@ codeunit 10075960 "Maventa Auth Mgt ori"
 
     local procedure ClearAcknowledgement(var AuthRequest: Record "Maventa Auth Request ori")
     begin
+        AuthRequest."Acknowledgement Method" := AuthRequest."Acknowledgement Method"::" ";
         AuthRequest."Registry Acknowledged" := false;
         AuthRequest."Acknowledged By" := '';
         AuthRequest."Acknowledged At" := 0DT;
@@ -602,6 +673,39 @@ codeunit 10075960 "Maventa Auth Mgt ori"
             HashAlgorithmType::SHA256)), 1, 64));
     end;
 
+    local procedure MethodKey(AuthRequest: Record "Maventa Auth Request ori"; Link: Record "Maventa Company Link ori"): Text[64]
+    begin
+        // The registry key keeps its original form; the invented-company key also binds the method, so one can never stand in for the other.
+        if ActiveMethod(AuthRequest) = Enum::"Maventa Ack Method ori"::"Invented Test Company" then
+            exit(ApprovalMgt.PayloadHash(AcknowledgementKey(AuthRequest, Link) + '|' + InventedKeyTok));
+        exit(AcknowledgementKey(AuthRequest, Link));
+    end;
+
+    local procedure MethodText(Method: Enum "Maventa Ack Method ori"): Text
+    begin
+        if Method = Method::"Invented Test Company" then
+            exit(InventedTok);
+        exit(AckTok);
+    end;
+
+    local procedure CheckInventedRow(AuthRequest: Record "Maventa Auth Request ori")
+    begin
+        if ActiveMethod(AuthRequest) = Enum::"Maventa Ack Method ori"::"Invented Test Company" then
+            CheckInventedEnvironment(AuthRequest."Partner Code");
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Partner Setup ori", 'R')]
+    local procedure CheckInventedEnvironment(PartnerCode: Code[20])
+    var
+        Setup: Record "Maventa Partner Setup ori";
+    begin
+        Setup.SetLoadFields(Environment);
+        if not Setup.Get(PartnerCode) then
+            Error(SetupErr);
+        if Setup.Environment <> Setup.Environment::Test then
+            Error(InventedEnvironmentErr);
+    end;
+
     /// <summary>Builds the authorization_method text: customer, the fixed acknowledgement wording, the acknowledging user and UTC time. Never the kennitala.</summary>
     /// <param name="AuthRequest">The acknowledged row.</param>
     /// <param name="CustomerNo">The customer of the link.</param>
@@ -611,7 +715,7 @@ codeunit 10075960 "Maventa Auth Mgt ori"
     begin
         if BatchRow then
             exit('customer=' + CustomerNo + ',acknowledgedBy=' + AuthRequest."Acknowledged By" + ',acknowledged=' + Format(AuthRequest."Acknowledged At", 0, 9));
-        exit(AppTok + ';customer=' + CustomerNo + ';' + AckTok + ';acknowledgedBy=' + AuthRequest."Acknowledged By" + ';acknowledged=' + Format(AuthRequest."Acknowledged At", 0, 9));
+        exit(AppTok + ';customer=' + CustomerNo + ';' + MethodText(ActiveMethod(AuthRequest)) + ';acknowledgedBy=' + AuthRequest."Acknowledged By" + ';acknowledged=' + Format(AuthRequest."Acknowledged At", 0, 9));
     end;
 
     local procedure Options(Reference: Text) Result: Text
