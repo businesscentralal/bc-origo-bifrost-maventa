@@ -90,7 +90,7 @@ codeunit 99605 "Mav P1b Tests ori"
             Clear(LinkIds);
             LinkIds.Add(GoodLink);
             AssertPrepareRefused(PrepareRequest(LinkIds, 'X-OTHER', 'EN'), 'customerNo differs from the link customer.');
-            AssertPrepareRefused(PrepareRequest(LinkIds, CustomerNo, 'IS'), 'Locale outside FI, NO, SE, EN, NL, DK.');
+            AssertPrepareRefused(PrepareRequest(LinkIds, CustomerNo, 'IS'), 'Only EN is accepted.');
             Request := PrepareRequest(LinkIds, CustomerNo, 'EN');
             Request.Add('identityCheckReference', 'typed-by-a-person');
             AssertPrepareRefused(Request, 'Free-text reference is an unknown field.');
@@ -353,10 +353,10 @@ codeunit 99605 "Mav P1b Tests ori"
         end;
     end;
 
-    /// <summary>AC3 refusal: an unconfirmed row or a mixed locale cannot join a batch; zero HTTP.</summary>
+    /// <summary>AC3 refusal: an unconfirmed row cannot join a batch; zero HTTP.</summary>
     [Test]
     [HandlerFunctions('ConfirmPerson')]
-    procedure ActivateBatch_RefusesUnconfirmedAndMixed()
+    procedure ActivateBatch_RefusesUnconfirmed()
     var
         AuthRequest: Record "Maventa Auth Request ori";
         LinkIds: List of [Guid];
@@ -377,18 +377,6 @@ codeunit 99605 "Mav P1b Tests ori"
             AuthRequest.SetRange("Link Id");
             asserterror AuthMgt.ActivateBatch(AuthRequest);
             Assert.AreEqual(0, Calls, 'Unconfirmed row refuses the batch before HTTP.');
-            Clear(LinkIds);
-            LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
-            PrepareRowLocale(LinkIds, 'FI', AuthRequest);
-            Ack(AuthRequest);
-            AuthMgt.ConfirmRow(AuthRequest);
-            Commit();
-            AuthRequest.Reset();
-            AuthRequest.SetRange("Partner Code", PartnerCode);
-            AuthRequest.SetRange(State, AuthRequest.State::Approved);
-            Assert.AreEqual(2, AuthRequest.Count(), 'Two confirmed rows with different locales.');
-            asserterror AuthMgt.ActivateBatch(AuthRequest);
-            Assert.AreEqual(0, Calls, 'Mixed locale refuses the batch before HTTP.');
             GlobalLanguage(1033);
             Cleanup();
             Clear(LinkIds);

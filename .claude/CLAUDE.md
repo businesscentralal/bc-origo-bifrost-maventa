@@ -193,3 +193,5 @@ Key rules always in effect:
 | Test codeunit | 99608 | Mav M3b Tests ori |
 
 | Table 10075930 fields | 10077822–10077823 | Reroute Provider State / Reroute Action Key (durable successful read-back) |
+
+| Test codeunit | 99622 | Mav Auth Locale Tests ori (issue #31) |
