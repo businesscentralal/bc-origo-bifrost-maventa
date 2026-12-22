@@ -142,6 +142,73 @@ codeunit 99621 "Mav Takeover Tests ori"
         end;
     end;
 
+    /// <summary>AC3: linking an already linked company again stores the state just read, so a cached UNVERIFIED cannot authorize it.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson,MessageSeen')]
+    procedure Readopt_StoresFreshState()
+    var
+        Link: Record "Maventa Company Link ori";
+        AuthRequest: Record "Maventa Auth Request ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        LinkIds: JsonArray;
+        States: List of [Text];
+        State: Text;
+        LinkedText: Text;
+        LinkId: Guid;
+        RequestId: Guid;
+        ByCompanyId: Boolean;
+        Path: Integer;
+    begin
+        States.Add('VERIFIED');
+        States.Add('UNKNOWN');
+        foreach Lcid in Languages() do
+            foreach State in States do
+                for Path := 0 to 1 do begin
+                    ByCompanyId := Path = 1;
+                    Initialize();
+                    EnqueueReserved(StrSubstNo(ListTok, CompanyIdTok, KennitalaTok));
+                    Enqueue(200, StrSubstNo(StateTok, 'UNVERIFIED'));
+                    LinkId := PartnerMgt.Adopt(PartnerCode, CustomerNo, 'IS', KennitalaTok);
+                    PartnerMgt.ShowLinked(LinkId);
+                    LinkedText := Messages.Get(1);
+                    Commit();
+                    Clear(Request);
+                    Clear(LinkIds);
+                    LinkIds.Add(LowerCase(Format(LinkId, 0, 4)));
+                    Request.Add('partnerCode', PartnerCode);
+                    Request.Add('linkIds', LinkIds);
+                    Request.Add('contactEmail', 'x-contact@example.invalid');
+                    Request.Add('locale', 'EN');
+                    Response := AuthMgt.Prepare(Request);
+                    Evaluate(RequestId, Response.GetText('authorizationRequestId'));
+                    Commit();
+
+                    ResetCalls();
+                    if ByCompanyId then begin
+                        EnqueueLink(CompanyIdTok, KennitalaTok, State);
+                        Assert.AreEqual(LinkId, PartnerMgt.LinkWithCompanyId(PartnerCode, CustomerNo, UserApprovalId, CompanyIdTok), 'The same link.');
+                    end else begin
+                        EnqueueReserved(StrSubstNo(ListTok, CompanyIdTok, KennitalaTok));
+                        Enqueue(200, StrSubstNo(StateTok, State));
+                        Assert.AreEqual(LinkId, PartnerMgt.Adopt(PartnerCode, CustomerNo, 'IS', KennitalaTok), 'The same link.');
+                    end;
+                    PartnerMgt.ShowLinked(LinkId);
+                    Commit();
+                    Assert.AreNotEqual(LinkedText, Messages.Get(1), 'No invitation to authorize.');
+                    Link.Get(LinkId);
+                    Assert.AreEqual(State, Link."Provider State", 'The fresh state is stored.');
+                    Assert.IsFalse(Link."Own User Identity", 'The identity is unchanged.');
+                    AuthRequest.Get(RequestId, LinkId);
+                    Assert.AreEqual(State, AuthRequest."Provider State", 'The prepared row shows the fresh state.');
+                    ResetCalls();
+                    asserterror AuthMgt.Acknowledge(AuthRequest, true);
+                    AssertSafeError();
+                    Assert.AreEqual(0, Calls, 'No authorization write.');
+                    Cleanup();
+                end;
+    end;
+
     /// <summary>AC2 and AC3 on the page: mark the request as sent, then link with the UUID; a verified company is not authorized again.</summary>
     [Test]
     [HandlerFunctions('ConfirmPerson,MessageSeen,PickUser')]

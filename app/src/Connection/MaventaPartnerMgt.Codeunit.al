@@ -131,6 +131,7 @@ codeunit 10075959 "Maventa Partner Mgt ori"
         if Link.FindFirst() then begin
             if (Link."Customer No." <> CustomerNo) or (Link."Business Id" <> BusinessId) then
                 Error(ExistingErr);
+            StoreReadState(Link, ProviderState);
             exit(Link."Link Id");
         end;
         if not FindWaiting(Setup, CustomerNo, Link) then
@@ -252,6 +253,7 @@ codeunit 10075959 "Maventa Partner Mgt ori"
         if Link.FindFirst() then begin
             if (Link."Customer No." <> CustomerNo) or (Link."BC Company Id" <> CompanyProperty.Id()) then
                 Error(ExistingErr);
+            StoreReadState(Link, ProviderState);
             exit(Link."Link Id");
         end;
         if not FindWaiting(Setup, CustomerNo, Link) then
@@ -390,6 +392,19 @@ codeunit 10075959 "Maventa Partner Mgt ori"
         Link.Environment := Setup.Environment;
         Link."BC Company Id" := CompanyProperty.Id();
         Link."Customer No." := CustomerNo;
+    end;
+
+    /// <summary>The state just read replaces the cached one of an existing link, which gates authorization. The identity is kept.</summary>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Company Link ori", 'RM')]
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Auth Request ori", 'RM')]
+    local procedure StoreReadState(var Link: Record "Maventa Company Link ori"; ProviderState: Text[30])
+    var
+        AuthRequest: Record "Maventa Auth Request ori";
+    begin
+        Link."Provider State" := ProviderState;
+        Link.Modify(true);
+        AuthRequest.SetRange("Link Id", Link."Link Id");
+        AuthRequest.ModifyAll("Provider State", ProviderState);
     end;
 
     [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Company Link ori", 'RIM')]
