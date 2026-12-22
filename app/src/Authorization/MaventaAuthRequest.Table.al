@@ -63,7 +63,7 @@ table 10075931 "Maventa Auth Request ori"
         field(10077814; Locale; Code[2])
         {
             Caption = 'Locale', Comment = 'is-IS=Tungumál';
-            ToolTip = 'Specifies the Maventa locale: FI, NO, SE, EN, NL or DK.', Comment = 'is-IS=Tilgreinir tungumál Maventa: FI, NO, SE, EN, NL eða DK.';
+            ToolTip = 'Specifies the locale stored at preparation. Authorization always uses EN.', Comment = 'is-IS=Tilgreinir tungumálið sem var vistað við undirbúning. Auðkenning notar alltaf EN.';
             DataClassification = SystemMetadata;
         }
         field(10077815; "Provider State"; Text[30])
