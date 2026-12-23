@@ -14,7 +14,7 @@ page 10075935 "Maventa Company Links ori"
     DeleteAllowed = false;
     Extensible = false;
     AboutTitle = 'About linking Maventa companies', Comment = 'is-IS=Um tengingu Maventa-fyrirtækja';
-    AboutText = 'New company: create a user and the company with approval. Existing company: choose Link Existing Company. If your partner key cannot reach it, Maventa partner support adds your new user by hand; mark the request as sent, then link with the company UUID they send.', Comment = 'is-IS=Nýtt fyrirtæki: stofnaðu notanda og fyrirtæki með samþykki. Fyrirliggjandi fyrirtæki: veldu Tengja fyrirliggjandi fyrirtæki. Ef samstarfsaðilalykillinn nær ekki til þess bætir þjónustuver samstarfsaðila Maventa nýja notandanum þínum við handvirkt; merktu beiðnina senda og tengdu svo með UUID fyrirtækisins sem þeir senda.';
+    AboutText = 'New company: create a user and the company with approval. Existing company: choose Link Existing Company. If your partner key cannot reach it, Maventa partner support adds your new user by hand; mark the request as sent, then link with the company UUID they send. To send from a company the app created, choose Set Up Connection.', Comment = 'is-IS=Nýtt fyrirtæki: stofnaðu notanda og fyrirtæki með samþykki. Fyrirliggjandi fyrirtæki: veldu Tengja fyrirliggjandi fyrirtæki. Ef samstarfsaðilalykillinn nær ekki til þess bætir þjónustuver samstarfsaðila Maventa nýja notandanum þínum við handvirkt; merktu beiðnina senda og tengdu svo með UUID fyrirtækisins sem þeir senda. Til að senda frá fyrirtæki sem forritið stofnaði skaltu velja Setja upp tengingu.';
 
     layout
     {
@@ -72,6 +72,16 @@ page 10075935 "Maventa Company Links ori"
                     Caption = 'Company UUID', Comment = 'is-IS=UUID fyrirtækis';
                     ToolTip = 'Enter the company UUID that Maventa partner support sent. It is masked and used only to link the company.', Comment = 'is-IS=Sláðu inn UUID fyrirtækisins sem þjónustuver samstarfsaðila Maventa sendi. Það er hulið og aðeins notað til að tengja fyrirtækið.';
                     ExtendedDatatype = Masked;
+                }
+            }
+            group(ConnectionSetup)
+            {
+                Enabled = CanAdminister;
+                Caption = 'Set Up a Connection', Comment = 'is-IS=Setja upp tengingu';
+                field(NewConnectionCode; NewConnectionCode)
+                {
+                    Caption = 'Connection Code', Comment = 'is-IS=Kóði tengingar';
+                    ToolTip = 'Enter the code of the new customer connection. It is used only when no connection has the company of the selected link.', Comment = 'is-IS=Sláðu inn kóða nýju viðskiptavinatengingarinnar. Hann er aðeins notaður þegar engin tenging er með fyrirtæki völdu tengingarinnar.';
                 }
             }
             repeater(Links)
@@ -141,6 +151,19 @@ page 10075935 "Maventa Company Links ori"
                     CurrPage.Update(false);
                 end;
             }
+            action(SetUpConnection)
+            {
+                Enabled = CanAdminister;
+                Caption = 'Set Up Connection', Comment = 'is-IS=Setja upp tengingu';
+                ToolTip = 'Create or fill the customer connection of the selected company with the stored keys, check the company at Maventa and enable it. No key is shown.', Comment = 'is-IS=Stofna eða fylla út viðskiptavinatengingu valda fyrirtækisins með vistuðu lyklunum, athuga fyrirtækið hjá Maventa og virkja hana. Enginn lykill er sýndur.';
+                Image = Setup;
+
+                trigger OnAction()
+                begin
+                    PartnerMgt.SetUpConnection(Rec."Link Id", NewConnectionCode);
+                    CurrPage.Update(false);
+                end;
+            }
         }
     }
 
@@ -151,6 +174,7 @@ page 10075935 "Maventa Company Links ori"
         AdoptionCountryCode: Code[2];
         BusinessId: Text[250];
         CanAdminister: Boolean;
+        NewConnectionCode: Code[20];
         SupportApprovalId: Guid;
         SupportUserEmail: Text;
         CompanyIdText: Text[50];
