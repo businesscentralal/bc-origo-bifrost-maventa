@@ -209,3 +209,4 @@ Approved-call refusals use the shared sanitizer; read/sign-in SanitizedCode is u
 | Enum | 10075970 | Maventa Ack Method ori (issue #34) |
 | Table 10075931 field | 10077822 | Acknowledgement Method (issue #34) |
 | Test codeunit | 99623 | Mav Invented Co Tests ori (issue #34) |
+| Test codeunit | 99625 | Mav Conn Setup Tests ori (issue #35) |

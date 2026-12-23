@@ -61,6 +61,25 @@ codeunit 10075959 "Maventa Partner Mgt ori"
         MarkSentQst: Label 'Have you sent the request to Maventa partner support yourself? The app sends nothing; the row only records that you did.', Comment = 'is-IS=Hefurðu sjálf(ur) sent beiðnina til þjónustuvers samstarfsaðila Maventa? Forritið sendir ekkert; línan skráir aðeins að þú hafir gert það.';
         LinkIdQst: Label 'Link the company of this UUID to the selected customer? Its registration number is checked first. No company is created or authorized.', Comment = 'is-IS=Tengja fyrirtækið að baki þessu UUID við valinn viðskiptamann? Kennitalan er athuguð fyrst. Ekkert fyrirtæki er stofnað eða auðkennt.';
         NotCreatedQst: Label 'Have you confirmed with Maventa that no user was created? Closing this intent allows a new create. Cancel unless confirmed.', Comment = 'is-IS=Hefurðu staðfest við Maventa að enginn notandi hafi verið stofnaður? Lokun þessarar beiðni leyfir nýja stofnun. Hættu við nema það hafi verið staðfest.';
+        LinkUnverifiedErr: Label 'A connection can be set up only for a company link whose owner is verified. Nothing was changed.', Comment = 'is-IS=Aðeins er hægt að setja upp tengingu fyrir fyrirtækjatengingu með staðfestan eiganda. Engu var breytt.';
+        LinkOtherCompanyErr: Label 'The company link belongs to another Business Central company. Nothing was changed.', Comment = 'is-IS=Fyrirtækjatengingin tilheyrir öðru Business Central-fyrirtæki. Engu var breytt.';
+        LinkNoKeyErr: Label 'The company link has no stored user key. Nothing was changed.', Comment = 'is-IS=Fyrirtækjatengingin er ekki með vistaðan notandalykil. Engu var breytt.';
+        LinkNotCreatedErr: Label 'The key of this company link does not belong to a Maventa user that this app created with Maventa.PartnerUser.Create. Nothing was changed.', Comment = 'is-IS=Lykill þessarar fyrirtækjatengingar tilheyrir ekki Maventa-notanda sem forritið stofnaði með Maventa.PartnerUser.Create. Engu var breytt.';
+        LinkEnvironmentErr: Label 'The company link, its partner connection and the customer connection must all be in the Test environment. Nothing was changed.', Comment = 'is-IS=Fyrirtækjatengingin, samstarfsaðilatengingin og viðskiptavinatengingin verða allar að vera í Prófunarumhverfi. Engu var breytt.';
+        LinkNoVendorKeyErr: Label 'The vendor key of partner connection %1 is not set. Nothing was changed.', Comment = '%1 = connection code, is-IS=Hugbúnaðarlykill samstarfsaðilatengingarinnar %1 hefur ekki verið skráður. Engu var breytt.';
+        NewCodeMissingErr: Label 'No customer connection has the Maventa company of this link. Enter a new code in Connection Code and try again.', Comment = 'is-IS=Engin viðskiptavinatenging er með Maventa-fyrirtæki þessarar tengingar. Sláðu inn nýjan kóða í Kóði tengingar og reyndu aftur.';
+        CodeTakenErr: Label 'The connection %1 already exists with another or no company reference. Enter a new code.', Comment = '%1 = connection code, is-IS=Tengingin %1 er þegar til með annarri eða engri tilvísun fyrirtækis. Sláðu inn nýjan kóða.';
+        PickConnectionErr: Label 'Select one of the connections of this company. Nothing was changed.', Comment = 'is-IS=Veldu eina af tengingum þessa fyrirtækis. Engu var breytt.';
+        CreateConnectionQst: Label 'Create the customer connection %1 for this company and copy the stored keys into it?', Comment = '%1 = connection code, is-IS=Stofna viðskiptavinatenginguna %1 fyrir þetta fyrirtæki og afrita vistuðu lyklana í hana?';
+        ReplaceKeysQst: Label 'The connection %1 already has a key. Replace its keys with the keys of this company link? Saved tokens and open approvals are cleared.', Comment = '%1 = connection code, is-IS=Tengingin %1 er þegar með lykil. Skipta lyklum hennar út fyrir lykla þessarar fyrirtækjatengingar? Vistaðir tókar og opin samþykki eru hreinsuð.';
+        CompanyReadRefusedErr: Label 'Maventa refused to read the company with the key of this link (HTTP %1, code %2).', Comment = '%1 = HTTP status, %2 = sanitized provider code, is-IS=Maventa neitaði að lesa fyrirtækið með lykli þessarar tengingar (HTTP %1, kóði %2).';
+        CompanyReadInvalidErr: Label 'Maventa answered the company read without a company ID.', Comment = 'is-IS=Maventa svaraði lestri fyrirtækisins án auðkennis fyrirtækis.';
+        CompanyDiffersErr: Label 'The key of this link reads another Maventa company than the link names.', Comment = 'is-IS=Lykill þessarar tengingar les annað Maventa-fyrirtæki en tengingin tilgreinir.';
+        ConnectionKeptErr: Label '%1 The connection %2 was not changed.', Comment = '%1 = reason, %2 = connection code, is-IS=%1 Tengingunni %2 var ekki breytt.';
+        ConnectionDisabledMsg: Label 'The connection %1 was created, but it is disabled and has no keys. %2', Comment = '%1 = connection code, %2 = reason, is-IS=Tengingin %1 var stofnuð en er óvirk og án lykla. %2';
+        ConnectionChangedErr: Label 'The company link or the connection changed while Maventa was read. Nothing was changed. Try again.', Comment = 'is-IS=Fyrirtækjatengingin eða tengingin breyttist meðan lesið var hjá Maventa. Engu var breytt. Reyndu aftur.';
+        ConnectionReadyMsg: Label 'The connection %1 is set up and enabled.', Comment = '%1 = connection code, is-IS=Tengingin %1 er uppsett og virk.';
+        ConnectionNeedsAuthMsg: Label 'The connection %1 is set up and enabled. The company still needs authorization at Maventa.', Comment = '%1 = connection code, is-IS=Tengingin %1 er uppsett og virk. Fyrirtækið þarf enn auðkenningu hjá Maventa.';
 
     /// <summary>Adopts exactly one reachable RESERVED company after a person confirms; existing provider resources are unchanged.</summary>
     [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Company Link ori", 'RI')]
@@ -447,6 +466,180 @@ codeunit 10075959 "Maventa Partner Mgt ori"
                 exit;
             ApprovalMgt.RecordOperationOutcome(true, TypeName(3), ApprovalId, Approval.State::Failed, Approval."Outcome HTTP Status", Approval);
         end;
+    end;
+
+    /// <summary>
+    /// Sets up the customer connection of a linked company for a person: fills or creates it with the link's company, copies the
+    /// link's user key and the partner vendor key inside Secret Store and enables it. The company is read with the link's key
+    /// before anything is written. No key is shown, returned or logged.
+    /// </summary>
+    /// <param name="LinkId">The company link.</param>
+    /// <param name="NewCode">The code of the connection to create when no connection has the company of the link.</param>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Company Link ori", 'R')]
+    procedure SetUpConnection(LinkId: Guid; NewCode: Code[20])
+    var
+        Partner: Record "Maventa Partner Setup ori";
+        Link: Record "Maventa Company Link ori";
+        CurrentLink: Record "Maventa Company Link ori";
+        Connection: Record "Maventa Setup ori";
+        Revision: Integer;
+        IsNew: Boolean;
+        CompanyRead: Boolean;
+        ReadError: Text;
+    begin
+        CheckPerson();
+        TokenMgt.CheckCapability(false);
+        CheckSetUpLink(LinkId, Link, Partner);
+        if not FindTargetConnection(Link, NewCode, Connection, IsNew) then
+            exit;
+        if IsNew then begin
+            if not Confirm(CreateConnectionQst, false, Connection.Code) then
+                exit;
+        end else
+            if TokenMgt.IsKeySet(Connection."User Secret Code") or TokenMgt.IsKeySet(Connection."Vendor Secret Code") then
+                if not Confirm(ReplaceKeysQst, false, Connection.Code) then
+                    exit;
+        Revision := Connection."Credential Revision";
+
+        // Read first, write after: nothing is stored until the key of the link has read the company of the link.
+        CompanyRead := TryReadLinkCompany(Partner, Link);
+        if not CompanyRead then begin
+            ReadError := GetLastErrorText();
+            if not IsNew then
+                Error(ConnectionKeptErr, ReadError, Connection.Code);
+        end;
+
+        CheckSetUpLink(LinkId, CurrentLink, Partner);
+        if (CurrentLink."Provider Company Id" <> Link."Provider Company Id") or (CurrentLink."User Secret Code" <> Link."User Secret Code") then
+            Error(ConnectionChangedErr);
+        if IsNew then begin
+            Connection.Environment := Link.Environment;
+            Connection."Company Reference" := Link."Provider Company Id";
+            Connection.Insert(true);
+        end else begin
+            Connection.ReadIsolation := IsolationLevel::UpdLock;
+            Connection.Get(Connection.Code);
+            if (Connection."Credential Revision" <> Revision) or (Connection."Company Reference" <> Link."Provider Company Id") or
+               (Connection.Environment <> Link.Environment)
+            then
+                Error(ConnectionChangedErr);
+        end;
+        if not CompanyRead then begin
+            Message(ConnectionDisabledMsg, Connection.Code, ReadError);
+            exit;
+        end;
+
+        TokenMgt.CopyLinkKeys(Partner.Code, Link."User Secret Code", Connection.Code);
+        Connection.Get(Connection.Code);
+        Connection.Validate(Enabled, true);
+        Connection.Modify(true);
+        if Link."Provider State" = 'VERIFIED' then
+            Message(ConnectionReadyMsg, Connection.Code)
+        else
+            Message(ConnectionNeedsAuthMsg, Connection.Code);
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Company Link ori", 'R')]
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Partner Setup ori", 'R')]
+    local procedure CheckSetUpLink(LinkId: Guid; var Link: Record "Maventa Company Link ori"; var Partner: Record "Maventa Partner Setup ori")
+    begin
+        Link.ReadIsolation := IsolationLevel::ReadCommitted;
+        if not Link.Get(LinkId) then
+            Error(LinkUnverifiedErr);
+        if Link."BC Company Id" <> CompanyProperty.Id() then
+            Error(LinkOtherCompanyErr);
+        if not Link."Owner Verified" or IsNullGuid(Link."Provider Company Id") then
+            Error(LinkUnverifiedErr);
+        if not TokenMgt.IsKeySet(Link."User Secret Code") then
+            Error(LinkNoKeyErr);
+        if not Partner.Get(Link."Partner Code") then
+            Error(SetupErr);
+        if (Link.Environment <> Partner.Environment) or (Link.Environment <> Link.Environment::Test) then
+            Error(LinkEnvironmentErr);
+        RequireConnection(Link."Partner Code", true, Partner);
+        if (Link."User Secret Code" = Partner."User Secret Code") or not IsCreatedUserKey(Link) then
+            Error(LinkNotCreatedErr);
+        if not TokenMgt.IsKeySet(Partner."Vendor Secret Code") then
+            Error(LinkNoVendorKeyErr, Partner.Code);
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Approval ori", 'R')]
+    local procedure IsCreatedUserKey(Link: Record "Maventa Company Link ori"): Boolean
+    var
+        Approval: Record "Maventa Approval ori";
+    begin
+        Approval.SetLoadFields("Request Id");
+        Approval.SetRange("Connection Kind", ApprovalMgt.PartnerKind());
+        Approval.SetRange("Connection Code", Link."Partner Code");
+        Approval.SetRange(Operation, TypeName(3));
+        Approval.SetRange(State, Approval.State::Completed);
+        if Approval.FindSet() then
+            repeat
+                if UserReference(Approval."Request Id") = Link."User Secret Code" then
+                    exit(true);
+            until Approval.Next() = 0;
+    end;
+
+    local procedure FindTargetConnection(Link: Record "Maventa Company Link ori"; NewCode: Code[20]; var Connection: Record "Maventa Setup ori"; var IsNew: Boolean): Boolean
+    var
+        Matches: Record "Maventa Setup ori";
+    begin
+        Matches.FilterGroup(2);
+        Matches.SetRange("Company Reference", Link."Provider Company Id");
+        Matches.FilterGroup(0);
+        case Matches.Count() of
+            0:
+                begin
+                    if NewCode = '' then
+                        Error(NewCodeMissingErr);
+                    TokenMgt.CheckConnectionCode(NewCode);
+                    if Connection.Get(NewCode) then
+                        Error(CodeTakenErr, NewCode);
+                    Connection.Init();
+                    Connection.Code := NewCode;
+                    IsNew := true;
+                    exit(true);
+                end;
+            1:
+                Matches.FindFirst();
+            else begin
+                if Page.RunModal(Page::"Maventa Setup ori", Matches) <> Action::LookupOK then
+                    exit(false);
+                if Matches."Company Reference" <> Link."Provider Company Id" then
+                    Error(PickConnectionErr);
+            end;
+        end;
+        Connection.Get(Matches.Code);
+        if Connection.Environment <> Link.Environment then
+            Error(LinkEnvironmentErr);
+        exit(true);
+    end;
+
+    [TryFunction]
+    local procedure TryReadLinkCompany(Partner: Record "Maventa Partner Setup ori"; Link: Record "Maventa Company Link ori")
+    var
+        Answer: JsonObject;
+        Company: JsonToken;
+        AccessToken: SecretText;
+        EmptyBody: SecretText;
+        Body: Text;
+        Status: Integer;
+        CompanyId: Guid;
+    begin
+        AccessToken := TokenMgt.GetLinkReadToken(Partner.Code, Link."Provider Company Id", Link."User Secret Code");
+        Http.Send(Partner.Environment, 'GET', '/oauth2/current', EmptyBody, false, AccessToken, true, Http.DefaultTimeout(), true, '', Status, Body);
+        if Status <> 200 then
+            Error(CompanyReadRefusedErr, Status, TokenMgt.SanitizedCode(Body));
+        if not Answer.ReadFrom(Body) then
+            Error(CompanyReadInvalidErr);
+        if not Answer.Get('company', Company) then
+            Error(CompanyReadInvalidErr);
+        if not Company.IsObject() then
+            Error(CompanyReadInvalidErr);
+        if not Evaluate(CompanyId, Parts.TextProperty(Company.AsObject(), 'id')) then
+            Error(CompanyReadInvalidErr);
+        if CompanyId <> Link."Provider Company Id" then
+            Error(CompanyDiffersErr);
     end;
 
     local procedure CheckPerson()

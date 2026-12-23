@@ -227,6 +227,30 @@ codeunit 10075952 "Maventa Token ori"
     end;
 
     /// <summary>
+    /// Copies the user key of a company link and the vendor key of its partner connection into a customer connection, inside Secret
+    /// Store. Nothing is returned. Both capabilities are checked before any secret access.
+    /// </summary>
+    /// <param name="PartnerCode">The partner connection of the link (vendor key).</param>
+    /// <param name="UserSecretCode">The user key reference stored on the link.</param>
+    /// <param name="ConnectionCode">The customer connection that receives the keys.</param>
+    [NonDebuggable]
+    internal procedure CopyLinkKeys(PartnerCode: Code[20]; UserSecretCode: Code[50]; ConnectionCode: Code[20])
+    var
+        SecretStore: Codeunit "Secret Store ori";
+        UserKey: SecretText;
+        VendorKey: SecretText;
+    begin
+        CheckCapability(true);
+        CheckCapability(false);
+        if not SecretStore.TryGet(GetAppId(), UserSecretCode, UserKey) then
+            Error(KeyMissingErr, UserKeyDescTxt, ConnectionCode);
+        if not SecretStore.TryGet(GetAppId(), KeyCode(true, PartnerCode, true), VendorKey) then
+            Error(KeyMissingErr, VendorKeyDescTxt, PartnerCode);
+        StoreKey(false, ConnectionCode, false, UserKey);
+        StoreKey(false, ConnectionCode, true, VendorKey);
+    end;
+
+    /// <summary>
     /// Test Connection: checks the capability, reads the connection and its environment back as Test, acquires a token for the
     /// scope global (cached per credential revision and scope set) and reads GET /oauth2/current. No credential, token or account identifier is returned.
     /// </summary>
