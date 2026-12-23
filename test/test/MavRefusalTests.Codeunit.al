@@ -132,6 +132,11 @@ codeunit 99624 "Mav Refusal Tests ori"
         Assert.AreEqual('', Refusal.Reason('{"message":"*** !!!"}', 400, Request, '', false), 'Punctuation alone is missing.');
         Assert.AreEqual('', Refusal.Reason('{"code":"abcdefghijklmnopqrstu"}', 400, Request, '', false), 'Long code segment dropped.');
         Assert.AreEqual('email is invalid', Refusal.Reason('{"error":"email is invalid","details":"PRIVATE"}', 400, Request, '', false), 'Noncode error string fallback.');
+        Clear(Request);
+        Request.Add('customer', '42');
+        Request.Add('quantity', 7);
+        Assert.AreEqual('customer *** has *** of 420 and 17', Refusal.Reason('{"message":"customer 42 has 7 of 420 and 17"}', 400, Request, '', false), 'Short JSON values removed as whole words only.');
+        Assert.AreEqual('code *** is wrong for ***', Refusal.Reason('{"message":"code IS is wrong for Q"}', 422, Request, '<Invoice><Country>IS</Country><ID value="Q"/></Invoice>', true), 'Short XML elements and attributes removed, case-sensitive.');
     end;
 
     /// <summary>AC3/4/5: malformed bodies are never reflected, legacy fallback follows session language.</summary>

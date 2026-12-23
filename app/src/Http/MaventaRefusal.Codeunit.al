@@ -120,7 +120,7 @@ codeunit 10075971 "Maventa Refusal ori"
             exit;
         if Token.AsValue().IsNull() or Token.AsValue().IsUndefined() then
             exit;
-        AddValue(Token.AsValue().AsText(), Values);
+        AddValue(Token.AsValue().AsText(), Values, Names);
         if PropertyName = 'options' then
             if OptionsJson.ReadFrom(Token.AsValue().AsText()) then
                 CollectJson(OptionsJson.AsToken(), '', Values, Names);
@@ -143,7 +143,7 @@ codeunit 10075971 "Maventa Refusal ori"
                     NodeValue := Node.AsXmlAttribute().Value()
                 else
                     NodeValue := Node.AsXmlElement().InnerText();
-                AddValue(NodeValue, Values);
+                AddValue(NodeValue, Values, Names);
                 if Node.IsXmlElement() then
                     if LowerCase(Node.AsXmlElement().LocalName()).Contains('name') then
                         AddName(NodeValue, Values, Names);
@@ -158,19 +158,22 @@ codeunit 10075971 "Maventa Refusal ori"
     begin
         Regex.Split(Value, '[^\p{L}\p{N}]+', Words);
         foreach Word in Words do
-            if StrLen(Word) >= 3 then
-                AddValue(Word, Values)
-            else
-                if (Word <> '') and not Names.Contains(Word) then
-                    Names.Add(Word);
+            AddValue(Word, Values, Names);
     end;
 
-    local procedure AddValue(Value: Text; var Values: List of [Text])
+    local procedure AddValue(Value: Text; var Values: List of [Text]; var Names: List of [Text])
     var
         Index: Integer;
     begin
         Value := Regex.Replace(Value, '[\r\n]+', ' ');
-        if (StrLen(Value) < 3) or Values.Contains(Value) then
+        // A value of 1-2 characters goes to the whole-word list: as a plain substring it would blank parts of other words.
+        if StrLen(Value) < 3 then begin
+            Value := Value.Trim();
+            if Regex.IsMatch(Value, '[\p{L}\p{N}]') and not Names.Contains(Value) then
+                Names.Add(Value);
+            exit;
+        end;
+        if Values.Contains(Value) then
             exit;
         Index := 1;
         while Index <= Values.Count() do begin

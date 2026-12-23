@@ -858,6 +858,38 @@ codeunit 99605 "Mav P1b Tests ori"
                 end;
     end;
 
+    /// <summary>AC2/Q2: a two-character customer number is a sent value and never reaches the person or the authorization row.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Refusal_ShortCustomerNumberRemoved()
+    var
+        AuthRequest: Record "Maventa Auth Request ori";
+        Customer: Record Customer;
+        LinkIds: List of [Guid];
+    begin
+        Initialize();
+        PermissionsMock.Stop(); // Synthetic fixture only: a two-character customer number.
+        Customer.Get(CustomerNo);
+        Customer.Rename('42');
+        CustomerNo := '42';
+        Commit();
+        PermissionsMock.Start();
+        SetRole('MAV PtnrAdmin ori');
+        LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
+        PrepareRow(LinkIds, AuthRequest);
+        Ack(AuthRequest);
+        AuthMgt.ConfirmRow(AuthRequest);
+        Commit();
+        Enqueue(200, TokenTok);
+        Enqueue(400, '{"code":"invalid_request","message":"customer 42 is invalid"}');
+        asserterror AuthMgt.ActivateSingle(AuthRequest);
+        Assert.IsFalse(GetLastErrorText().Contains('42'), 'Customer number not shown to the person.');
+        AuthRequest.SetRecFilter();
+        AuthRequest.FindFirst();
+        Assert.AreEqual('invalid_request: customer *** is invalid', AuthRequest."Refusal Reason", 'Customer number not stored.');
+        Cleanup();
+    end;
+
     local procedure RefusalStatuses() Values: List of [Integer]
     begin
         Values.Add(400);
