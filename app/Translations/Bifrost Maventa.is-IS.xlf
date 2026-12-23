@@ -591,6 +591,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Auðkenni skráningar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Company Link ori - Field Onboarding Id - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3918298937 - Field 2467047955 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies that the company status is read with the key of the user that Maventa support added to the company.</source>
+          <target>Tilgreinir að staða fyrirtækisins sé lesin með lykli notandans sem þjónustuver Maventa bætti við fyrirtækið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir að staða fyrirtækisins sé lesin með lykli notandans sem þjónustuver Maventa bætti við fyrirtækið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Company Link ori - Field Own User Identity - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3918298937 - Field 2467047955 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Own User Identity</source>
+          <target>Eigin notandaauðkenning</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Eigin notandaauðkenning</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Company Link ori - Field Own User Identity - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3918298937 - Field 1496769193 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the owner verified of the company link.</source>
           <target>Tilgreinir gildið eigandi staðfestur fyrir fyrirtækjatenginguna.</target>
@@ -638,6 +650,30 @@
           <target>Staða hjá þjónustuveitanda</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Staða hjá þjónustuveitanda</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Company Link ori - Field Provider State - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3918298937 - Field 1810781030 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies when a person marked the request to Maventa partner support as sent. Empty when the row is not waiting.</source>
+          <target>Tilgreinir hvenær einstaklingur merkti beiðnina til þjónustuvers samstarfsaðila Maventa sem senda. Autt ef línan bíður ekki.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvenær einstaklingur merkti beiðnina til þjónustuvers samstarfsaðila Maventa sem senda. Autt ef línan bíður ekki.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Company Link ori - Field Support Requested At - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3918298937 - Field 1810781030 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Support Requested At</source>
+          <target>Beiðni send til þjónustuvers</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Beiðni send til þjónustuvers</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Company Link ori - Field Support Requested At - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3918298937 - Field 1587639686 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the e-mail of the Maventa user named in the request to partner support.</source>
+          <target>Tilgreinir netfang Maventa-notandans sem nefndur er í beiðninni til þjónustuversins.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir netfang Maventa-notandans sem nefndur er í beiðninni til þjónustuversins.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Company Link ori - Field Support User Email - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3918298937 - Field 1587639686 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Support User E-Mail</source>
+          <target>Netfang notanda í beiðni</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Netfang notanda í beiðni</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Company Link ori - Field Support User Email - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 3918298937 - Field 3644935678 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the user secret code of the company link.</source>
@@ -1857,12 +1893,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Hakaðu við staðfestinguna um að þú hafir athugað þessa kennitölu í fyrirtækjaskrá og virðisaukaskattsskrá áður en þú staðfestir. Ekkert var sent.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType AckErr</note>
         </trans-unit>
-        <trans-unit id="Codeunit 3804306194 - NamedType 3932481987" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The existing Maventa company was linked to the customer. Prepare and confirm its authorization next.</source>
-          <target>Fyrirliggjandi Maventa-fyrirtæki var tengt viðskiptamanninum. Undirbúðu og staðfestu auðkenningu þess næst.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Fyrirliggjandi Maventa-fyrirtæki var tengt viðskiptamanninum. Undirbúðu og staðfestu auðkenningu þess næst.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType AddedMsg</note>
-        </trans-unit>
         <trans-unit id="Codeunit 3804306194 - NamedType 1698601683" size-unit="char" translate="yes" xml:space="preserve">
           <source>A batch takes 1 to 50 rows that a person confirmed separately and that share partner and contact e-mail. Nothing was sent.</source>
           <target>Runa tekur 1 til 50 línur sem einstaklingur staðfesti hverja fyrir sig og deila samstarfsaðila og netfangi tengiliðar. Ekkert var sent.</target>
@@ -1904,12 +1934,6 @@
           <target>Auðkenningarbeiðnin er útrunnin. Beiðnir gilda í 15 mínútur eftir undirbúning; undirbúðu nýja beiðni. Ekkert var sent.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Auðkenningarbeiðnin er útrunnin. Beiðnir gilda í 15 mínútur eftir undirbúning; undirbúðu nýja beiðni. Ekkert var sent.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType ExpiredErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3804306194 - NamedType 3225860759" size-unit="char" translate="yes" xml:space="preserve">
-          <source>No Maventa company exists for this customer yet. Create it with the person-approved Maventa.PartnerUser.Create and Maventa.PartnerCompany.Create on Maventa Approvals, then return here.</source>
-          <target>Ekkert Maventa-fyrirtæki er til fyrir þennan viðskiptamann ennþá. Stofnaðu það með Maventa.PartnerUser.Create og Maventa.PartnerCompany.Create sem einstaklingur samþykkir á síðunni Maventa-samþykktir og komdu svo aftur hingað.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ekkert Maventa-fyrirtæki er til fyrir þennan viðskiptamann ennþá. Stofnaðu það með Maventa.PartnerUser.Create og Maventa.PartnerCompany.Create sem einstaklingur samþykkir á síðunni Maventa-samþykktir og komdu svo aftur hingað.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType FreeMsg</note>
         </trans-unit>
         <trans-unit id="Codeunit 3804306194 - NamedType 1277429285" size-unit="char" translate="yes" xml:space="preserve">
           <source>The authorization request has a missing, unknown or invalid field. Check the contract and prepare the request again.</source>
@@ -2199,17 +2223,35 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tengja þetta aðgengilega Maventa-fyrirtæki við valinn staðbundinn viðskiptamann? Ekkert fyrirtæki er stofnað eða auðkennt.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Partner Mgt ori - NamedType AdoptQst</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2708526388 - NamedType 4148992451" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa returned more than one reachable company for this customer. Nothing was linked. Contact Maventa partner support.</source>
+          <target>Maventa skilaði fleiri en einu aðgengilegu fyrirtæki fyrir þennan viðskiptamann. Ekkert var tengt. Hafðu samband við þjónustuver samstarfsaðila Maventa.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Maventa skilaði fleiri en einu aðgengilegu fyrirtæki fyrir þennan viðskiptamann. Ekkert var tengt. Hafðu samband við þjónustuver samstarfsaðila Maventa.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Partner Mgt ori - NamedType AmbiguousErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2708526388 - NamedType 2892539539" size-unit="char" translate="yes" xml:space="preserve">
           <source>The Maventa answer did not match the contract. Reconcile this request before creating another.</source>
           <target>Svar Maventa samræmdist ekki samningnum. Stemdu þessa beiðni af áður en önnur er stofnuð.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Svar Maventa samræmdist ekki samningnum. Stemdu þessa beiðni af áður en önnur er stofnuð.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Partner Mgt ori - NamedType AnswerErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2708526388 - NamedType 4086544770" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The existing Maventa company was linked to the customer. It is already authorized; Maventa authorizes a company once, so do not authorize it again.</source>
+          <target>Fyrirliggjandi Maventa-fyrirtæki var tengt viðskiptamanninum. Það er þegar auðkennt; Maventa auðkennir fyrirtæki aðeins einu sinni, svo ekki auðkenna það aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fyrirliggjandi Maventa-fyrirtæki var tengt viðskiptamanninum. Það er þegar auðkennt; Maventa auðkennir fyrirtæki aðeins einu sinni, svo ekki auðkenna það aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Partner Mgt ori - NamedType AuthorizedMsg</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2708526388 - NamedType 471605815" size-unit="char" translate="yes" xml:space="preserve">
           <source>Assign the explicit Maventa partner capability for this operation.</source>
           <target>Úthlutaðu sérstakri Maventa-samstarfsaðilaheimild fyrir þessa aðgerð.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Úthlutaðu sérstakri Maventa-samstarfsaðilaheimild fyrir þessa aðgerð.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Partner Mgt ori - NamedType CapabilityErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2708526388 - NamedType 3945721713" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Enter the company UUID exactly as Maventa partner support sent it. Nothing was changed.</source>
+          <target>Sláðu inn UUID fyrirtækisins nákvæmlega eins og þjónustuver samstarfsaðila Maventa sendi það. Engu var breytt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sláðu inn UUID fyrirtækisins nákvæmlega eins og þjónustuver samstarfsaðila Maventa sendi það. Engu var breytt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Partner Mgt ori - NamedType CompanyIdErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 2708526388 - NamedType 3423115058" size-unit="char" translate="yes" xml:space="preserve">
           <source>A company link or onboarding already exists. Reconcile the existing intent; do not create another.</source>
@@ -2223,11 +2265,53 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Stofnun var hafnað. Athugaðu tenginguna og undirbúðu nýtt onboardingId aðeins eftir að orsökin hefur verið leiðrétt.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Partner Mgt ori - NamedType FailedLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2708526388 - NamedType 3225860759" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No Maventa company exists for this customer yet. Create it with the person-approved Maventa.PartnerUser.Create and Maventa.PartnerCompany.Create on Maventa Approvals, then return here.</source>
+          <target>Ekkert Maventa-fyrirtæki er til fyrir þennan viðskiptamann ennþá. Stofnaðu það með Maventa.PartnerUser.Create og Maventa.PartnerCompany.Create sem einstaklingur samþykkir á síðunni Maventa-samþykktir og komdu svo aftur hingað.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekkert Maventa-fyrirtæki er til fyrir þennan viðskiptamann ennþá. Stofnaðu það með Maventa.PartnerUser.Create og Maventa.PartnerCompany.Create sem einstaklingur samþykkir á síðunni Maventa-samþykktir og komdu svo aftur hingað.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Partner Mgt ori - NamedType FreeMsg</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2708526388 - NamedType 1277429285" size-unit="char" translate="yes" xml:space="preserve">
           <source>The partner request has a missing, unknown or invalid field. Check the contract and prepare the request again.</source>
           <target>Í beiðni samstarfsaðila vantar reit eða reitur er óþekktur eða ógildur. Athugaðu samninginn og undirbúðu beiðnina aftur.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Í beiðni samstarfsaðila vantar reit eða reitur er óþekktur eða ógildur. Athugaðu samninginn og undirbúðu beiðnina aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Partner Mgt ori - NamedType InputErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2708526388 - NamedType 166966014" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The customer has no valid ten-digit registration number. Correct the customer card. Nothing was changed.</source>
+          <target>Viðskiptamaðurinn hefur ekki gilda tíu tölustafa kennitölu. Leiðréttu viðskiptamannaspjaldið. Engu var breytt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Viðskiptamaðurinn hefur ekki gilda tíu tölustafa kennitölu. Leiðréttu viðskiptamannaspjaldið. Engu var breytt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Partner Mgt ori - NamedType KennitalaErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2708526388 - NamedType 1163705228" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The existing Maventa company was linked to the customer. Prepare and confirm its authorization next.</source>
+          <target>Fyrirliggjandi Maventa-fyrirtæki var tengt viðskiptamanninum. Undirbúðu og staðfestu auðkenningu þess næst.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fyrirliggjandi Maventa-fyrirtæki var tengt viðskiptamanninum. Undirbúðu og staðfestu auðkenningu þess næst.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Partner Mgt ori - NamedType LinkedMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2708526388 - NamedType 526964220" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The existing Maventa company was linked to the customer, but Maventa did not report whether it is authorized. Refresh the status before you authorize anything.</source>
+          <target>Fyrirliggjandi Maventa-fyrirtæki var tengt viðskiptamanninum en Maventa tilgreindi ekki hvort það er auðkennt. Uppfærðu stöðuna áður en eitthvað er auðkennt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fyrirliggjandi Maventa-fyrirtæki var tengt viðskiptamanninum en Maventa tilgreindi ekki hvort það er auðkennt. Uppfærðu stöðuna áður en eitthvað er auðkennt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Partner Mgt ori - NamedType LinkedUnknownMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2708526388 - NamedType 1620981973" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Link the company of this UUID to the selected customer? Its registration number is checked first. No company is created or authorized.</source>
+          <target>Tengja fyrirtækið að baki þessu UUID við valinn viðskiptamann? Kennitalan er athuguð fyrst. Ekkert fyrirtæki er stofnað eða auðkennt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tengja fyrirtækið að baki þessu UUID við valinn viðskiptamann? Kennitalan er athuguð fyrst. Ekkert fyrirtæki er stofnað eða auðkennt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Partner Mgt ori - NamedType LinkIdQst</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2708526388 - NamedType 513501161" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Have you sent the request to Maventa partner support yourself? The app sends nothing; the row only records that you did.</source>
+          <target>Hefurðu sjálf(ur) sent beiðnina til þjónustuvers samstarfsaðila Maventa? Forritið sendir ekkert; línan skráir aðeins að þú hafir gert það.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hefurðu sjálf(ur) sent beiðnina til þjónustuvers samstarfsaðila Maventa? Forritið sendir ekkert; línan skráir aðeins að þú hafir gert það.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Partner Mgt ori - NamedType MarkSentQst</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2708526388 - NamedType 2867437619" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The company behind this UUID could not be confirmed to have the registration number of the customer. Nothing was linked. Check the UUID and the customer card.</source>
+          <target>Ekki tókst að staðfesta að fyrirtækið að baki þessu UUID hafi kennitölu viðskiptamannsins. Ekkert var tengt. Athugaðu UUID-ið og viðskiptamannaspjaldið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki tókst að staðfesta að fyrirtækið að baki þessu UUID hafi kennitölu viðskiptamannsins. Ekkert var tengt. Athugaðu UUID-ið og viðskiptamannaspjaldið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Partner Mgt ori - NamedType MismatchErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 2708526388 - NamedType 3567526853" size-unit="char" translate="yes" xml:space="preserve">
           <source>Have you confirmed with Maventa that no user was created? Closing this intent allows a new create. Cancel unless confirmed.</source>
@@ -2277,6 +2361,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Fyrirtækjatengingin var vistuð. Kallaðu aftur með sama approvalId til að lesa raunverulega stöðu hennar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Partner Mgt ori - NamedType StatusLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2708526388 - NamedType 972942490" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The company is already registered at Maventa and your partner key cannot reach it. Maventa partner support must add a user by hand:\1. Create a Maventa user with Maventa.PartnerUser.Create: prepare it, approve it on Maventa Approvals, then execute it.\2. Contact Maventa partner support yourself with the user's e-mail, the company name and the registration number. Then choose Mark Request Sent on Maventa Company Links.\3. When support sends the company UUID, enter it on Maventa Company Links and choose Link with Company UUID.\The app sends nothing to Maventa support.</source>
+          <target>Fyrirtækið er þegar skráð hjá Maventa og samstarfsaðilalykillinn nær ekki til þess. Þjónustuver samstarfsaðila Maventa þarf að bæta notanda við handvirkt:\1. Stofnaðu Maventa-notanda með Maventa.PartnerUser.Create: undirbúðu, samþykktu á síðunni Maventa-samþykktir og framkvæmdu.\2. Hafðu sjálf(ur) samband við þjónustuverið og sendu netfang notandans, heiti fyrirtækisins og kennitölu þess. Veldu svo Merkja beiðni senda á síðunni Maventa-fyrirtækjatengingar.\3. Þegar þjónustuverið sendir UUID fyrirtækisins skaltu slá það inn á síðunni Maventa-fyrirtækjatengingar og velja Tengja með UUID fyrirtækis.\Forritið sendir ekkert til þjónustuvers Maventa.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fyrirtækið er þegar skráð hjá Maventa og samstarfsaðilalykillinn nær ekki til þess. Þjónustuver samstarfsaðila Maventa þarf að bæta notanda við handvirkt:\1. Stofnaðu Maventa-notanda með Maventa.PartnerUser.Create: undirbúðu, samþykktu á síðunni Maventa-samþykktir og framkvæmdu.\2. Hafðu sjálf(ur) samband við þjónustuverið og sendu netfang notandans, heiti fyrirtækisins og kennitölu þess. Veldu svo Merkja beiðni senda á síðunni Maventa-fyrirtækjatengingar.\3. Þegar þjónustuverið sendir UUID fyrirtækisins skaltu slá það inn á síðunni Maventa-fyrirtækjatengingar og velja Tengja með UUID fyrirtækis.\Forritið sendir ekkert til þjónustuvers Maventa.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Partner Mgt ori - NamedType SupportMsg</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2708526388 - NamedType 1773691126" size-unit="char" translate="yes" xml:space="preserve">
           <source>The create outcome is unknown. Reconcile the existing approval; never repeat the provider write. Resolve a user key on Maventa Approvals.</source>
           <target>Niðurstaða stofnunar er óviss. Stemdu fyrirliggjandi samþykkt af; endurtaktu aldrei stofnun hjá þjónustuveitanda. Leystu notandalykil á síðunni Maventa-samþykktir.</target>
@@ -2288,6 +2378,18 @@
           <target>API-lykill stofnaðs Maventa-notanda</target>
           <note from="Developer" annotates="general" priority="2">is-IS=API-lykill stofnaðs Maventa-notanda</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Partner Mgt ori - NamedType UserSecretLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2708526388 - NamedType 991463448" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Select a completed Maventa user of this partner connection, with its key stored. Create one with Maventa.PartnerUser.Create.</source>
+          <target>Veldu fullgerðan Maventa-notanda þessarar samstarfsaðilatengingar með vistaðan lykil. Stofnaðu notanda með Maventa.PartnerUser.Create.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Veldu fullgerðan Maventa-notanda þessarar samstarfsaðilatengingar með vistaðan lykil. Stofnaðu notanda með Maventa.PartnerUser.Create.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Partner Mgt ori - NamedType UserSelectErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2708526388 - NamedType 1468831402" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A request for this customer is already marked as sent, or the customer is already linked. See the row on Maventa Company Links.</source>
+          <target>Beiðni fyrir þennan viðskiptamann er þegar merkt send eða viðskiptamaðurinn er þegar tengdur. Sjá línuna á síðunni Maventa-fyrirtækjatengingar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Beiðni fyrir þennan viðskiptamann er þegar merkt send eða viðskiptamaðurinn er þegar tengdur. Sjá línuna á síðunni Maventa-fyrirtækjatengingar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Partner Mgt ori - NamedType WaitingExistsErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3718112039 - NamedType 851473535" size-unit="char" translate="yes" xml:space="preserve">
           <source>Review the window or id list on Maventa Approvals, approve, and repeat with approvalId.</source>
@@ -2973,6 +3075,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Lesa fjölda</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Billing Counts ori - Action ReadCounts - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 3895995856 - Property 1064389655" size-unit="char" translate="yes" xml:space="preserve">
+          <source>About linking Maventa companies</source>
+          <target>Um tengingu Maventa-fyrirtækja</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Um tengingu Maventa-fyrirtækja</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Company Links ori - Property AboutTitle</note>
+        </trans-unit>
+        <trans-unit id="Page 3895995856 - Property 247559172" size-unit="char" translate="yes" xml:space="preserve">
+          <source>New company: create a user and the company with approval. Existing company: choose Link Existing Company. If your partner key cannot reach it, Maventa partner support adds your new user by hand; mark the request as sent, then link with the company UUID they send.</source>
+          <target>Nýtt fyrirtæki: stofnaðu notanda og fyrirtæki með samþykki. Fyrirliggjandi fyrirtæki: veldu Tengja fyrirliggjandi fyrirtæki. Ef samstarfsaðilalykillinn nær ekki til þess bætir þjónustuver samstarfsaðila Maventa nýja notandanum þínum við handvirkt; merktu beiðnina senda og tengdu svo með UUID fyrirtækisins sem þeir senda.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Nýtt fyrirtæki: stofnaðu notanda og fyrirtæki með samþykki. Fyrirliggjandi fyrirtæki: veldu Tengja fyrirliggjandi fyrirtæki. Ef samstarfsaðilalykillinn nær ekki til þess bætir þjónustuver samstarfsaðila Maventa nýja notandanum þínum við handvirkt; merktu beiðnina senda og tengdu svo með UUID fyrirtækisins sem þeir senda.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Company Links ori - Property AboutText</note>
+        </trans-unit>
         <trans-unit id="Page 3895995856 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Maventa Company Links</source>
           <target>Maventa-fyrirtækjatengingar</target>
@@ -2984,6 +3098,12 @@
           <target>Úthlutaðu sérstakri Maventa-lesheimild samstarfsaðila til að opna fyrirtækjatengingar.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Úthlutaðu sérstakri Maventa-lesheimild samstarfsaðila til að opna fyrirtækjatengingar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Company Links ori - NamedType NoCapabilityErr</note>
+        </trans-unit>
+        <trans-unit id="Page 3895995856 - NamedType 3624320851" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Waiting for Maventa support</source>
+          <target>Bíður eftir þjónustuveri Maventa</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Bíður eftir þjónustuveri Maventa</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Company Links ori - NamedType WaitingLbl</note>
         </trans-unit>
         <trans-unit id="Page 3895995856 - Control 2574218074 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Link an Existing Company</source>
@@ -3015,6 +3135,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Kennitala</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Company Links ori - Control BusinessId - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 3895995856 - Control 2084267926 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Enter the company UUID that Maventa partner support sent. It is masked and used only to link the company.</source>
+          <target>Sláðu inn UUID fyrirtækisins sem þjónustuver samstarfsaðila Maventa sendi. Það er hulið og aðeins notað til að tengja fyrirtækið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sláðu inn UUID fyrirtækisins sem þjónustuver samstarfsaðila Maventa sendi. Það er hulið og aðeins notað til að tengja fyrirtækið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Company Links ori - Control CompanyId - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3895995856 - Control 2084267926 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Company UUID</source>
+          <target>UUID fyrirtækis</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=UUID fyrirtækis</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Company Links ori - Control CompanyId - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 3895995856 - Control 3689535207 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Select a customer in the current Business Central company.</source>
           <target>Veldu viðskiptamann í núverandi Business Central-fyrirtæki.</target>
@@ -3039,6 +3171,30 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Kóði samstarfsaðila</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Company Links ori - Control PartnerCode - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 3895995856 - Control 3490063546 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Select the created Maventa user that Maventa partner support adds to the existing company.</source>
+          <target>Veldu stofnaða Maventa-notandann sem þjónustuver samstarfsaðila Maventa bætir við fyrirliggjandi fyrirtækið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Veldu stofnaða Maventa-notandann sem þjónustuver samstarfsaðila Maventa bætir við fyrirliggjandi fyrirtækið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Company Links ori - Control SupportUser - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3895995856 - Control 3490063546 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa User</source>
+          <target>Maventa-notandi</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Maventa-notandi</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Company Links ori - Control SupportUser - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3895995856 - Control 1011239496 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies whether the row waits for Maventa support, or the company state at Maventa.</source>
+          <target>Tilgreinir hvort línan bíður þjónustuvers Maventa, eða stöðu fyrirtækisins hjá Maventa.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort línan bíður þjónustuvers Maventa, eða stöðu fyrirtækisins hjá Maventa.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Company Links ori - Control LinkStatus - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3895995856 - Control 1011239496 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Status</source>
+          <target>Staða</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Staða</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Company Links ori - Control LinkStatus - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 3895995856 - Action 3898953293 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Check availability, list reachable companies and confirm the matching local link. No provider company is created or changed.</source>
           <target>Athugaðu framboð, sýndu aðgengileg fyrirtæki og staðfestu samsvarandi staðbundna tengingu. Ekkert fyrirtæki hjá þjónustuveitanda er stofnað eða breytt.</target>
@@ -3050,6 +3206,30 @@
           <target>Tengja fyrirliggjandi fyrirtæki</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tengja fyrirliggjandi fyrirtæki</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Company Links ori - Action LinkExisting - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3895995856 - Action 1990018913 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Check the registration number behind the company UUID from Maventa support and link the customer. No company is created or authorized.</source>
+          <target>Athuga kennitöluna að baki UUID fyrirtækisins frá þjónustuveri Maventa og tengja viðskiptamanninn. Ekkert fyrirtæki er stofnað eða auðkennt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Athuga kennitöluna að baki UUID fyrirtækisins frá þjónustuveri Maventa og tengja viðskiptamanninn. Ekkert fyrirtæki er stofnað eða auðkennt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Company Links ori - Action LinkWithId - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3895995856 - Action 1990018913 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Link with Company UUID</source>
+          <target>Tengja með UUID fyrirtækis</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tengja með UUID fyrirtækis</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Company Links ori - Action LinkWithId - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3895995856 - Action 1648167891 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Record that you sent the request to Maventa partner support. The app sends nothing.</source>
+          <target>Skrá að þú hafir sent beiðnina til þjónustuvers samstarfsaðila Maventa. Forritið sendir ekkert.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Skrá að þú hafir sent beiðnina til þjónustuvers samstarfsaðila Maventa. Forritið sendir ekkert.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Company Links ori - Action MarkSent - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3895995856 - Action 1648167891 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Mark Request Sent</source>
+          <target>Merkja beiðni senda</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Merkja beiðni senda</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Company Links ori - Action MarkSent - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 1313909561 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Maventa Exchange Log</source>

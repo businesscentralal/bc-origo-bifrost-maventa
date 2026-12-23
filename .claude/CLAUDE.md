@@ -86,6 +86,7 @@ Allocated objects (record every new id here):
 | Permission set | 10075962 | MAV Send ori |
 | Codeunit / enum value | 10076417 | Mav Inv Send Impl ori / Maventa.Invoice.Send |
 | Test codeunit | 99620 | Mav M3a Tests ori |
+| Test codeunit | 99621 | Mav Takeover Tests ori |
 
 The test permission set 99601 was ruled on 16.12.2026 (issue #1). Its name is "Maventa Test ori" because permission set names are limited to 20 characters.
 
