@@ -226,27 +226,27 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2994859763 - Field 2973365067 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies when the registry verification was acknowledged.</source>
-          <target>Tilgreinir hvenær athugunin í skránni var staðfest.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvenær athugunin í skránni var staðfest.</note>
+          <source>Specifies when the acknowledgement of this row was ticked.</source>
+          <target>Tilgreinir hvenær hakað var við yfirlýsinguna í þessari línu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvenær hakað var við yfirlýsinguna í þessari línu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Acknowledged At - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 2994859763 - Field 2973365067 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Acknowledged At</source>
-          <target>Staðfest í skrá þann</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Staðfest í skrá þann</note>
+          <target>Yfirlýsing gefin þann</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Yfirlýsing gefin þann</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Acknowledged At - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2994859763 - Field 310963001 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the user who acknowledged the registry verification.</source>
-          <target>Tilgreinir notandann sem staðfesti athugunina í skránni.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir notandann sem staðfesti athugunina í skránni.</note>
+          <source>Specifies the user who ticked the acknowledgement of this row. Acknowledgement Method shows which one.</source>
+          <target>Tilgreinir notandann sem hakaði við yfirlýsinguna í þessari línu. Aðferð staðfestingar sýnir hvor hún er.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir notandann sem hakaði við yfirlýsinguna í þessari línu. Aðferð staðfestingar sýnir hvor hún er.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Acknowledged By - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Table 2994859763 - Field 310963001 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Acknowledged By</source>
-          <target>Staðfest í skrá af</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Staðfest í skrá af</note>
+          <target>Yfirlýsing gefin af</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Yfirlýsing gefin af</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Acknowledged By - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2994859763 - Field 2753916127 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
@@ -260,6 +260,18 @@
           <target>Lykill staðfestingar</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Lykill staðfestingar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Acknowledgement Key - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 2645733255 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies what the person acknowledged: verified in the registry, or an invented test company that is not in the registry (Maventa Test environment only).</source>
+          <target>Tilgreinir hvað einstaklingurinn staðfesti: athugað í skrá, eða tilbúið prófunarfyrirtæki sem er ekki í skránni (aðeins í prófunarumhverfi Maventa).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvað einstaklingurinn staðfesti: athugað í skrá, eða tilbúið prófunarfyrirtæki sem er ekki í skránni (aðeins í prófunarumhverfi Maventa).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Acknowledgement Method - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 2645733255 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Acknowledgement Method</source>
+          <target>Aðferð staðfestingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðferð staðfestingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Acknowledgement Method - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2994859763 - Field 3682785842 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies when the authorization was confirmed.</source>
@@ -1893,6 +1905,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Í auðkenningarbeiðninni vantar reit eða reitur er óþekktur eða ógildur. Athugaðu samninginn og undirbúðu beiðnina aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType InputErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 207856497" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A company can be acknowledged as an invented test company only when the partner connection uses the Maventa Test environment. Nothing was sent.</source>
+          <target>Aðeins er hægt að staðfesta fyrirtæki sem tilbúið prófunarfyrirtæki þegar samstarfsaðilatengingin notar prófunarumhverfi Maventa. Ekkert var sent.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðeins er hægt að staðfesta fyrirtæki sem tilbúið prófunarfyrirtæki þegar samstarfsaðilatengingin notar prófunarumhverfi Maventa. Ekkert var sent.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType InventedEnvironmentErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3804306194 - NamedType 166966014" size-unit="char" translate="yes" xml:space="preserve">
           <source>The registration number of the customer is missing, is not ten digits, or does not match the Maventa company. Nothing was sent. Correct the customer card; Icelandic companies cannot sign by e-mail.</source>
           <target>Kennitölu viðskiptamanns vantar, hún er ekki tíu tölustafir eða passar ekki við Maventa-fyrirtækið. Ekkert var sent. Leiðréttu viðskiptamannaspjaldið; íslensk fyrirtæki geta ekki undirritað með tölvupósti.</target>
@@ -1904,6 +1922,12 @@
           <target>Fyrirtækjatengingu vantar, hún tilheyrir öðrum samstarfsaðila eða fyrirtæki eða er ekki íslenskt fyrirtæki. Ekkert var undirbúið eða sent.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Fyrirtækjatengingu vantar, hún tilheyrir öðrum samstarfsaðila eða fyrirtæki eða er ekki íslenskt fyrirtæki. Ekkert var undirbúið eða sent.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType LinkErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3804306194 - NamedType 2112260985" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A batch cannot mix invented test companies with companies verified in the registry. Select rows with the same acknowledgement method. Nothing was sent.</source>
+          <target>Ekki er hægt að blanda saman tilbúnum prófunarfyrirtækjum og fyrirtækjum sem voru staðfest í skrá í sömu runu. Veldu línur með sömu aðferð staðfestingar. Ekkert var sent.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að blanda saman tilbúnum prófunarfyrirtækjum og fyrirtækjum sem voru staðfest í skrá í sömu runu. Veldu línur með sömu aðferð staðfestingar. Ekkert var sent.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Auth Mgt ori - NamedType MixedMethodErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3804306194 - NamedType 2511031596" size-unit="char" translate="yes" xml:space="preserve">
           <source>Only a person with the partner administration capability can confirm a Maventa authorization on the Maventa Authorizations page.</source>
@@ -2721,6 +2745,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Ég hef staðfest í fyrirtækjaskrá og virðisaukaskattsskrá að þessi kennitala tilheyri þessu fyrirtæki.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Control AcknowledgedField - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Page 3562587204 - Control 926149801 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies what the person acknowledged: verified in the registry, or an invented test company that is not in the registry (Maventa Test environment only).</source>
+          <target>Tilgreinir hvað einstaklingurinn staðfesti: athugað í skrá, eða tilbúið prófunarfyrirtæki sem er ekki í skránni (aðeins í prófunarumhverfi Maventa).</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvað einstaklingurinn staðfesti: athugað í skrá, eða tilbúið prófunarfyrirtæki sem er ekki í skránni (aðeins í prófunarumhverfi Maventa).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Control AcknowledgementMethodField - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Control 926149801 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Acknowledgement Method</source>
+          <target>Aðferð staðfestingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðferð staðfestingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Control AcknowledgementMethodField - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 3562587204 - Control 2957453998 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the name of the customer whose Maventa company is authorized.</source>
           <target>Tilgreinir heiti viðskiptamannsins sem Maventa-fyrirtækið er auðkennt fyrir.</target>
@@ -2732,6 +2768,18 @@
           <target>Heiti fyrirtækis</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Heiti fyrirtækis</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Control CompanyNameField - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Control 985988454 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Tick only for an invented company in the Maventa Test environment, after you checked that the Registration Number is not in the Icelandic company registry. It replaces the registry acknowledgement; any change to the company, customer or Registration Number clears the tick.</source>
+          <target>Hakaðu aðeins við fyrir tilbúið fyrirtæki í prófunarumhverfi Maventa, eftir að þú hefur athugað að kennitalan er ekki í fyrirtækjaskrá. Þetta kemur í stað staðfestingar í skrá; allar breytingar á fyrirtækinu, viðskiptamanninum eða kennitölunni hreinsa hakið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hakaðu aðeins við fyrir tilbúið fyrirtæki í prófunarumhverfi Maventa, eftir að þú hefur athugað að kennitalan er ekki í fyrirtækjaskrá. Þetta kemur í stað staðfestingar í skrá; allar breytingar á fyrirtækinu, viðskiptamanninum eða kennitölunni hreinsa hakið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Control InventedCompanyField - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Control 985988454 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>This is an invented test company. I have checked that this Registration Number is not in the Icelandic company registry.</source>
+          <target>Þetta er tilbúið prófunarfyrirtæki. Ég hef staðfest að þessi kennitala er ekki í fyrirtækjaskrá.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Þetta er tilbúið prófunarfyrirtæki. Ég hef staðfest að þessi kennitala er ekki í fyrirtækjaskrá.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Control InventedCompanyField - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 3562587204 - Control 1229995326 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the Registration Number being authorized.</source>
@@ -3368,6 +3416,24 @@
           <target>Maventa-umhverfi</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Maventa-umhverfi</note>
           <note from="Xliff Generator" annotates="general" priority="3">TableExtension Maventa Incoming Link ori - Field Maventa Environment ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 430782162 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa Acknowledgement Method</source>
+          <target>Aðferð Maventa-staðfestingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Aðferð Maventa-staðfestingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Maventa Ack Method ori - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 430782162 - EnumValue 313055386 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Invented Test Company</source>
+          <target>Tilbúið prófunarfyrirtæki</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilbúið prófunarfyrirtæki</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Maventa Ack Method ori - EnumValue Invented Test Company - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 430782162 - EnumValue 2048361383 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Registry</source>
+          <target>Athugað í skrá</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Athugað í skrá</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum Maventa Ack Method ori - EnumValue Registry - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 3132787356 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Maventa Approval State</source>
