@@ -7,7 +7,7 @@ using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
 
 /// <summary>Issue #35: Set Up Connection on the company link, on synthetic keys and mocked HTTP, in 1033 and 1039.</summary>
-codeunit 99624 "Mav Conn Setup Tests ori"
+codeunit 99625 "Mav Conn Setup Tests ori"
 {
     Subtype = Test;
     TestPermissions = Restrictive;

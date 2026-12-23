@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- #35: **Set Up Connection** on **Maventa Company Links** creates or fills the customer connection of a company the app created, copies the user key and the partner vendor key inside Secret Store, reads the company with that key first and enables the connection. No new objects, message types or permission sets; test codeunit 99624 `Mav Conn Setup Tests ori`.
+- #35: **Set Up Connection** on **Maventa Company Links** creates or fills the customer connection of a company the app created, copies the user key and the partner vendor key inside Secret Store, reads the company with that key first and enables the connection. No new objects, message types or permission sets; test codeunit 99625 `Mav Conn Setup Tests ori`.
 
 - #29: existing Maventa companies that the partner key cannot reach are taken over with Maventa partner support. **Link Existing Company** and **Add customer** explain the next step for FREE, reachable and not reachable; **Maventa Company Links** has **Mark Request Sent** and **Link with Company UUID** (checked against the customer registration number with the created user's key); an already authorized company is not authorized again. New link fields 10077821-10077823; key `PartnerProvider` is no longer unique (one link per company id is enforced in code). Test codeunit 99621. Amend (receipt at bc260df, F1): adopting a reachable company now reads the provider status before the partner lock, so the duplicate check and the write are one transaction and concurrent adoptions keep one link per company. Amend (receipt at 8b282b2, F2): linking an already linked company again (reachable or by UUID) stores the state just read, so an authorized or unknown company is not offered authorization.
 
