@@ -37,8 +37,6 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         DoneMsg: Label 'Maventa accepted the authorization. Company state now: %1. An API success is not evidence of production process approval.', Comment = '%1 = company state, is-IS=Maventa tók við auðkenningunni. Staða fyrirtækis núna: %1. Árangur í API er ekki sönnun um samþykkt ferli í raunumhverfi.';
         ConfirmQst: Label 'Confirm that customer %1 passed the kennitala check in our own records and authorize this Maventa company? This is a legal confirmation in your name.', Comment = '%1 = customer no., is-IS=Staðfesta að viðskiptamaður %1 hafi staðist kennitöluathugun í okkar eigin gögnum og auðkenna þetta Maventa-fyrirtæki? Þetta er lagaleg staðfesting í þínu nafni.';
         BatchQst: Label 'Send one authorization for the %1 separately confirmed companies? This is a legal confirmation in your name.', Comment = '%1 = number of rows, is-IS=Senda eina auðkenningu fyrir %1 fyrirtæki sem hvert um sig hefur verið staðfest? Þetta er lagaleg staðfesting í þínu nafni.';
-        AddedMsg: Label 'The existing Maventa company was linked to the customer. Prepare and confirm its authorization next.', Comment = 'is-IS=Fyrirliggjandi Maventa-fyrirtæki var tengt viðskiptamanninum. Undirbúðu og staðfestu auðkenningu þess næst.';
-        FreeMsg: Label 'No Maventa company exists for this customer yet. Create it with the person-approved Maventa.PartnerUser.Create and Maventa.PartnerCompany.Create on Maventa Approvals, then return here.', Comment = 'is-IS=Ekkert Maventa-fyrirtæki er til fyrir þennan viðskiptamann ennþá. Stofnaðu það með Maventa.PartnerUser.Create og Maventa.PartnerCompany.Create sem einstaklingur samþykkir á síðunni Maventa-samþykktir og komdu svo aftur hingað.';
         AppTok: Label 'Bifrost Maventa', Locked = true;
         MatchTok: Label 'KTNR-match', Locked = true;
         NoneTok: Label 'none', Locked = true;
@@ -156,7 +154,7 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         AuthRequest.Get(AuthRequest."Request Id", AuthRequest."Link Id");
     end;
 
-    /// <summary>Page action: adds a Business Central customer. RESERVED and reachable is adopted (person-confirmed); FREE points to the person-approved create.</summary>
+    /// <summary>Page action: adds a Business Central customer. RESERVED and reachable is adopted (person-confirmed); FREE points to the person-approved create; RESERVED and not reachable explains the manual takeover.</summary>
     /// <param name="PartnerCode">The partner connection.</param>
     /// <param name="CustomerNo">The customer.</param>
     procedure AddCustomer(PartnerCode: Code[20]; CustomerNo: Code[20])
@@ -164,8 +162,6 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         Setup: Record "Maventa Partner Setup ori";
         Customer: Record Customer;
         PartnerMgt: Codeunit "Maventa Partner Mgt ori";
-        Availability: JsonObject;
-        BusinessIds: JsonArray;
         Kennitala: Text;
     begin
         CheckPerson();
@@ -175,17 +171,7 @@ codeunit 10075960 "Maventa Auth Mgt ori"
             Error(CustomerErr);
         if not TryNormalize(Customer."Registration Number", Kennitala) then
             Error(KennitalaErr);
-        BusinessIds.Add(Kennitala);
-        Availability := PartnerMgt.Lookup(PartnerCode, 'IS', BusinessIds);
-        case Availability.GetArray('companies').GetObject(0).GetText('availability') of
-            'RESERVED':
-                if not IsNullGuid(PartnerMgt.Adopt(PartnerCode, CustomerNo, 'IS', Kennitala)) then
-                    Message(AddedMsg);
-            'FREE':
-                Message(FreeMsg);
-            else
-                Error(LinkErr);
-        end;
+        PartnerMgt.ShowLinked(PartnerMgt.Adopt(PartnerCode, CustomerNo, 'IS', Kennitala));
     end;
 
     /// <summary>Page tick: a person acknowledges, row by row, that they verified the Registration Number of this company in the Icelandic company and VAT registry. No HTTP call.</summary>
@@ -504,7 +490,10 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         State: Text;
         StatusCode: Integer;
     begin
-        AccessToken := TokenMgt.GetPartnerReadToken(Setup.Code, 'company:read');
+        if Link."Own User Identity" then
+            AccessToken := TokenMgt.GetLinkReadToken(Setup.Code, Link."Provider Company Id", Link."User Secret Code")
+        else
+            AccessToken := TokenMgt.GetPartnerReadToken(Setup.Code, 'company:read');
         Commit();
         if not TryRead(Setup.Environment, '/v1/companies/' + LowerCase(Format(Link."Provider Company Id", 0, 4)) + '/status', AccessToken, StatusCode, Body) then
             Error(StatusErr, StatusCode, NoneTok);

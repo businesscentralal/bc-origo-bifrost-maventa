@@ -46,6 +46,19 @@ codeunit 10075959 "Maventa Partner Mgt ori"
         UserSecretLbl: Label 'Maventa created-user API key', Comment = 'is-IS=API-lykill stofnaðs Maventa-notanda';
         PersonErr: Label 'Only a person with the partner administration capability can resolve or adopt a company from the app page.', Comment = 'is-IS=Aðeins einstaklingur með stjórnunarheimild samstarfsaðila getur leyst beiðni eða tengt fyrirtæki af síðu forritsins.';
         AdoptQst: Label 'Link this reachable Maventa company to the selected local customer? No company is created or authorized.', Comment = 'is-IS=Tengja þetta aðgengilega Maventa-fyrirtæki við valinn staðbundinn viðskiptamann? Ekkert fyrirtæki er stofnað eða auðkennt.';
+        FreeMsg: Label 'No Maventa company exists for this customer yet. Create it with the person-approved Maventa.PartnerUser.Create and Maventa.PartnerCompany.Create on Maventa Approvals, then return here.', Comment = 'is-IS=Ekkert Maventa-fyrirtæki er til fyrir þennan viðskiptamann ennþá. Stofnaðu það með Maventa.PartnerUser.Create og Maventa.PartnerCompany.Create sem einstaklingur samþykkir á síðunni Maventa-samþykktir og komdu svo aftur hingað.';
+        SupportMsg: Label 'The company is already registered at Maventa and your partner key cannot reach it. Maventa partner support must add a user by hand:\1. Create a Maventa user with Maventa.PartnerUser.Create: prepare it, approve it on Maventa Approvals, then execute it.\2. Contact Maventa partner support yourself with the user''s e-mail, the company name and the registration number. Then choose Mark Request Sent on Maventa Company Links.\3. When support sends the company UUID, enter it on Maventa Company Links and choose Link with Company UUID.\The app sends nothing to Maventa support.', Comment = 'is-IS=Fyrirtækið er þegar skráð hjá Maventa og samstarfsaðilalykillinn nær ekki til þess. Þjónustuver samstarfsaðila Maventa þarf að bæta notanda við handvirkt:\1. Stofnaðu Maventa-notanda með Maventa.PartnerUser.Create: undirbúðu, samþykktu á síðunni Maventa-samþykktir og framkvæmdu.\2. Hafðu sjálf(ur) samband við þjónustuverið og sendu netfang notandans, heiti fyrirtækisins og kennitölu þess. Veldu svo Merkja beiðni senda á síðunni Maventa-fyrirtækjatengingar.\3. Þegar þjónustuverið sendir UUID fyrirtækisins skaltu slá það inn á síðunni Maventa-fyrirtækjatengingar og velja Tengja með UUID fyrirtækis.\Forritið sendir ekkert til þjónustuvers Maventa.';
+        AmbiguousErr: Label 'Maventa returned more than one reachable company for this customer. Nothing was linked. Contact Maventa partner support.', Comment = 'is-IS=Maventa skilaði fleiri en einu aðgengilegu fyrirtæki fyrir þennan viðskiptamann. Ekkert var tengt. Hafðu samband við þjónustuver samstarfsaðila Maventa.';
+        LinkedMsg: Label 'The existing Maventa company was linked to the customer. Prepare and confirm its authorization next.', Comment = 'is-IS=Fyrirliggjandi Maventa-fyrirtæki var tengt viðskiptamanninum. Undirbúðu og staðfestu auðkenningu þess næst.';
+        AuthorizedMsg: Label 'The existing Maventa company was linked to the customer. It is already authorized; Maventa authorizes a company once, so do not authorize it again.', Comment = 'is-IS=Fyrirliggjandi Maventa-fyrirtæki var tengt viðskiptamanninum. Það er þegar auðkennt; Maventa auðkennir fyrirtæki aðeins einu sinni, svo ekki auðkenna það aftur.';
+        LinkedUnknownMsg: Label 'The existing Maventa company was linked to the customer, but Maventa did not report whether it is authorized. Refresh the status before you authorize anything.', Comment = 'is-IS=Fyrirliggjandi Maventa-fyrirtæki var tengt viðskiptamanninum en Maventa tilgreindi ekki hvort það er auðkennt. Uppfærðu stöðuna áður en eitthvað er auðkennt.';
+        KennitalaErr: Label 'The customer has no valid ten-digit registration number. Correct the customer card. Nothing was changed.', Comment = 'is-IS=Viðskiptamaðurinn hefur ekki gilda tíu tölustafa kennitölu. Leiðréttu viðskiptamannaspjaldið. Engu var breytt.';
+        CompanyIdErr: Label 'Enter the company UUID exactly as Maventa partner support sent it. Nothing was changed.', Comment = 'is-IS=Sláðu inn UUID fyrirtækisins nákvæmlega eins og þjónustuver samstarfsaðila Maventa sendi það. Engu var breytt.';
+        MismatchErr: Label 'The company behind this UUID could not be confirmed to have the registration number of the customer. Nothing was linked. Check the UUID and the customer card.', Comment = 'is-IS=Ekki tókst að staðfesta að fyrirtækið að baki þessu UUID hafi kennitölu viðskiptamannsins. Ekkert var tengt. Athugaðu UUID-ið og viðskiptamannaspjaldið.';
+        UserSelectErr: Label 'Select a completed Maventa user of this partner connection, with its key stored. Create one with Maventa.PartnerUser.Create.', Comment = 'is-IS=Veldu fullgerðan Maventa-notanda þessarar samstarfsaðilatengingar með vistaðan lykil. Stofnaðu notanda með Maventa.PartnerUser.Create.';
+        WaitingExistsErr: Label 'A request for this customer is already marked as sent, or the customer is already linked. See the row on Maventa Company Links.', Comment = 'is-IS=Beiðni fyrir þennan viðskiptamann er þegar merkt send eða viðskiptamaðurinn er þegar tengdur. Sjá línuna á síðunni Maventa-fyrirtækjatengingar.';
+        MarkSentQst: Label 'Have you sent the request to Maventa partner support yourself? The app sends nothing; the row only records that you did.', Comment = 'is-IS=Hefurðu sjálf(ur) sent beiðnina til þjónustuvers samstarfsaðila Maventa? Forritið sendir ekkert; línan skráir aðeins að þú hafir gert það.';
+        LinkIdQst: Label 'Link the company of this UUID to the selected customer? Its registration number is checked first. No company is created or authorized.', Comment = 'is-IS=Tengja fyrirtækið að baki þessu UUID við valinn viðskiptamann? Kennitalan er athuguð fyrst. Ekkert fyrirtæki er stofnað eða auðkennt.';
         NotCreatedQst: Label 'Have you confirmed with Maventa that no user was created? Closing this intent allows a new create. Cancel unless confirmed.', Comment = 'is-IS=Hefurðu staðfest við Maventa að enginn notandi hafi verið stofnaður? Lokun þessarar beiðni leyfir nýja stofnun. Hættu við nema það hafi verið staðfest.';
 
     /// <summary>Adopts exactly one reachable RESERVED company after a person confirms; existing provider resources are unchanged.</summary>
@@ -79,8 +92,10 @@ codeunit 10075959 "Maventa Partner Mgt ori"
         if not Customer.Get(CustomerNo) then
             Error(InputErr);
         Availability := Lookup(PartnerCode, Country, BusinessIds);
-        if Availability.GetArray('companies').GetObject(0).GetText('availability') <> 'RESERVED' then
-            Error(NotFreeErr);
+        if Availability.GetArray('companies').GetObject(0).GetText('availability') <> 'RESERVED' then begin
+            Message(FreeMsg);
+            exit;
+        end;
         Companies := Reachable(Setup, BusinessId, Country);
         foreach Item in Companies do begin
             if not Item.IsObject() then
@@ -92,10 +107,23 @@ codeunit 10075959 "Maventa Partner Mgt ori"
             if not Seen.Contains(ProviderId) then
                 Seen.Add(ProviderId);
         end;
-        if Seen.Count() <> 1 then
-            Error(NotFreeErr);
+        if Seen.Count() = 0 then begin
+            Message(SupportMsg);
+            exit;
+        end;
+        if Seen.Count() > 1 then
+            Error(AmbiguousErr);
         if not Confirm(AdoptQst, false) then
             exit;
+        Link."Partner Code" := PartnerCode;
+        Link."Provider Company Id" := Seen.Get(1);
+        if not TryReadState(Setup, Link, ProviderState) then
+            Error(AnswerErr);
+        OnAfterAdoptStateRead(PartnerCode, Seen.Get(1));
+
+        // Take the lock only after the provider read, which commits: the duplicate check and the write stay in one transaction.
+        LockPartner(PartnerCode);
+        Link.Reset();
         Link.ReadIsolation := IsolationLevel::UpdLock;
         Link.SetRange("Partner Code", PartnerCode);
         Link.SetRange(Environment, Setup.Environment);
@@ -103,25 +131,293 @@ codeunit 10075959 "Maventa Partner Mgt ori"
         if Link.FindFirst() then begin
             if (Link."Customer No." <> CustomerNo) or (Link."Business Id" <> BusinessId) then
                 Error(ExistingErr);
+            StoreReadState(Link, ProviderState);
             exit(Link."Link Id");
         end;
-        Link.Init();
-        Link."Link Id" := CreateGuid();
-        Link."Partner Code" := PartnerCode;
-        Link.Environment := Setup.Environment;
+        if not FindWaiting(Setup, CustomerNo, Link) then
+            InitLink(Setup, CustomerNo, Link);
         Link."Provider Company Id" := Seen.Get(1);
-        Link."BC Company Id" := CompanyProperty.Id();
-        Link."Customer No." := CustomerNo;
         Link.Country := Country;
         Link."Business Id" := CopyStr(BusinessId, 1, 30);
         Link."User Secret Code" := Setup."User Secret Code";
         Link."Owner Verified" := true;
         Link.Adopted := true;
-        if not TryReadState(Setup, Link, ProviderState) then
-            Error(AnswerErr);
         Link."Provider State" := ProviderState;
+        SaveVerified(Link);
+        exit(Link."Link Id");
+    end;
+
+    /// <summary>Tells the person what the company state of a newly linked company means. A null id shows nothing.</summary>
+    /// <param name="LinkId">The link returned by Adopt or LinkWithCompanyId.</param>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Company Link ori", 'R')]
+    procedure ShowLinked(LinkId: Guid)
+    var
+        Link: Record "Maventa Company Link ori";
+    begin
+        if IsNullGuid(LinkId) then
+            exit;
+        Link.Get(LinkId);
+        case Link."Provider State" of
+            'VERIFIED':
+                Message(AuthorizedMsg);
+            'UNVERIFIED':
+                Message(LinkedMsg);
+            else
+                Message(LinkedUnknownMsg);
+        end;
+    end;
+
+    /// <summary>Records that a person has sent the takeover request to Maventa partner support. Nothing is sent by the app.</summary>
+    /// <param name="PartnerCode">The partner connection.</param>
+    /// <param name="CustomerNo">The customer.</param>
+    /// <param name="UserApprovalId">The completed Maventa.PartnerUser.Create whose e-mail was sent to support.</param>
+    /// <returns>Guid. The waiting link, or a null id when the person cancels.</returns>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Company Link ori", 'RI')]
+    procedure MarkRequestSent(PartnerCode: Code[20]; CustomerNo: Code[20]; UserApprovalId: Guid): Guid
+    var
+        Setup: Record "Maventa Partner Setup ori";
+        Link: Record "Maventa Company Link ori";
+        Kennitala: Text;
+        Email: Text;
+        Reference: Code[50];
+    begin
+        CheckPerson();
+        RequireConnection(PartnerCode, true, Setup);
+        Kennitala := CustomerKennitala(CustomerNo);
+        SupportUser(Setup, UserApprovalId, Reference, Email);
+        if not Confirm(MarkSentQst, false) then
+            exit;
+        LockPartner(PartnerCode);
+        FilterCustomer(Setup, CustomerNo, Link);
+        if not Link.IsEmpty() then
+            Error(WaitingExistsErr);
+        Link.Reset();
+        InitLink(Setup, CustomerNo, Link);
+        Link.Country := 'IS';
+        Link."Business Id" := CopyStr(Kennitala, 1, 30);
+        Link."Support Requested At" := CurrentDateTime();
+        Link."Support User Email" := CopyStr(Email, 1, MaxStrLen(Link."Support User Email"));
         Link.Insert(true);
         exit(Link."Link Id");
+    end;
+
+    /// <summary>
+    /// Links the company whose UUID Maventa partner support sent, using the key of the created user. The company must be listed for that
+    /// user with the registration number of the customer; otherwise nothing changes. No company is created or authorized.
+    /// </summary>
+    /// <param name="PartnerCode">The partner connection.</param>
+    /// <param name="CustomerNo">The customer.</param>
+    /// <param name="UserApprovalId">The completed Maventa.PartnerUser.Create that support added to the company.</param>
+    /// <param name="CompanyIdText">The company UUID from support.</param>
+    /// <returns>Guid. The link, or a null id when the person cancels.</returns>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Company Link ori", 'RIM')]
+    procedure LinkWithCompanyId(PartnerCode: Code[20]; CustomerNo: Code[20]; UserApprovalId: Guid; CompanyIdText: Text): Guid
+    var
+        Setup: Record "Maventa Partner Setup ori";
+        Link: Record "Maventa Company Link ori";
+        ProviderId: Guid;
+        Kennitala: Text;
+        Email: Text;
+        Reference: Code[50];
+        ProviderState: Text[30];
+    begin
+        CheckPerson();
+        RequireConnection(PartnerCode, true, Setup);
+        if not Evaluate(ProviderId, DelChr(CompanyIdText, '<>', ' ')) then
+            Error(CompanyIdErr);
+        if IsNullGuid(ProviderId) then
+            Error(CompanyIdErr);
+        Kennitala := CustomerKennitala(CustomerNo);
+        SupportUser(Setup, UserApprovalId, Reference, Email);
+        if not Confirm(LinkIdQst, false) then
+            exit;
+        Commit();
+        CheckCompanyIdentity(Setup, ProviderId, Reference, Kennitala);
+        Link."Partner Code" := PartnerCode;
+        Link."Provider Company Id" := ProviderId;
+        Link."User Secret Code" := Reference;
+        Link."Own User Identity" := true;
+        if not TryReadState(Setup, Link, ProviderState) then
+            Error(AnswerErr);
+
+        // Recheck the selections and take the locks only after the provider reads.
+        if CustomerKennitala(CustomerNo) <> Kennitala then
+            Error(MismatchErr);
+        SupportUser(Setup, UserApprovalId, Reference, Email);
+        LockPartner(PartnerCode);
+        Link.Reset();
+        Link.ReadIsolation := IsolationLevel::UpdLock;
+        Link.SetRange("Partner Code", PartnerCode);
+        Link.SetRange(Environment, Setup.Environment);
+        Link.SetRange("Provider Company Id", ProviderId);
+        if Link.FindFirst() then begin
+            if (Link."Customer No." <> CustomerNo) or (Link."BC Company Id" <> CompanyProperty.Id()) then
+                Error(ExistingErr);
+            StoreReadState(Link, ProviderState);
+            exit(Link."Link Id");
+        end;
+        if not FindWaiting(Setup, CustomerNo, Link) then
+            InitLink(Setup, CustomerNo, Link);
+        Link."Provider Company Id" := ProviderId;
+        Link.Country := 'IS';
+        Link."Business Id" := CopyStr(Kennitala, 1, 30);
+        Link."User Secret Code" := Reference;
+        Link."Own User Identity" := true;
+        Link."Owner Verified" := true;
+        Link.Adopted := true;
+        Link."Provider State" := ProviderState;
+        SaveVerified(Link);
+        exit(Link."Link Id");
+    end;
+
+    local procedure CheckCompanyIdentity(Setup: Record "Maventa Partner Setup ori"; ProviderId: Guid; Reference: Code[50]; Kennitala: Text)
+    var
+        Companies: JsonArray;
+        Item: JsonToken;
+        Company: JsonObject;
+        AccessToken: SecretText;
+        Body: Text;
+        Status: Integer;
+        ListedId: Guid;
+    begin
+        AccessToken := TokenMgt.GetLinkReadToken(Setup.Code, ProviderId, Reference);
+        Commit();
+        if not TryRead(Setup.Environment, '/v1/companies?bid=' + Encode(Kennitala) + '&country=IS', AccessToken, Status, Body) then
+            Error(ProviderErr, Status, 'none');
+        if Status <> 200 then
+            Error(ProviderErr, Status, TokenMgt.SanitizedCode(Body));
+        if not Companies.ReadFrom(Body) then
+            Error(MismatchErr);
+        if Companies.Count() = 0 then
+            Error(MismatchErr);
+        foreach Item in Companies do begin
+            if not Item.IsObject() then
+                Error(MismatchErr);
+            Company := Item.AsObject();
+            if Parts.TextProperty(Company, 'bid') <> Kennitala then
+                Error(MismatchErr);
+            if not TryProviderGuid(Company, ListedId) then
+                Error(MismatchErr);
+            if ListedId <> ProviderId then
+                Error(MismatchErr);
+        end;
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Approval ori", 'R')]
+    local procedure SupportUser(Setup: Record "Maventa Partner Setup ori"; UserApprovalId: Guid; var Reference: Code[50]; var Email: Text)
+    var
+        Approval: Record "Maventa Approval ori";
+        SecretStore: Codeunit "Secret Store ori";
+        Draft: JsonObject;
+        DraftStream: InStream;
+        DraftText: Text;
+    begin
+        if not Approval.Get(UserApprovalId) then
+            Error(UserSelectErr);
+        if (Approval."Connection Kind" <> ApprovalMgt.PartnerKind()) or (Approval."Connection Code" <> Setup.Code) or
+           (Approval.Operation <> TypeName(3)) or (Approval.State <> Approval.State::Completed)
+        then
+            Error(UserSelectErr);
+        Reference := UserReference(Approval."Request Id");
+        if not SecretStore.IsSet(AppId(), Reference) then
+            Error(UserSelectErr);
+        Approval.CalcFields("Canonical Request");
+        Approval."Canonical Request".CreateInStream(DraftStream, TextEncoding::UTF8);
+        DraftStream.ReadText(DraftText);
+        if not Draft.ReadFrom(DraftText) then
+            Error(UserSelectErr);
+        Email := Parts.TextProperty(Draft, 'email');
+    end;
+
+    /// <summary>Returns the e-mail of a selectable created user, or refuses the selection.</summary>
+    /// <param name="PartnerCode">The partner connection.</param>
+    /// <param name="UserApprovalId">The user-create approval.</param>
+    /// <returns>Text. The e-mail.</returns>
+    procedure SupportUserEmail(PartnerCode: Code[20]; UserApprovalId: Guid) Email: Text
+    var
+        Setup: Record "Maventa Partner Setup ori";
+        Reference: Code[50];
+    begin
+        RequireConnection(PartnerCode, true, Setup);
+        SupportUser(Setup, UserApprovalId, Reference, Email);
+    end;
+
+    local procedure CustomerKennitala(CustomerNo: Code[20]) Kennitala: Text
+    var
+        Customer: Record Customer;
+        AuthMgt: Codeunit "Maventa Auth Mgt ori";
+    begin
+        Customer.SetLoadFields("Registration Number");
+        if not Customer.Get(CustomerNo) then
+            Error(InputErr);
+        if not AuthMgt.TryNormalize(Customer."Registration Number", Kennitala) then
+            Error(KennitalaErr);
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Partner Setup ori", 'R')]
+    local procedure LockPartner(PartnerCode: Code[20])
+    var
+        Setup: Record "Maventa Partner Setup ori";
+    begin
+        // Serializes the duplicate check and the write of company links of one partner connection.
+        Setup.ReadIsolation := IsolationLevel::UpdLock;
+        Setup.Get(PartnerCode);
+    end;
+
+    local procedure FilterCustomer(Setup: Record "Maventa Partner Setup ori"; CustomerNo: Code[20]; var Link: Record "Maventa Company Link ori")
+    begin
+        Link.SetRange("Partner Code", Setup.Code);
+        Link.SetRange(Environment, Setup.Environment);
+        Link.SetRange("BC Company Id", CompanyProperty.Id());
+        Link.SetRange("Customer No.", CustomerNo);
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Company Link ori", 'R')]
+    local procedure FindWaiting(Setup: Record "Maventa Partner Setup ori"; CustomerNo: Code[20]; var Link: Record "Maventa Company Link ori") Found: Boolean
+    begin
+        Link.Reset();
+        Link.ReadIsolation := IsolationLevel::UpdLock;
+        FilterCustomer(Setup, CustomerNo, Link);
+        Link.SetFilter("Support Requested At", '<>%1', 0DT);
+        Found := Link.FindFirst();
+        Link.Reset();
+    end;
+
+    local procedure InitLink(Setup: Record "Maventa Partner Setup ori"; CustomerNo: Code[20]; var Link: Record "Maventa Company Link ori")
+    begin
+        Clear(Link);
+        Link.Init();
+        Link."Link Id" := CreateGuid();
+        Link."Partner Code" := Setup.Code;
+        Link.Environment := Setup.Environment;
+        Link."BC Company Id" := CompanyProperty.Id();
+        Link."Customer No." := CustomerNo;
+    end;
+
+    /// <summary>The state just read replaces the cached one of an existing link, which gates authorization. The identity is kept.</summary>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Company Link ori", 'RM')]
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Auth Request ori", 'RM')]
+    local procedure StoreReadState(var Link: Record "Maventa Company Link ori"; ProviderState: Text[30])
+    var
+        AuthRequest: Record "Maventa Auth Request ori";
+    begin
+        Link."Provider State" := ProviderState;
+        Link.Modify(true);
+        AuthRequest.SetRange("Link Id", Link."Link Id");
+        AuthRequest.ModifyAll("Provider State", ProviderState);
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Company Link ori", 'RIM')]
+    local procedure SaveVerified(var Link: Record "Maventa Company Link ori")
+    var
+        Existing: Record "Maventa Company Link ori";
+    begin
+        Clear(Link."Support Requested At");
+        Clear(Link."Support User Email");
+        if Existing.Get(Link."Link Id") then
+            Link.Modify(true)
+        else
+            Link.Insert(true);
     end;
 
     /// <summary>Resolves only an Unknown User.Create from the person-only approvals page. No message exposes this operation.</summary>
@@ -524,6 +820,13 @@ codeunit 10075959 "Maventa Partner Mgt ori"
                 Error(ExistingErr);
             exit;
         end;
+        LockPartner(Setup.Code);
+        Link.Reset();
+        Link.SetRange("Partner Code", Setup.Code);
+        Link.SetRange(Environment, Setup.Environment);
+        Link.SetRange("Provider Company Id", ProviderId);
+        if not Link.IsEmpty() then
+            Error(ExistingErr);
         Link.Init();
         Link."Link Id" := CreateGuid();
         Link."Partner Code" := Setup.Code;
@@ -662,7 +965,10 @@ codeunit 10075959 "Maventa Partner Mgt ori"
         Status: Integer;
         State: Text;
     begin
-        AccessToken := TokenMgt.GetPartnerReadToken(Setup.Code, 'company:read');
+        if Link."Own User Identity" then
+            AccessToken := TokenMgt.GetLinkReadToken(Setup.Code, Link."Provider Company Id", Link."User Secret Code")
+        else
+            AccessToken := TokenMgt.GetPartnerReadToken(Setup.Code, 'company:read');
         Commit();
         if not TryRead(Setup.Environment, '/v1/companies/' + LowerCase(Format(Link."Provider Company Id", 0, 4)) + '/status', AccessToken, Status, Body) then
             exit(false);
@@ -733,6 +1039,11 @@ codeunit 10075959 "Maventa Partner Mgt ori"
     end;
 
     /// <summary>Internal failure seam contains no key or payload; public dispatch tests prove durable partial failure.</summary>
+    [InternalEvent(false)]
+    local procedure OnAfterAdoptStateRead(PartnerCode: Code[20]; ProviderId: Guid)
+    begin
+    end;
+
     [InternalEvent(false)]
     local procedure OnBeforeStoreUserKey(var Refuse: Boolean)
     begin
