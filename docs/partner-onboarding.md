@@ -24,3 +24,15 @@ Maventa has no usable API for taking over an existing company; partner support d
 3. On **Maventa Company Links**, select the partner connection, the customer and, in **Maventa User**, the user you created. Choose **Mark Request Sent**. The row shows **Waiting for Maventa support**, the date and the user's e-mail.
 4. When support sends the company UUID, select the same customer and user, enter the UUID in **Company UUID** (masked) and choose **Link with Company UUID**. The app reads the company list with that user's key and links only when the company has the registration number on the customer card. Otherwise nothing changes.
 5. The app then reads the company state. Maventa authorizes a company once: an already authorized company is not authorized again. Status reads for this link use the key of that user.
+
+## Set up the connection of a created company
+
+A company that the app created has a stored user key, but sending uses a customer connection. A person with both **MAV PtnrAdmin ori** and **MAV Admin ori** does this on **Maventa Company Links** (Test environment only):
+
+1. Select the company link. If no customer connection has this company yet, enter a new code in **Connection Code**.
+2. Choose **Set Up Connection** and confirm. With several connections for the company, you choose one. If the connection already has a key, you are asked before it is replaced; No is the default.
+3. The app first reads the company with the link's key. When the company ID matches, it copies the user key and the partner connection's vendor key inside the secret store and enables the connection. Saved tokens and open approvals are cleared. No key is shown.
+
+If you cancel, or Maventa refuses the read or returns another company, an existing connection is not changed. A new connection is then left disabled and without keys, and the message says why.
+
+The action is refused when the owner is not verified, the key does not belong to a user the app created (the partner's own key is always refused), a key is missing, the link belongs to another Business Central company, or an environment is not Test. A company that is not yet authorized is set up too, and the message says that it still needs authorization.
