@@ -15,7 +15,7 @@ codeunit 10076406 "Mav Vendor Link Impl ori" implements "Msg Interface ori", "Ms
 
     var
         Parts: Codeunit "Maventa Contract Parts ori";
-        LinkFailedErr: Label 'The approved Maventa vendor link failed (HTTP %1, code none). Prepare a new request and obtain a new approval before trying again.', Comment = '%1 = recorded HTTP status, is-IS=Samþykkt Maventa-tenging hugbúnaðar mistókst (HTTP %1, kóði enginn). Undirbúðu nýja beiðni og fáðu nýja samþykkt áður en þú reynir aftur.';
+        LinkFailedErr: Label 'The approved Maventa vendor link failed (HTTP %1, %2). Prepare a new request and obtain a new approval before trying again.', Comment = '%1 = recorded HTTP status, %2 = sanitized refusal, is-IS=Samþykkt Maventa-tenging hugbúnaðar mistókst (HTTP %1, %2). Undirbúðu nýja beiðni og fáðu nýja samþykkt áður en þú reynir aftur.';
         DescriptionLbl: Label 'Prepare a person-approved vendor link or reconcile its recorded outcome.', Comment = 'is-IS=Undirbúa tengingu hugbúnaðar til samþykktar eða samræma skráða niðurstöðu.';
         CapabilityNextStepLbl: Label 'Assign the customer capability of this type.', Comment = 'is-IS=Úthlutaðu viðskiptavinaheimild fyrir þessa tegund.';
         KeywordsLbl: Label 'Maventa connection, vendor, authorization, link status', Comment = 'is-IS=Maventa-tenging, hugbúnaður, heimild, tengistaða';
@@ -166,6 +166,8 @@ codeunit 10076406 "Mav Vendor Link Impl ori" implements "Msg Interface ori", "Ms
         Approval: Record "Maventa Approval ori";
         ApprovalMgt: Codeunit "Maventa Approval Mgt ori";
         TokenMgt: Codeunit "Maventa Token ori";
+        Refusal: Codeunit "Maventa Refusal ori";
+        ReasonText: Text[250];
         Canonical: JsonObject;
         CanonicalText: Text;
         ResponseBody: Text;
@@ -197,24 +199,27 @@ codeunit 10076406 "Mav Vendor Link Impl ori" implements "Msg Interface ori", "Ms
             Parts.RequireConfigured(ConnectionCode, Setup);
             if Approval."Credential Revision" <> TokenMgt.GetCredentialRevision(false, ConnectionCode) then begin
                 ApprovalMgt.RecordOutcome(ApprovalId, Approval.State::Failed, 0, Approval);
-                Error(LinkFailedErr, 0);
+                Error(LinkFailedErr, 0, '');
             end;
             if not TryWrite(Setup, AccessToken, 'POST', StatusCode, ResponseBody) then
                 ApprovalMgt.RecordOutcome(ApprovalId, Approval.State::Unknown, StatusCode, Approval)
-            else
+            else begin
+                ReasonText := Refusal.Reason(ResponseBody, StatusCode, Canonical, '', false);
+                Clear(ResponseBody);
                 case StatusCode of
                     201:
                         ApprovalMgt.RecordOutcome(ApprovalId, Approval.State::Completed, StatusCode, Approval);
                     400, 401, 403, 404, 409, 422:
-                        ApprovalMgt.RecordOutcome(ApprovalId, Approval.State::Failed, StatusCode, Approval);
+                        ApprovalMgt.RecordOperationOutcome(false, 'Maventa.Vendor.Link', ApprovalId, Approval.State::Failed, StatusCode, ReasonText, Approval);
                     else
                         ApprovalMgt.RecordOutcome(ApprovalId, Approval.State::Unknown, StatusCode, Approval);
                 end;
+            end;
         end;
         if Approval.State = Approval.State::Unknown then
             Reconcile(Setup, AccessToken, Approval);
         if Approval.State = Approval.State::Failed then
-            Error(LinkFailedErr, Approval."Outcome HTTP Status");
+            Error(LinkFailedErr, Approval."Outcome HTTP Status", Refusal.Display(Approval."Refusal Reason", Approval."Outcome HTTP Status", SendWrite));
         Result.Add('linked', Approval.State = Approval.State::Completed);
         case Approval.State of
             Approval.State::Completed:

@@ -411,6 +411,9 @@ codeunit 10075960 "Maventa Auth Mgt ori"
     var
         AuthRequest: Record "Maventa Auth Request ori";
         Link: Record "Maventa Company Link ori";
+        Refusal: Codeunit "Maventa Refusal ori";
+        SentRequest: JsonObject;
+        ReasonText: Text[250];
         NewState: Enum "Maventa Approval State ori";
         CompanyState: Text[30];
         AuthState: Text[30];
@@ -440,15 +443,28 @@ codeunit 10075960 "Maventa Auth Mgt ori"
             else
                 NewState := NewState::Unknown;
         end;
+        SentRequest.ReadFrom(BodyText);
+        SentRequest.Add('path', Path);
+        SentRequest.Add('actingUser', UserId());
+        for i := 1 to Rows.Count() do begin
+            AuthRequest.Get(RequestIds.Get(i), Rows.Get(i));
+            Link.Get(Rows.Get(i));
+            SentRequest.Add('customer' + Format(i, 0, 9), Link."Customer No.");
+            SentRequest.Add('acknowledgedBy' + Format(i, 0, 9), AuthRequest."Acknowledged By");
+        end;
+        ReasonText := Refusal.Reason(ResponseText, StatusCode, SentRequest, '', false);
+        Clear(ResponseText);
         for i := 1 to Rows.Count() do begin
             AuthRequest.Get(RequestIds.Get(i), Rows.Get(i));
             AuthRequest.State := NewState;
+            AuthRequest."Outcome HTTP Status" := StatusCode;
+            AuthRequest."Refusal Reason" := ReasonText;
             AuthRequest.Modify(true);
         end;
         Commit();
         case NewState of
             NewState::Failed:
-                Error(ProviderErr, StatusCode, TokenMgt.SanitizedCode(ResponseText));
+                Error(ProviderErr, StatusCode, Refusal.Display(ReasonText, StatusCode, true));
             NewState::Unknown:
                 Error(UnknownErr, StatusCode);
         end;

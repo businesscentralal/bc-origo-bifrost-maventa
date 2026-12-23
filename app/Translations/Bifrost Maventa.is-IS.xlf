@@ -159,6 +159,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=SHA256 gagna</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Approval ori - Field Payload SHA256 - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3701991457 - Field 2406593218 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the sanitized reason Maventa gave for refusing the approved call.</source>
+          <target>Tilgreinir hreinsaða ástæðu sem Maventa gaf fyrir höfnun samþykktrar aðgerðar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hreinsaða ástæðu sem Maventa gaf fyrir höfnun samþykktrar aðgerðar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Approval ori - Field Refusal Reason - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3701991457 - Field 2406593218 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Refusal Reason</source>
+          <target>Ástæða höfnunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ástæða höfnunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Approval ori - Field Refusal Reason - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3701991457 - Field 2928927360 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the id of the request the approval belongs to.</source>
           <target>Tilgreinir auðkenni beiðninnar sem samþykktin tilheyrir.</target>
@@ -357,6 +369,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tungumál</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Locale - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 3847286650 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the HTTP status of the last approved provider call.</source>
+          <target>Tilgreinir HTTP-stöðu síðustu samþykktu aðgerðar hjá þjónustuveitanda.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir HTTP-stöðu síðustu samþykktu aðgerðar hjá þjónustuveitanda.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Outcome HTTP Status - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 3847286650 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Outcome HTTP Status</source>
+          <target>HTTP-staða niðurstöðu</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=HTTP-staða niðurstöðu</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Outcome HTTP Status - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 2994859763 - Field 2231515381 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the partner connection used for the authorization.</source>
           <target>Tilgreinir samstarfsaðilatenginguna sem notuð er við auðkenninguna.</target>
@@ -392,6 +416,18 @@
           <target>Staða hjá þjónustuveitanda</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Staða hjá þjónustuveitanda</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Provider State - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 2406593218 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the sanitized reason Maventa gave for refusing the approved call.</source>
+          <target>Tilgreinir hreinsaða ástæðu sem Maventa gaf fyrir höfnun samþykktrar aðgerðar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hreinsaða ástæðu sem Maventa gaf fyrir höfnun samþykktrar aðgerðar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Refusal Reason - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 2994859763 - Field 2406593218 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Refusal Reason</source>
+          <target>Ástæða höfnunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ástæða höfnunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Auth Request ori - Field Refusal Reason - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2994859763 - Field 2149771051 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies that the person verified that this Registration Number belongs to this company in the Icelandic company and VAT registry. Any change to the company, customer or Registration Number clears it.</source>
@@ -1720,9 +1756,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Vendor Link Impl ori - NamedType KeywordsLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3924107118 - NamedType 3780077970" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The approved Maventa vendor link failed (HTTP %1, code none). Prepare a new request and obtain a new approval before trying again.</source>
-          <target>Samþykkt Maventa-tenging hugbúnaðar mistókst (HTTP %1, kóði enginn). Undirbúðu nýja beiðni og fáðu nýja samþykkt áður en þú reynir aftur.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = recorded HTTP status, is-IS=Samþykkt Maventa-tenging hugbúnaðar mistókst (HTTP %1, kóði enginn). Undirbúðu nýja beiðni og fáðu nýja samþykkt áður en þú reynir aftur.</note>
+          <source>The approved Maventa vendor link failed (HTTP %1, %2). Prepare a new request and obtain a new approval before trying again.</source>
+          <target>Samþykkt Maventa-tenging hugbúnaðar mistókst (HTTP %1, %2). Undirbúðu nýja beiðni og fáðu nýja samþykkt áður en þú reynir aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = recorded HTTP status, %2 = sanitized refusal, is-IS=Samþykkt Maventa-tenging hugbúnaðar mistókst (HTTP %1, %2). Undirbúðu nýja beiðni og fáðu nýja samþykkt áður en þú reynir aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Vendor Link Impl ori - NamedType LinkFailedErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3924107118 - Method 3817506388 - NamedType 3337375434" size-unit="char" translate="yes" xml:space="preserve">
@@ -2559,6 +2595,18 @@
           <note from="Developer" annotates="general" priority="2">%1 = window or id list, is-IS=Móttaka Maventa-reikninga (%1) í innkomin skjöl. Gjöld þjónustuveitanda geta átt við; ekkert er bókað. HANDLED er aðeins sent ef staðfesting er virk.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Receive Mgt ori - NamedType SummaryLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3948067086 - NamedType 1128910002" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa gave no readable error (HTTP status %1).</source>
+          <target>Maventa skilaði engri læsilegri villu (HTTP-staða %1).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = HTTP status, is-IS=Maventa skilaði engri læsilegri villu (HTTP-staða %1).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Refusal ori - NamedType MissingLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3948067086 - NamedType 929213934" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No readable reason is recorded (HTTP status %1).</source>
+          <target>Engin læsileg ástæða er skráð (HTTP-staða %1).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = HTTP status, is-IS=Engin læsileg ástæða er skráð (HTTP-staða %1).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Refusal ori - NamedType RecordedMissingLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2378862678 - NamedType 1698880782" size-unit="char" translate="yes" xml:space="preserve">
           <source>The approval does not belong to this send intent. Prepare the document first and have a person approve its exact request.</source>
           <target>Samþykktin tilheyrir ekki þessari sendingarbeiðni. Undirbúðu skjalið fyrst og láttu einstakling samþykkja nákvæma beiðni.</target>
@@ -2739,6 +2787,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Þú þarft heimildasafnið MAV Admin ori eða MAV PtnrAdmin ori til að sjá Maventa-samþykktir.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Approvals ori - NamedType NoCapabilityErr</note>
         </trans-unit>
+        <trans-unit id="Page 576013496 - Control 717090026 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the sanitized reason recorded for the refused call.</source>
+          <target>Tilgreinir hreinsaða ástæðu sem skráð er fyrir höfnun aðgerðar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hreinsaða ástæðu sem skráð er fyrir höfnun aðgerðar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Approvals ori - Control RefusalReason - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 576013496 - Control 717090026 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Refusal Reason</source>
+          <target>Ástæða höfnunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ástæða höfnunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Approvals ori - Control RefusalReason - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Page 576013496 - Control 3872620090 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Exact Request Draft</source>
           <target>Nákvæm beiðnidrög</target>
@@ -2894,6 +2954,18 @@
           <target>Þetta er tilbúið prófunarfyrirtæki. Ég hef staðfest að þessi kennitala er ekki í fyrirtækjaskrá.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Þetta er tilbúið prófunarfyrirtæki. Ég hef staðfest að þessi kennitala er ekki í fyrirtækjaskrá.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Control InventedCompanyField - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Control 717090026 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the sanitized reason recorded for the refused call.</source>
+          <target>Tilgreinir hreinsaða ástæðu sem skráð er fyrir höfnun aðgerðar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hreinsaða ástæðu sem skráð er fyrir höfnun aðgerðar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Control RefusalReason - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3562587204 - Control 717090026 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Refusal Reason</source>
+          <target>Ástæða höfnunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Ástæða höfnunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Authorizations ori - Control RefusalReason - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 3562587204 - Control 1229995326 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the Registration Number being authorized.</source>

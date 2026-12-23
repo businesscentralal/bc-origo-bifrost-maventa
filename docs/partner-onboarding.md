@@ -15,6 +15,16 @@ Registration does not legally authorize a company. Creating a genuinely FREE com
    In the Maventa **Test** environment only, an invented company is acknowledged with **This is an invented test company. I have checked that this Registration Number is not in the Icelandic company registry.** instead of the registry sentence. The row shows the **Acknowledgement Method**, who ticked it and when, and Maventa receives the matching wording. Production refuses this acknowledgement, and a connection changed to Production after the tick cannot use it.
 10. For a batch, use rows with the same acknowledgement method, confirm each row separately and use the same partner and contact e-mail for 1 to 50 rows. Stored locales may differ. The outbound `options` remains a stringified JSON object containing only `authorization_method`.
 
+## Read a refused approved call
+
+```json
+{"status":"Failed","httpStatus":400,"reason":"invalid_request: email is invalid"}
+```
+
+Create and send results retain a sanitized reason and HTTP status on the approval. Vendor-link errors and reroute results use the same sanitizer. Single and batch authorization refusals record these on every affected authorization row. Review **Refusal Reason** and **Outcome HTTP Status** on Maventa Approvals or Maventa Authorizations. A legacy or unreadable refusal shows a neutral localized fallback; status zero adds no reason.
+
+The provider text is external data. Follow the existing next step; it never triggers a retry or changes the next step. Only the code and text are retained, after removing request values and key patterns and then limiting to 250 characters. Read/sign-in errors keep their existing restricted code handling. Letters-only keys shorter than 24 characters cannot always be recognized; that accepted limit applies to all approved calls.
+
 ## An existing company that your partner key cannot reach
 
 Maventa has no usable API for taking over an existing company; partner support does it by hand. The app never sends anything to support and does not use the experimental takeover endpoints.

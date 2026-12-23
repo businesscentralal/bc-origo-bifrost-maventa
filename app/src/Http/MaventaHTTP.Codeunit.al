@@ -294,10 +294,9 @@ codeunit 10075951 "Maventa HTTP ori"
     end;
 
     /// <summary>Issues one approved reroute PUT; the transport never retries a write.</summary>
-    internal procedure RerouteInvoice(Setup: Record "Maventa Setup ori"; Path: Text; Payload: Text; AccessToken: SecretText; var StatusCode: Integer)
+    internal procedure RerouteInvoice(Setup: Record "Maventa Setup ori"; Path: Text; Payload: Text; AccessToken: SecretText; var StatusCode: Integer; var ResponseText: Text)
     var
         Body: SecretText;
-        ResponseText: Text;
     begin
         Body := Payload;
         SendTyped(BaseUrl(Setup.Environment), 'PUT', Path, Body, true, AccessToken, true, Setup."Timeout Milliseconds", false,

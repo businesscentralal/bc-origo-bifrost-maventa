@@ -803,6 +803,102 @@ codeunit 99605 "Mav P1b Tests ori"
         Values.Add(1039);
     end;
 
+    /// <summary>Issue 37 AC1/2: single and two-row batch refusals store the same sanitized status/reason on each approval row.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Refusal_SingleBatchStatusReason()
+    var
+        AuthRequest: Record "Maventa Auth Request ori";
+        LinkIds: List of [Guid];
+        Status: Integer;
+        Batch: Integer;
+        Count: Integer;
+        FirstReason: Text;
+    begin
+        foreach Lcid in Languages() do
+            foreach Status in RefusalStatuses() do
+                for Batch := 0 to 1 do begin
+                    Initialize();
+                    Clear(LinkIds);
+                    LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
+                    if Batch = 1 then
+                        LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
+                    PrepareRow(LinkIds, AuthRequest);
+                    AuthRequest.SetRange("Link Id");
+                    AuthRequest.SetRange("Request Id", AuthRequest."Request Id");
+                    AuthRequest.FindSet();
+                    repeat
+                        Ack(AuthRequest);
+                        AuthMgt.ConfirmRow(AuthRequest);
+                    until AuthRequest.Next() = 0;
+                    Commit();
+                    Enqueue(200, TokenTok);
+                    Enqueue(Status, '{"code":"invalid_request","message":"authorization invalid x@example.invalid 1234-5678 abcdefghijklmnopqrstuvwx 00000000-0000-0000-0000-000000000111"}');
+                    GlobalLanguage(Lcid);
+                    if Batch = 1 then
+                        asserterror AuthMgt.ActivateBatch(AuthRequest)
+                    else
+                        asserterror AuthMgt.ActivateSingle(AuthRequest);
+                    Assert.IsTrue(GetLastErrorText().Contains('authorization invalid'), 'Sanitized reason reaches person.');
+                    Count := 0;
+                    FirstReason := '';
+                    AuthRequest.FindSet();
+                    repeat
+                        Count += 1;
+                        Assert.AreEqual(Status, AuthRequest."Outcome HTTP Status", 'Every row stores status.');
+                        Assert.IsTrue(AuthRequest."Refusal Reason".Contains('authorization invalid'), 'Every row stores reason.');
+                        Assert.IsFalse(AuthRequest."Refusal Reason".Contains('@') or AuthRequest."Refusal Reason".Contains('1234') or AuthRequest."Refusal Reason".Contains('abcdefghijkl'), 'No patterns.');
+                        if FirstReason <> '' then
+                            Assert.AreEqual(FirstReason, AuthRequest."Refusal Reason", 'Batch reason identical.');
+                        FirstReason := AuthRequest."Refusal Reason";
+                    until AuthRequest.Next() = 0;
+                    Assert.AreEqual(Batch + 1, Count, 'Both selected batch rows.');
+                    GlobalLanguage(1033);
+                    Cleanup();
+                end;
+    end;
+
+    /// <summary>AC2/Q2: a two-character customer number is a sent value and never reaches the person or the authorization row.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Refusal_ShortCustomerNumberRemoved()
+    var
+        AuthRequest: Record "Maventa Auth Request ori";
+        Customer: Record Customer;
+        LinkIds: List of [Guid];
+    begin
+        Initialize();
+        PermissionsMock.Stop(); // Synthetic fixture only: a two-character customer number.
+        Customer.Get(CustomerNo);
+        Customer.Rename('42');
+        CustomerNo := '42';
+        Commit();
+        PermissionsMock.Start();
+        SetRole('MAV PtnrAdmin ori');
+        LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
+        PrepareRow(LinkIds, AuthRequest);
+        Ack(AuthRequest);
+        AuthMgt.ConfirmRow(AuthRequest);
+        Commit();
+        Enqueue(200, TokenTok);
+        Enqueue(400, '{"code":"invalid_request","message":"customer 42 is invalid"}');
+        asserterror AuthMgt.ActivateSingle(AuthRequest);
+        Assert.IsFalse(GetLastErrorText().Contains('42'), 'Customer number not shown to the person.');
+        AuthRequest.SetRecFilter();
+        AuthRequest.FindFirst();
+        Assert.AreEqual('invalid_request: customer *** is invalid', AuthRequest."Refusal Reason", 'Customer number not stored.');
+        Cleanup();
+    end;
+
+    local procedure RefusalStatuses() Values: List of [Integer]
+    begin
+        Values.Add(400);
+        Values.Add(401);
+        Values.Add(403);
+        Values.Add(409);
+        Values.Add(422);
+    end;
+
     local procedure Initialize()
     begin
         if not Bound then

@@ -751,6 +751,43 @@ codeunit 99603 "Mav M1b Tests ori"
         Values.Add(ObservedTok);
     end;
 
+    /// <summary>Issue 37 AC1/2: the person-approved vendor link error includes a sanitized persisted reason.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmYes')]
+    procedure Refusal_StatusReasonReplay()
+    var
+        Approval: Record "Maventa Approval ori";
+        ApprovalId: Guid;
+        Response: Text;
+        Status: Integer;
+    begin
+        foreach Lcid in Languages() do
+            foreach Status in RefusalStatuses() do begin
+                Initialize();
+                CreateCustomer();
+                ApprovalId := PrepareApproved();
+                Enqueue(200, TokenTok);
+                Enqueue(Status, '{"code":"invalid_request","message":"vendor invalid x@example.invalid 1234-5678 abcdefghijklmnopqrstuvwx 00000000-0000-0000-0000-000000000111"}');
+                Response := DispatchText(true, Request(true, ApprovalId, false));
+                Assert.IsTrue(Response.Contains('vendor invalid'), 'Reason included in error.');
+                Assert.IsFalse(Response.Contains('@') or Response.Contains('1234') or Response.Contains('abcdefghijkl'), 'Patterns absent.');
+                Approval.Get(ApprovalId);
+                Assert.AreEqual(Status, Approval."Outcome HTTP Status", 'Status persisted.');
+                Assert.IsTrue(Approval."Refusal Reason".Contains('vendor invalid'), 'Reason persisted.');
+                Response := DispatchText(true, Request(true, ApprovalId, false));
+                Assert.AreEqual(2, Calls, 'No repeated link.');
+            end;
+    end;
+
+    local procedure RefusalStatuses() Values: List of [Integer]
+    begin
+        Values.Add(400);
+        Values.Add(401);
+        Values.Add(403);
+        Values.Add(409);
+        Values.Add(422);
+    end;
+
     local procedure Initialize()
     begin
         if not Bound then
