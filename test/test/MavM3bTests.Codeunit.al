@@ -858,6 +858,7 @@ codeunit 99608 "Mav M3b Tests ori"
     [HandlerFunctions('ConfirmPerson')]
     procedure Refusal_StatusReasonReplay()
     var
+        Approval: Record "Maventa Approval ori";
         Response: JsonObject;
         Status: Integer;
         Before: Integer;
@@ -868,12 +869,18 @@ codeunit 99608 "Mav M3b Tests ori"
                 SetRoute('email');
                 ApproveRequest();
                 WriteStatus := Status;
-                RefusalBody := '{"code":"invalid_request","message":"email is invalid ' + Request.GetText('email') + ' bift-m3b-access-token 1234-5678 00000000-0000-0000-0000-000000000111"}';
+                RefusalBody := '{"code":"invalid_request","message":"email is invalid ' + Request.GetText('email') + ' bift-m3b-access-token 1234-5678 00000000-0000-0000-0000-000000000111","details":["email ' + Request.GetText('email') + ' is wrong","recipient_address1 is missing for 410101-2345 bift-m3b-access-token"]}';
                 Response := Dispatch('Reroute', Request, false);
                 Success(Response);
                 Assert.AreEqual(Status, Response.GetInteger('httpStatus'), 'Recorded status.');
                 Assert.IsTrue(Response.GetText('reason').Contains('email is invalid'), 'Readable reason.');
                 Assert.IsFalse(Response.GetText('reason').Contains('@') or Response.GetText('reason').Contains('bift-m3b-access-token') or Response.GetText('reason').Contains('1234'), 'No submitted value or pattern.');
+                Assert.IsTrue(Response.GetText('reason').Contains('; email *** is wrong; recipient_address1 is missing for *** ***'), 'Both details texts, cleaned: ' + Response.GetText('reason'));
+                Assert.IsFalse(Response.GetText('reason').Contains('410101'), 'No registration number.');
+                Approval.SetRange("Connection Code", ConnectionCode);
+                Approval.SetRange(Operation, 'Maventa.Invoice.Reroute');
+                Approval.FindFirst();
+                Assert.AreEqual(Response.GetText('reason'), Approval."Refusal Reason", 'Same sanitized reason stored.');
                 Before := Calls;
                 Response := Dispatch('Reroute', Request, false);
                 Assert.AreEqual(Before, Calls, 'No repeated PUT.');

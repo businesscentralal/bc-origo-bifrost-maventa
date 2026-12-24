@@ -744,12 +744,14 @@ codeunit 99620 "Mav M3a Tests ori"
                 Initialize(false);
                 PrepareAndApprove();
                 PostStatus := Status;
-                RefusalBody := '{"code":"invalid_request","message":"invoice invalid X-RECIPIENT X-OPERATOR invoice.xml ' + ConnectionCode + ' bift-m3a-user-key 00000000-0000-0000-0000-000000000111"}';
+                RefusalBody := '{"code":"invalid_request","message":"invoice invalid X-RECIPIENT X-OPERATOR invoice.xml ' + ConnectionCode + ' bift-m3a-user-key 00000000-0000-0000-0000-000000000111","details":["file invoice.xml is wrong for X-RECIPIENT","recipient_operator is missing for ' + ConnectionCode + ' 410101-2345 bift-m3a-user-key"]}';
                 Response := Dispatch(Request, false);
                 Result := Response.GetObject('result');
                 Assert.AreEqual(Status, Result.GetInteger('httpStatus'), 'Status retained.');
                 Assert.IsTrue(Result.GetText('reason').Contains('invoice invalid'), 'Readable reason.');
                 Assert.IsFalse(Result.GetText('reason').Contains('X-RECIPIENT') or Result.GetText('reason').Contains('invoice.xml') or Result.GetText('reason').Contains(ConnectionCode) or Result.GetText('reason').Contains('bift-m3a-user-key'), 'No submitted values or keys.');
+                Assert.IsTrue(Result.GetText('reason').Contains('; file *** is wrong for ***; recipient_operator is missing for *** *** ***'), 'Both details texts, cleaned: ' + Result.GetText('reason'));
+                Assert.IsFalse(Result.GetText('reason').Contains('410101'), 'No registration number.');
                 Exchange.SetRange("Connection Code", ConnectionCode);
                 Exchange.FindFirst();
                 Approval.Get(Exchange."Approval Id");

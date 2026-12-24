@@ -833,13 +833,14 @@ codeunit 99605 "Mav P1b Tests ori"
                     until AuthRequest.Next() = 0;
                     Commit();
                     Enqueue(200, TokenTok);
-                    Enqueue(Status, '{"code":"invalid_request","message":"authorization invalid x@example.invalid 1234-5678 abcdefghijklmnopqrstuvwx 00000000-0000-0000-0000-000000000111"}');
+                    Enqueue(Status, '{"code":"invalid_request","message":"authorization invalid x@example.invalid 1234-5678 abcdefghijklmnopqrstuvwx 00000000-0000-0000-0000-000000000111","details":["customer ' + CustomerNo + ' is wrong for x@example.invalid","authorization_method is missing for ' + RegistrationTok + ' bift-vendor-key-1"]}');
                     GlobalLanguage(Lcid);
                     if Batch = 1 then
                         asserterror AuthMgt.ActivateBatch(AuthRequest)
                     else
                         asserterror AuthMgt.ActivateSingle(AuthRequest);
                     Assert.IsTrue(GetLastErrorText().Contains('authorization invalid'), 'Sanitized reason reaches person.');
+                    AssertDetails(GetLastErrorText());
                     Count := 0;
                     FirstReason := '';
                     AuthRequest.FindSet();
@@ -847,6 +848,7 @@ codeunit 99605 "Mav P1b Tests ori"
                         Count += 1;
                         Assert.AreEqual(Status, AuthRequest."Outcome HTTP Status", 'Every row stores status.');
                         Assert.IsTrue(AuthRequest."Refusal Reason".Contains('authorization invalid'), 'Every row stores reason.');
+                        AssertDetails(AuthRequest."Refusal Reason");
                         Assert.IsFalse(AuthRequest."Refusal Reason".Contains('@') or AuthRequest."Refusal Reason".Contains('1234') or AuthRequest."Refusal Reason".Contains('abcdefghijkl'), 'No patterns.');
                         if FirstReason <> '' then
                             Assert.AreEqual(FirstReason, AuthRequest."Refusal Reason", 'Batch reason identical.');
@@ -888,6 +890,12 @@ codeunit 99605 "Mav P1b Tests ori"
         AuthRequest.FindFirst();
         Assert.AreEqual('invalid_request: customer *** is invalid', AuthRequest."Refusal Reason", 'Customer number not stored.');
         Cleanup();
+    end;
+
+    local procedure AssertDetails(Value: Text)
+    begin
+        Assert.IsTrue(Value.Contains('; customer *** is wrong for ***; authorization_method is missing for *** ***'), 'Both details texts, cleaned: ' + Value);
+        Assert.IsFalse(Value.Contains(CustomerNo) or Value.Contains('410101') or Value.Contains('bift-vendor-key'), 'No echoed value in details.');
     end;
 
     local procedure RefusalStatuses() Values: List of [Integer]

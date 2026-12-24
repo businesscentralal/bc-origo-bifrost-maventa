@@ -12,14 +12,16 @@ codeunit 10075971 "Maventa Refusal ori"
         Parts: Codeunit "Maventa Contract Parts ori";
         MissingLbl: Label 'Maventa gave no readable error (HTTP status %1).', Comment = '%1 = HTTP status, is-IS=Maventa skilaði engri læsilegri villu (HTTP-staða %1).';
         RecordedMissingLbl: Label 'No readable reason is recorded (HTTP status %1).', Comment = '%1 = HTTP status, is-IS=Engin læsileg ástæða er skráð (HTTP-staða %1).';
+        MoreLeftOutLbl: Label '(more left out)', Comment = 'is-IS=(fleira var sleppt)';
 
-    /// <summary>Reads only top-level code and text; normalizes, redacts longest values first, then truncates.</summary>
+    /// <summary>Reads only the top-level code, text and list of details texts; normalizes, redacts longest values first, then shortens.</summary>
     [NonDebuggable]
     internal procedure Reason(Body: Text; Status: Integer; Request: JsonObject; XmlValues: Text; RequireXml: Boolean): Text[250]
     var
         Answer: JsonObject;
         Values: List of [Text];
         Names: List of [Text];
+        Details: List of [Text];
         Code: Text;
         MessageText: Text;
         ErrorText: Text;
@@ -51,21 +53,14 @@ codeunit 10075971 "Maventa Refusal ori"
         CleanCode := Clean(Code, Values, Names);
         if CleanCode <> Code then
             Code := '';
-        MessageText := Clean(MessageText, Values, Names);
-        // Pattern redaction is separate from literal request-value redaction, and cannot unwrap SecretText.
-        MessageText := Regex.Replace(MessageText, '[^\s<>"'']+@[^\s<>"'']+', '***');
-        MessageText := Regex.Replace(MessageText, '(?i)[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}', '***');
-        MessageText := Regex.Replace(MessageText, '[A-Za-z0-9_+/=-]{8,}\.[A-Za-z0-9_+/=-]{8,}\.[A-Za-z0-9_+/=-]{8,}', '***');
-        MessageText := Regex.Replace(MessageText, '(?:\d[ -]*){4,}', '***');
-        MessageText := Regex.Replace(MessageText, '(?<![A-Za-z0-9_+/=-])(?=[A-Za-z0-9_+/=-]*[0-9_+/=-])[A-Za-z0-9_+/=-]{16,}', '***');
-        MessageText := Regex.Replace(MessageText, '[A-Za-z]{24,}', '***');
-        if not Regex.IsMatch(MessageText, '[\p{L}\p{N}]') then
-            MessageText := '';
+        MessageText := CleanText(MessageText, Values, Names);
         Result := Code;
         if (Result <> '') and (MessageText <> '') then
             Result += ': ';
         Result += MessageText;
-        exit(CopyStr(Result, 1, 250));
+        if XmlReadable then
+            ReadDetails(Answer, Values, Names, Details);
+        exit(AddDetails(Result, Details));
     end;
 
     /// <summary>Renders missing data in the viewer's language; legacy rows need no migration.</summary>
@@ -78,6 +73,85 @@ codeunit 10075971 "Maventa Refusal ori"
         if Fresh then
             exit(StrSubstNo(MissingLbl, Status));
         exit(StrSubstNo(RecordedMissingLbl, Status));
+    end;
+
+    /// <summary>Reads the usable texts of a details list, each cleaned on its own; any other shape or entry is ignored.</summary>
+    [NonDebuggable]
+    local procedure ReadDetails(Answer: JsonObject; Values: List of [Text]; Names: List of [Text]; var Details: List of [Text])
+    var
+        DetailsToken: JsonToken;
+        Entry: JsonToken;
+        DetailText: Text;
+    begin
+        if not Answer.Get('details', DetailsToken) then
+            exit;
+        if not DetailsToken.IsArray() then
+            exit;
+        foreach Entry in DetailsToken.AsArray() do
+            if Entry.IsValue() then
+                if Parts.IsTextToken(Entry) then begin
+                    DetailText := CleanText(Entry.AsValue().AsText(), Values, Names);
+                    if DetailText <> '' then
+                        Details.Add(DetailText);
+                end;
+    end;
+
+    /// <summary>Appends cleaned details in order. When not all fit, whole texts are kept from the start (only the first may be cut) and a marker follows.</summary>
+    local procedure AddDetails(Base: Text; Details: List of [Text]): Text[250]
+    var
+        DetailText: Text;
+        Separator: Text;
+        Complete: Text;
+        Kept: Text;
+        Marker: Text;
+        Limit: Integer;
+        Room: Integer;
+    begin
+        if Details.Count() = 0 then
+            exit(CopyStr(Base, 1, 250));
+        Marker := ' ' + MoreLeftOutLbl;
+        Limit := 250 - StrLen(Marker);
+        Complete := Base;
+        Kept := Base;
+        foreach DetailText in Details do begin
+            if Complete <> '' then
+                Separator := '; ';
+            Complete += Separator + DetailText;
+            // Complete only grows, so the first text that does not fit also ends the kept run.
+            if StrLen(Complete) <= Limit then
+                Kept := Complete;
+        end;
+        if StrLen(Complete) <= 250 then
+            exit(CopyStr(Complete, 1, 250));
+        if Kept = Base then begin
+            Separator := '';
+            if Base <> '' then
+                Separator := '; ';
+            Room := Limit - StrLen(Base) - StrLen(Separator);
+            if Room > 0 then
+                Kept := Base + Separator + CopyStr(Details.Get(1), 1, Room)
+            else
+                Kept := CopyStr(Base, 1, Limit);
+        end;
+        exit(CopyStr(Kept + Marker, 1, 250));
+    end;
+
+    /// <summary>Removes sent values and key patterns from one provider text; blank when nothing readable is left.</summary>
+    [NonDebuggable]
+    local procedure CleanText(Value: Text; Values: List of [Text]; Names: List of [Text]): Text
+    begin
+        Value := Clean(Value, Values, Names);
+        // Pattern redaction is separate from literal request-value redaction, and cannot unwrap SecretText.
+        Value := Regex.Replace(Value, '[^\s<>"'']+@[^\s<>"'']+', '***');
+        Value := Regex.Replace(Value, '(?i)[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}', '***');
+        Value := Regex.Replace(Value, '[A-Za-z0-9_+/=-]{8,}\.[A-Za-z0-9_+/=-]{8,}\.[A-Za-z0-9_+/=-]{8,}', '***');
+        Value := Regex.Replace(Value, '(?:\d[ -]*){4,}', '***');
+        // A token shaped like a request field name (recipient_post_code, recipient_address1) stays readable; it says what to fix.
+        Value := Regex.Replace(Value, '(?<![A-Za-z0-9_+/=-])(?!(?:[a-z]{1,20}_)+[a-z]{1,20}[0-9]?(?![A-Za-z0-9_+/=-]))(?=[A-Za-z0-9_+/=-]*[0-9_+/=-])[A-Za-z0-9_+/=-]{16,}', '***');
+        Value := Regex.Replace(Value, '[A-Za-z]{24,}', '***');
+        if not Regex.IsMatch(Value, '[\p{L}\p{N}]') then
+            exit('');
+        exit(Value);
     end;
 
     local procedure Property(Answer: JsonObject; Name: Text): Text

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- #41: the refusal reason of approved calls also keeps the texts in Maventa's `details` list, cleaned like the message and in the order received. When they do not all fit in 250 characters the reason ends with **(more left out)** (is-IS **(fleira var sleppt)**). Names of request fields such as `recipient_post_code` are no longer masked. No new objects and no change to requests; tests in 99603, 99605, 99608, 99620 and 99624.
+
 - #35: **Set Up Connection** on **Maventa Company Links** creates or fills the customer connection of a company the app created, copies the user key and the partner vendor key inside Secret Store, reads the company with that key first and enables the connection. No new objects, message types or permission sets; test codeunit 99625 `Mav Conn Setup Tests ori`.
 - #37: show sanitized Maventa refusal reasons and HTTP status on approved create/send/link/reroute results and approvals, and single/batch authorization rows. No request, retry, state mapping or next step changes. New internal codeunit 10075971, test codeunit 99624; approval field 10077824 and authorization fields 10077825–10077826. Help remains English; page and fallback text supports en-US/is-IS.
 
