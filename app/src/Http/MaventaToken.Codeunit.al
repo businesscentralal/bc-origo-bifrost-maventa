@@ -456,6 +456,7 @@ codeunit 10075952 "Maventa Token ori"
             Error(KeyMissingErr, UserKeyDescTxt, ConnectionCode);
         if not SecretStore.TryGet(GetAppId(), KeyCode(true, ConnectionCode, true), VendorKey) then
             Error(KeyMissingErr, VendorKeyDescTxt, ConnectionCode);
+        OnBeforeTokenRequest(ProviderCompanyId, UserSecretCode, Scope);
         Body := SecretStrSubstNo(TokenBodyTok, Format(ProviderCompanyId, 0, 4).ToLower(), UserKey, Scope, VendorKey);
         MaventaHttp.Send(Environment, 'POST', TokenPathTok, Body, true, EmptyToken, false, GetTimeout(true, ConnectionCode), true, StrSubstNo(PublicTokenBodyTok, Scope), StatusCode, ResponseText);
         if (StatusCode < 200) or (StatusCode > 299) then
@@ -463,6 +464,12 @@ codeunit 10075952 "Maventa Token ori"
         if not ParseToken(ResponseText, Scope, ConnectionCode, Token, ExpiresIn) then
             Error(TokenInvalidErr, ConnectionCode);
         exit(Token);
+    end;
+
+    /// <summary>Lets mocked tests observe the selected company and secret reference, never a key or bearer token.</summary>
+    [InternalEvent(false)]
+    local procedure OnBeforeTokenRequest(CompanyReference: Guid; UserSecretCode: Code[50]; Scope: Text)
+    begin
     end;
 
     [NonDebuggable]
@@ -511,6 +518,7 @@ codeunit 10075952 "Maventa Token ori"
         if not SecretStore.TryGet(AppId, KeyCode(Partner, ConnectionCode, true), VendorKey) then
             Error(KeyMissingErr, VendorKeyDescTxt, ConnectionCode);
 
+        OnBeforeTokenRequest(CompanyReference, KeyCode(Partner, ConnectionCode, false), RequestedSet);
         Body := SecretStrSubstNo(TokenBodyTok, Format(CompanyReference, 0, 4).ToLower(), UserKey, RequestedSet.Replace(' ', '+'), VendorKey);
         MaventaHttp.Send(Environment, 'POST', TokenPathTok, Body, true, EmptyToken, false, GetTimeout(Partner, ConnectionCode), true, StrSubstNo(PublicTokenBodyTok, RequestedSet.Replace(' ', '+')), StatusCode, ResponseText);
         if (StatusCode < 200) or (StatusCode > 299) then

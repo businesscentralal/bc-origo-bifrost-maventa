@@ -35,6 +35,8 @@ Maventa has no usable API for taking over an existing company; partner support d
 4. When support sends the company UUID, select the same customer and user, enter the UUID in **Company UUID** (masked) and choose **Link with Company UUID**. The app reads the company list with that user's key and links only when the company has the registration number on the customer card. Otherwise nothing changes.
 5. The app then reads the company state. Maventa authorizes a company once: an already authorized company is not authorized again. Status reads for this link use the key of that user.
 
+Status reads after company creation and through `Maventa.PartnerCompany.Status` use the user key stored on the company link when it differs from the partner connection's key. Links that share the partner key keep the partner sign-in. Existing created-company links need no data change.
+
 ## Set up the connection of a created company
 
 A company that the app created has a stored user key, but sending uses a customer connection. A person with both **MAV PtnrAdmin ori** and **MAV Admin ori** does this on **Maventa Company Links** (Test environment only):

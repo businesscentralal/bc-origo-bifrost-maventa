@@ -28,6 +28,8 @@ codeunit 99604 "Mav P1a Tests ori"
         Methods: List of [Text];
         Paths: List of [Text];
         Calls: Integer;
+        TokenCompanies: List of [Guid];
+        TokenUsers: List of [Code[50]];
         Writes: Integer;
         Bound: Boolean;
         RefuseStore: Boolean;
@@ -217,6 +219,71 @@ codeunit 99604 "Mav P1a Tests ori"
             Assert.AreEqual(1, Writes, 'Replay reads status only.');
             Cleanup();
         end;
+    end;
+
+    /// <summary>Issue #43: creation, replay and public status use the created user's identity even without the takeover flag.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Company_OwnUserStatusIdentity()
+    var
+        Link: Record "Maventa Company Link ori";
+        Request: JsonObject;
+        StatusRequest: JsonObject;
+        Response: JsonObject;
+        ApprovalId: Guid;
+        LinkId: Guid;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            Request := UserRequest();
+            ApprovalId := Prepare(3, Request);
+            Request.Add('approvalId', LowerCase(Format(ApprovalId, 0, 4)));
+            Enqueue(201, '{"user_api_key":"bift-created-user-key"}');
+            AssertSuccess(Dispatch(3, Request), 'Create the user through the approved flow.');
+            Request := CompanyRequest();
+            Request.Replace('userReference', UserSecretReference);
+            ResetCalls();
+            Preflight();
+            ApprovalId := Prepare(2, Request);
+            ResetCalls();
+            Preflight();
+            Request.Add('approvalId', LowerCase(Format(ApprovalId, 0, 4)));
+            Enqueue(201, '{"id":"00000000-0000-0000-0000-000000000111"}');
+            Enqueue(200, TokenTok);
+            Enqueue(200, '{"company_state":"UNVERIFIED"}');
+            Response := Dispatch(2, Request);
+            AssertSuccess(Response, 'Company creation and own-user state read.');
+            Evaluate(LinkId, Response.GetObject('result').GetText('linkId'));
+            Link.Get(LinkId);
+            Assert.IsFalse(Link."Own User Identity", 'Existing created links do not require the takeover flag.');
+            Assert.AreEqual('UNVERIFIED', Link."Provider State", 'Creation readback stores the state.');
+            AssertOwnIdentity(Link);
+
+            ResetCalls();
+            Enqueue(200, TokenTok);
+            Enqueue(200, '{"company_state":"UNVERIFIED"}');
+            AssertSuccess(Dispatch(2, Request), 'Replay reads without another company write.');
+            Assert.AreEqual(0, Writes, 'Replay never creates again.');
+            AssertOwnIdentity(Link);
+
+            ResetCalls();
+            StatusRequest.Add('partnerCode', PartnerCode);
+            StatusRequest.Add('linkId', LowerCase(Format(LinkId, 0, 4)));
+            Enqueue(200, TokenTok);
+            Enqueue(200, '{"company_state":"VERIFIED","auth_state":"SIGNED"}');
+            Response := Dispatch(5, StatusRequest);
+            AssertSuccess(Response, 'Public PartnerCompany.Status.');
+            Assert.AreEqual('VERIFIED', Response.GetObject('result').GetText('companyState'), 'Status returned.');
+            AssertOwnIdentity(Link);
+            Clear(StatusRequest);
+            Cleanup();
+        end;
+    end;
+
+    local procedure AssertOwnIdentity(Link: Record "Maventa Company Link ori")
+    begin
+        Assert.AreEqual(Link."Provider Company Id", TokenCompanies.Get(TokenCompanies.Count()), 'The token client is the linked company.');
+        Assert.AreEqual(UserSecretReference, TokenUsers.Get(TokenUsers.Count()), 'The sign-in uses the created user key reference.');
     end;
 
     /// <summary>AC2 recovery: an uncertain company POST is reconciled by reachable-company list without a second POST.</summary>
@@ -820,6 +887,8 @@ codeunit 99604 "Mav P1a Tests ori"
 
     local procedure ResetCalls()
     begin
+        Clear(TokenCompanies);
+        Clear(TokenUsers);
         Clear(Statuses);
         Clear(Bodies);
         Clear(Methods);
@@ -832,6 +901,13 @@ codeunit 99604 "Mav P1a Tests ori"
     begin
         Statuses.Add(Status);
         Bodies.Add(Body);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Maventa Token ori", OnBeforeTokenRequest, '', false, false)]
+    local procedure ObserveTokenIdentity(CompanyReference: Guid; UserSecretCode: Code[50]; Scope: Text)
+    begin
+        TokenCompanies.Add(CompanyReference);
+        TokenUsers.Add(UserSecretCode);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Maventa HTTP ori", OnBeforeSendRequest, '', false, false)]
