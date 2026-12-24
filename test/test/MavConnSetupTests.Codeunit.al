@@ -402,6 +402,7 @@ codeunit 99625 "Mav Conn Setup Tests ori"
         ResetCalls();
         EnqueuePreflight();
         Enqueue(201, StrSubstNo('{"id":"%1"}', CompanyIdTok));
+        Enqueue(200, TokenTok); // The created company status signs in with its own user.
         Enqueue(200, StrSubstNo('{"company_state":"%1"}', State));
         Response := PartnerMgt.Execute(2, Request);
         Evaluate(LinkText, Response.GetText('linkId'));
