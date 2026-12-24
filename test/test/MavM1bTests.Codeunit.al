@@ -767,16 +767,24 @@ codeunit 99603 "Mav M1b Tests ori"
                 CreateCustomer();
                 ApprovalId := PrepareApproved();
                 Enqueue(200, TokenTok);
-                Enqueue(Status, '{"code":"invalid_request","message":"vendor invalid x@example.invalid 1234-5678 abcdefghijklmnopqrstuvwx 00000000-0000-0000-0000-000000000111"}');
+                Enqueue(Status, '{"code":"invalid_request","message":"vendor invalid x@example.invalid 1234-5678 abcdefghijklmnopqrstuvwx 00000000-0000-0000-0000-000000000111","details":["email x@example.invalid is wrong for ' + ConnectionCode + '","recipient_post_code is missing for 410101-2345 bift-test-user-key"]}');
                 Response := DispatchText(true, Request(true, ApprovalId, false));
                 Assert.IsTrue(Response.Contains('vendor invalid'), 'Reason included in error.');
+                AssertDetails(Response);
                 Assert.IsFalse(Response.Contains('@') or Response.Contains('1234') or Response.Contains('abcdefghijkl'), 'Patterns absent.');
                 Approval.Get(ApprovalId);
                 Assert.AreEqual(Status, Approval."Outcome HTTP Status", 'Status persisted.');
                 Assert.IsTrue(Approval."Refusal Reason".Contains('vendor invalid'), 'Reason persisted.');
+                AssertDetails(Approval."Refusal Reason");
                 Response := DispatchText(true, Request(true, ApprovalId, false));
                 Assert.AreEqual(2, Calls, 'No repeated link.');
             end;
+    end;
+
+    local procedure AssertDetails(Value: Text)
+    begin
+        Assert.IsTrue(Value.Contains('; email *** is wrong for ***; recipient_post_code is missing for ******'), 'Both details texts, cleaned: ' + Value);
+        Assert.IsFalse(Value.Contains(ConnectionCode) or Value.Contains('410101') or Value.Contains('bift-test-user-key'), 'No echoed value in details.');
     end;
 
     local procedure RefusalStatuses() Values: List of [Integer]

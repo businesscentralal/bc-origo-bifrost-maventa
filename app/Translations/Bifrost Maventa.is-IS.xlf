@@ -2601,6 +2601,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = HTTP status, is-IS=Maventa skilaði engri læsilegri villu (HTTP-staða %1).</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Refusal ori - NamedType MissingLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3948067086 - NamedType 2139626838" size-unit="char" translate="yes" xml:space="preserve">
+          <source>(more left out)</source>
+          <target>(fleira var sleppt)</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=(fleira var sleppt)</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Refusal ori - NamedType MoreLeftOutLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3948067086 - NamedType 929213934" size-unit="char" translate="yes" xml:space="preserve">
           <source>No readable reason is recorded (HTTP status %1).</source>
           <target>Engin læsileg ástæða er skráð (HTTP-staða %1).</target>

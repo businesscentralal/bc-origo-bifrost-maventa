@@ -6,7 +6,7 @@ using Origo.Bifrost.Maventa;
 using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
 
-/// <summary>Issue 37: bounded refusal parsing and real-capability public-dispatch create refusals in both languages.</summary>
+/// <summary>Issues 37 and 41: bounded refusal parsing and real-capability public-dispatch create refusals in both languages.</summary>
 codeunit 99624 "Mav Refusal Tests ori"
 {
     Subtype = Test;
@@ -72,13 +72,17 @@ codeunit 99624 "Mav Refusal Tests ori"
                     if Operation = 2 then
                         Preflight();
                     Request.Add('approvalId', LowerCase(Format(ApprovalId, 0, 4)));
-                    Enqueue(Status, '{"code":"invalid_request","message":"email is invalid x-user@example.invalid Xenia Li X-COMPANY X-BID 101 1234-5678 aBcDefGhijklmnopqrstuvwx 00000000-0000-0000-0000-000000000111","details":"never show this"}');
+                    Enqueue(Status, '{"code":"invalid_request","message":"email is invalid x-user@example.invalid Xenia Li X-COMPANY X-BID 101 1234-5678 aBcDefGhijklmnopqrstuvwx 00000000-0000-0000-0000-000000000111","details":["email x-user@example.invalid is wrong","vendor_api_key is missing for Xenia X-COMPANY 410101-2345 bift-vendor-key-1"]}');
                     Response := Dispatch(Operation, Request);
                     Assert.AreEqual('Error', Response.GetText('status'), 'Refused result remains typed.');
                     Result := Response.GetObject('result');
                     Assert.AreEqual(Status, Result.GetInteger('httpStatus'), 'HTTP status is not discarded.');
                     Assert.AreEqual('Failed', Result.GetText('status'), 'Existing state mapping.');
                     Assert.IsTrue(Result.GetText('reason').Contains('email is invalid'), 'Fixed route word is readable.');
+                    Assert.IsTrue(Result.GetText('reason').Contains('; email *** is wrong; vendor_api_key is missing for '), 'Both details texts, cleaned: ' + Result.GetText('reason'));
+                    Assert.IsFalse(Result.GetText('reason').Contains('410101') or Result.GetText('reason').Contains('bift-vendor-key'), 'No registration number or key in details.');
+                    if Operation = 2 then
+                        Assert.IsFalse(Result.GetText('reason').Contains('X-COMPANY'), 'No company name in details.');
                     Approval.Get(ApprovalId);
                     Assert.AreEqual(Result.GetText('reason'), Approval."Refusal Reason", 'Same sanitized reason stored.');
                     Assert.AreEqual(Status, Approval."Outcome HTTP Status", 'Status and reason belong together.');
@@ -290,6 +294,165 @@ codeunit 99624 "Mav Refusal Tests ori"
         PartnerCode := 'X-37-UI';
         CustomerNo := PartnerCode;
         Cleanup();
+    end;
+
+    /// <summary>Issue 41 AC1/AC2: details follow the message in order, each cleaned like the message.</summary>
+    [Test]
+    procedure Details_OrderAndMasking()
+    var
+        Refusal: Codeunit "Maventa Refusal ori";
+        Request: JsonObject;
+        ReasonText: Text;
+    begin
+        Request.Add('email', 'x-user@example.invalid');
+        Request.Add('last_name', 'User');
+        Request.Add('bid', '4101012345');
+        foreach Lcid in Languages() do begin
+            GlobalLanguage(Lcid);
+            Assert.AreEqual(
+                'invalid_parameters: Request parameters are invalid; email is invalid; first_name is too long',
+                Refusal.Reason('{"code":"invalid_parameters","message":"Request parameters are invalid","details":["email is invalid","first_name is too long"]}', 400, Request, '', false), 'Code, message and both details.');
+            ReasonText := Refusal.Reason('{"code":"invalid_parameters","message":"refused","details":["email x-user@example.invalid other@example.invalid","wrong for USER 410101-2345","key aB3_dEfGhijklmnopq 00000000-0000-0000-0000-000000000111"]}', 400, Request, '', false);
+            Assert.AreEqual('invalid_parameters: refused; email *** ***; wrong for *** ***; key *** ***', ReasonText, 'Sent values, e-mail, registration number, key and GUID masked.');
+            Assert.AreEqual('email is invalid; name is missing', Refusal.Reason('{"details":["email is invalid","name is missing"]}', 400, Request, '', false), 'Details alone, no leading separator.');
+            Assert.AreEqual('invalid_parameters; email is invalid', Refusal.Reason('{"code":"invalid_parameters","details":["email is invalid"]}', 400, Request, '', false), 'Code and details without message.');
+            Assert.AreEqual('invalid_parameters', Refusal.Reason('{"code":"invalid_parameters","message":"refused","details":["email is invalid"]}', 422, Request, '<broken', true), 'Unreadable XML keeps only the code.');
+        end;
+        GlobalLanguage(1033);
+    end;
+
+    /// <summary>Issue 41 point 3: field-name-shaped tokens stay readable in message and details; keys and sent values do not.</summary>
+    [Test]
+    procedure FieldNames_ReadableKeysMasked()
+    var
+        Refusal: Codeunit "Maventa Refusal ori";
+        Request: JsonObject;
+        Name: Text;
+        Masked: Text;
+    begin
+        foreach Name in FieldNames() do
+            Assert.AreEqual(Name + ' is wrong; ' + Name + ' is missing', Refusal.Reason('{"message":"' + Name + ' is wrong","details":["' + Name + ' is missing"]}', 400, Request, '', false), 'Field name stays readable.');
+        foreach Masked in KeyShapes() do
+            Assert.AreEqual('*** is wrong; *** is missing', Refusal.Reason('{"message":"' + Masked + ' is wrong","details":["' + Masked + ' is missing"]}', 400, Request, '', false), 'Key shape is masked: ' + Masked);
+        Request.Add('last_name', 'User');
+        Assert.AreEqual('***_api_key is wrong; ***_api_key is missing', Refusal.Reason('{"message":"user_api_key is wrong","details":["user_api_key is missing"]}', 400, Request, '', false), 'A sent value wins over readability.');
+    end;
+
+    /// <summary>Issue 41 AC3: missing, empty and wrongly shaped details change nothing; unusable entries in a list are skipped.</summary>
+    [Test]
+    procedure Details_OtherShapesIgnored()
+    var
+        Refusal: Codeunit "Maventa Refusal ori";
+        Request: JsonObject;
+        Shape: Text;
+        LongMessage: Text;
+    begin
+        LongMessage := PadStr('invalid ', 251, '.');
+        foreach Shape in IgnoredDetails() do begin
+            Assert.AreEqual('invalid_parameters: refused', Refusal.Reason('{"code":"invalid_parameters","message":"refused"' + Shape + '}', 400, Request, '', false), 'Ignored: ' + Shape);
+            Assert.AreEqual(CopyStr(LongMessage, 1, 250), Refusal.Reason('{"message":"' + LongMessage + '"' + Shape + '}', 400, Request, '', false), 'Cut at 250 without marker: ' + Shape);
+            Assert.AreEqual('', Refusal.Reason('{"status":400' + Shape + '}', 400, Request, '', false), 'Still no readable reason: ' + Shape);
+        end;
+        Assert.AreEqual('refused; email is required; name is missing', Refusal.Reason('{"message":"refused","details":[42,"email is required",null," ",{"a":"b"},["nested"],"*** !!","name is missing"]}', 400, Request, '', false), 'Only usable texts, no marker.');
+    end;
+
+    /// <summary>Issue 41 AC4: exact overflow results; the marker has another length in each language.</summary>
+    [Test]
+    procedure Details_Overflow()
+    var
+        Refusal: Codeunit "Maventa Refusal ori";
+        Request: JsonObject;
+        Marker: Text;
+        Base: Text;
+        FirstText: Text;
+        LongText: Text;
+        Limit: Integer;
+    begin
+        Request.Add('reference', 'SENTVALUE');
+        foreach Lcid in Languages() do begin
+            GlobalLanguage(Lcid);
+            if Lcid = 1039 then
+                Marker := ' (fleira var sleppt)'
+            else
+                Marker := ' (more left out)';
+            Limit := 250 - StrLen(Marker);
+            Base := 'invalid_parameters: refused';
+            // Exactly 250 characters fit without a marker; one more leaves the last text out.
+            FirstText := PadStr('first ', 100, '.');
+            LongText := PadStr('second ', 250 - StrLen(Base) - 104, '.');
+            Assert.AreEqual(Base + '; ' + FirstText + '; ' + LongText, Answered(Refusal, Request, 'refused', FirstText, LongText, ''), 'Exactly 250.');
+            Assert.AreEqual(Base + '; ' + FirstText + Marker, Answered(Refusal, Request, 'refused', FirstText, LongText + '.', ''), '251: second text left out whole.');
+            Assert.AreEqual(Base + '; ' + FirstText + Marker, Answered(Refusal, Request, 'refused', FirstText, LongText + '.', 'short'), 'No skipping ahead to a shorter text.');
+            // A text must fit together with the marker.
+            FirstText := PadStr('first ', Limit - StrLen(Base) - 2, '.');
+            Assert.AreEqual(Base + '; ' + FirstText + Marker, Answered(Refusal, Request, 'refused', FirstText, LongText, ''), 'First text fits exactly with the marker.');
+            Assert.AreEqual(Base + '; ' + FirstText + Marker, Answered(Refusal, Request, 'refused', FirstText + '.', LongText, ''), 'First text one too long is cut.');
+            // One long text is cut, never lost.
+            LongText := PadStr('long ', 300, '.');
+            Assert.AreEqual(Base + '; ' + CopyStr(LongText, 1, Limit - StrLen(Base) - 2) + Marker, Answered(Refusal, Request, 'refused', LongText, '', ''), 'Start of one long text.');
+            Assert.AreEqual(CopyStr(LongText, 1, Limit) + Marker, Refusal.Reason('{"details":["' + LongText + '"]}', 400, Request, '', false), 'Long text alone.');
+            // A sent value that crosses the cut is removed before cutting.
+            LongText := PadStr('long ', Limit - StrLen(Base) - 6, '.') + 'SENTVALUE' + PadStr('', 50, '.');
+            Assert.AreEqual(Base + '; ' + PadStr('long ', Limit - StrLen(Base) - 6, '.') + '***.' + Marker, Answered(Refusal, Request, 'refused', LongText, '', ''), 'Cleaned before cut.');
+            // Room for the separator and one character, then no room.
+            LongText := PadStr('message ', Limit - 23, '.');
+            Assert.AreEqual('invalid_parameters: ' + LongText + '; e' + Marker, Answered(Refusal, Request, LongText, 'email is invalid and cannot be used', '', ''), 'One character fits.');
+            Assert.AreEqual('invalid_parameters: ' + LongText + '.' + Marker, Answered(Refusal, Request, LongText + '.', 'email is invalid and cannot be used', '', ''), 'No room for a details text.');
+            LongText := PadStr('message ', 400, '.');
+            Assert.AreEqual(CopyStr('invalid_parameters: ' + LongText, 1, Limit) + Marker, Answered(Refusal, Request, LongText, 'email is invalid', '', ''), 'Long message is cut, code is whole.');
+        end;
+        GlobalLanguage(1033);
+    end;
+
+    local procedure Answered(var Refusal: Codeunit "Maventa Refusal ori"; Request: JsonObject; MessageText: Text; FirstText: Text; SecondText: Text; ThirdText: Text) ReasonText: Text
+    var
+        Answer: JsonObject;
+        Details: JsonArray;
+        Body: Text;
+    begin
+        Answer.Add('code', 'invalid_parameters');
+        Answer.Add('message', MessageText);
+        Details.Add(FirstText);
+        Details.Add(SecondText);
+        Details.Add(ThirdText);
+        Answer.Add('details', Details);
+        Answer.WriteTo(Body);
+        ReasonText := Refusal.Reason(Body, 400, Request, '', false);
+        Assert.IsTrue(StrLen(ReasonText) <= 250, 'Never longer than the field.');
+    end;
+
+    local procedure FieldNames() Values: List of [Text]
+    begin
+        Values.Add('email');
+        Values.Add('authorization_method');
+        Values.Add('recipient_post_code');
+        Values.Add('recipient_address1');
+        Values.Add('recipient_address2');
+    end;
+
+    local procedure KeyShapes() Values: List of [Text]
+    begin
+        Values.Add('aBcdef_ghijklmnop');
+        Values.Add('abcdef_ghijklmn12');
+        Values.Add('abc1def_ghijklmnop');
+        Values.Add('abcdef__ghijklmnop');
+        Values.Add('_abcdef_ghijklmnop');
+        Values.Add('abcdefghijklmnopqrstu_v');
+        Values.Add('recipient_post_code=abc');
+        Values.Add('recipient-post-code');
+    end;
+
+    local procedure IgnoredDetails() Values: List of [Text]
+    begin
+        Values.Add('');
+        Values.Add(',"details":null');
+        Values.Add(',"details":[]');
+        Values.Add(',"details":""');
+        Values.Add(',"details":"never show this"');
+        Values.Add(',"details":42');
+        Values.Add(',"details":{"email":"never show this"}');
+        Values.Add(',"details":[1,null,true,{"a":"never show this"},["never show this"]]');
+        Values.Add(',"details":[""," ","*** !!!"]');
     end;
 
     local procedure MissingBodies() Values: List of [Text]

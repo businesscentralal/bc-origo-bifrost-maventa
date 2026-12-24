@@ -18,12 +18,12 @@ Registration does not legally authorize a company. Creating a genuinely FREE com
 ## Read a refused approved call
 
 ```json
-{"status":"Failed","httpStatus":400,"reason":"invalid_request: email is invalid"}
+{"status":"Failed","httpStatus":400,"reason":"invalid_parameters: Request parameters are invalid; email is invalid; first_name is too long"}
 ```
 
 Create and send results retain a sanitized reason and HTTP status on the approval. Vendor-link errors and reroute results use the same sanitizer. Single and batch authorization refusals record these on every affected authorization row. Review **Refusal Reason** and **Outcome HTTP Status** on Maventa Approvals or Maventa Authorizations. A legacy or unreadable refusal shows a neutral localized fallback; status zero adds no reason.
 
-The provider text is external data. Follow the existing next step; it never triggers a retry or changes the next step. Only the code and text are retained, after removing request values and key patterns and then limiting to 250 characters. Read/sign-in errors keep their existing restricted code handling. Letters-only keys shorter than 24 characters cannot always be recognized; that accepted limit applies to all approved calls.
+The provider text is external data. Follow the existing next step; it never triggers a retry or changes the next step. Only the code, the text and the texts in the `details` list are retained, after removing request values and key patterns. Names of request fields, such as `recipient_post_code`, stay readable. The details follow the text in the order received, separated by `; `. The reason holds 250 characters: when not all details fit, whole details are kept from the start (only the first one can be cut) and the reason ends with **(more left out)**, in the language of the session that recorded the refusal. A `details` value that is not a list of texts is ignored. Read/sign-in errors keep their existing restricted code handling. Letters-only keys shorter than 24 characters cannot always be recognized; and neither can a key shaped exactly like a field name (lower-case words joined by single underscores, with at most one digit at the end). These accepted limits apply to all approved calls.
 
 ## An existing company that your partner key cannot reach
 
