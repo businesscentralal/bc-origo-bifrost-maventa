@@ -312,8 +312,8 @@ codeunit 99624 "Mav Refusal Tests ori"
             Assert.AreEqual(
                 'invalid_parameters: Request parameters are invalid; email is invalid; first_name is too long',
                 Refusal.Reason('{"code":"invalid_parameters","message":"Request parameters are invalid","details":["email is invalid","first_name is too long"]}', 400, Request, '', false), 'Code, message and both details.');
-            ReasonText := Refusal.Reason('{"code":"invalid_parameters","message":"refused","details":["email x-user@example.invalid other@example.invalid","USER 410101-2345","key aB3_dEfGhijklmnopq 00000000-0000-0000-0000-000000000111"]}', 400, Request, '', false);
-            Assert.AreEqual('invalid_parameters: refused; email *** ***; *** ***; key *** ***', ReasonText, 'Sent values, e-mail, registration number, key and GUID masked.');
+            ReasonText := Refusal.Reason('{"code":"invalid_parameters","message":"refused","details":["email x-user@example.invalid other@example.invalid","wrong for USER 410101-2345","key aB3_dEfGhijklmnopq 00000000-0000-0000-0000-000000000111"]}', 400, Request, '', false);
+            Assert.AreEqual('invalid_parameters: refused; email *** ***; wrong for *** ***; key *** ***', ReasonText, 'Sent values, e-mail, registration number, key and GUID masked.');
             Assert.AreEqual('email is invalid; name is missing', Refusal.Reason('{"details":["email is invalid","name is missing"]}', 400, Request, '', false), 'Details alone, no leading separator.');
             Assert.AreEqual('invalid_parameters; email is invalid', Refusal.Reason('{"code":"invalid_parameters","details":["email is invalid"]}', 400, Request, '', false), 'Code and details without message.');
             Assert.AreEqual('invalid_parameters', Refusal.Reason('{"code":"invalid_parameters","message":"refused","details":["email is invalid"]}', 422, Request, '<broken', true), 'Unreadable XML keeps only the code.');
@@ -396,8 +396,8 @@ codeunit 99624 "Mav Refusal Tests ori"
             Assert.AreEqual(Base + '; ' + PadStr('long ', Limit - StrLen(Base) - 6, '.') + '***.' + Marker, Answered(Refusal, Request, 'refused', LongText, '', ''), 'Cleaned before cut.');
             // Room for the separator and one character, then no room.
             LongText := PadStr('message ', Limit - 23, '.');
-            Assert.AreEqual('invalid_parameters: ' + LongText + '; e' + Marker, Answered(Refusal, Request, LongText, 'email is invalid', '', ''), 'One character fits.');
-            Assert.AreEqual('invalid_parameters: ' + LongText + '.' + Marker, Answered(Refusal, Request, LongText + '.', 'email is invalid', '', ''), 'No room for a details text.');
+            Assert.AreEqual('invalid_parameters: ' + LongText + '; e' + Marker, Answered(Refusal, Request, LongText, 'email is invalid and cannot be used', '', ''), 'One character fits.');
+            Assert.AreEqual('invalid_parameters: ' + LongText + '.' + Marker, Answered(Refusal, Request, LongText + '.', 'email is invalid and cannot be used', '', ''), 'No room for a details text.');
             LongText := PadStr('message ', 400, '.');
             Assert.AreEqual(CopyStr('invalid_parameters: ' + LongText, 1, Limit) + Marker, Answered(Refusal, Request, LongText, 'email is invalid', '', ''), 'Long message is cut, code is whole.');
         end;

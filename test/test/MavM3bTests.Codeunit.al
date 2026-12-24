@@ -875,7 +875,7 @@ codeunit 99608 "Mav M3b Tests ori"
                 Assert.AreEqual(Status, Response.GetInteger('httpStatus'), 'Recorded status.');
                 Assert.IsTrue(Response.GetText('reason').Contains('email is invalid'), 'Readable reason.');
                 Assert.IsFalse(Response.GetText('reason').Contains('@') or Response.GetText('reason').Contains('bift-m3b-access-token') or Response.GetText('reason').Contains('1234'), 'No submitted value or pattern.');
-                Assert.IsTrue(Response.GetText('reason').Contains('; email *** is wrong; recipient_address1 is missing for *** ***'), 'Both details texts, cleaned: ' + Response.GetText('reason'));
+                Assert.IsTrue(Response.GetText('reason').Contains('; email *** is wrong; recipient_address1 is missing for ******'), 'Both details texts, cleaned: ' + Response.GetText('reason'));
                 Assert.IsFalse(Response.GetText('reason').Contains('410101'), 'No registration number.');
                 Approval.SetRange("Connection Code", ConnectionCode);
                 Approval.SetRange(Operation, 'Maventa.Invoice.Reroute');

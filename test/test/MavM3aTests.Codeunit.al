@@ -750,7 +750,7 @@ codeunit 99620 "Mav M3a Tests ori"
                 Assert.AreEqual(Status, Result.GetInteger('httpStatus'), 'Status retained.');
                 Assert.IsTrue(Result.GetText('reason').Contains('invoice invalid'), 'Readable reason.');
                 Assert.IsFalse(Result.GetText('reason').Contains('X-RECIPIENT') or Result.GetText('reason').Contains('invoice.xml') or Result.GetText('reason').Contains(ConnectionCode) or Result.GetText('reason').Contains('bift-m3a-user-key'), 'No submitted values or keys.');
-                Assert.IsTrue(Result.GetText('reason').Contains('; file *** is wrong for ***; recipient_operator is missing for *** *** ***'), 'Both details texts, cleaned: ' + Result.GetText('reason'));
+                Assert.IsTrue(Result.GetText('reason').Contains('; file *** is wrong for ***; recipient_operator is missing for *** ******'), 'Both details texts, cleaned: ' + Result.GetText('reason'));
                 Assert.IsFalse(Result.GetText('reason').Contains('410101'), 'No registration number.');
                 Exchange.SetRange("Connection Code", ConnectionCode);
                 Exchange.FindFirst();

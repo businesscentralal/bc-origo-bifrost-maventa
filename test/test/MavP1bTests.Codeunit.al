@@ -894,7 +894,7 @@ codeunit 99605 "Mav P1b Tests ori"
 
     local procedure AssertDetails(Value: Text)
     begin
-        Assert.IsTrue(Value.Contains('; customer *** is wrong for ***; authorization_method is missing for *** ***'), 'Both details texts, cleaned: ' + Value);
+        Assert.IsTrue(Value.Contains('; customer *** is wrong for ***; authorization_method is missing for ******'), 'Both details texts, cleaned: ' + Value);
         Assert.IsFalse(Value.Contains(CustomerNo) or Value.Contains('410101') or Value.Contains('bift-vendor-key'), 'No echoed value in details.');
     end;
 

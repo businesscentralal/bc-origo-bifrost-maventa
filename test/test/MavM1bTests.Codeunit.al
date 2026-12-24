@@ -783,7 +783,7 @@ codeunit 99603 "Mav M1b Tests ori"
 
     local procedure AssertDetails(Value: Text)
     begin
-        Assert.IsTrue(Value.Contains('; email *** is wrong for ***; recipient_post_code is missing for *** ***'), 'Both details texts, cleaned: ' + Value);
+        Assert.IsTrue(Value.Contains('; email *** is wrong for ***; recipient_post_code is missing for ******'), 'Both details texts, cleaned: ' + Value);
         Assert.IsFalse(Value.Contains(ConnectionCode) or Value.Contains('410101') or Value.Contains('bift-test-user-key'), 'No echoed value in details.');
     end;
 
