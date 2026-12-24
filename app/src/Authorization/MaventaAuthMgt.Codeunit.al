@@ -506,7 +506,9 @@ codeunit 10075960 "Maventa Auth Mgt ori"
         State: Text;
         StatusCode: Integer;
     begin
-        if Link."Own User Identity" then
+        if Link."Own User Identity" or
+           ((Link."User Secret Code" <> '') and (Link."User Secret Code" <> Setup."User Secret Code"))
+        then
             AccessToken := TokenMgt.GetLinkReadToken(Setup.Code, Link."Provider Company Id", Link."User Secret Code")
         else
             AccessToken := TokenMgt.GetPartnerReadToken(Setup.Code, 'company:read');

@@ -28,6 +28,8 @@ codeunit 99605 "Mav P1b Tests ori"
         Paths: List of [Text];
         PublicParts: List of [Text];
         Calls: Integer;
+        TokenCompanies: List of [Guid];
+        TokenUsers: List of [Code[50]];
         Writes: Integer;
         ApprovedAtWrite: Integer;
         Bound: Boolean;
@@ -170,6 +172,43 @@ codeunit 99605 "Mav P1b Tests ori"
             SetRole('MAV PtnrAdmin ori');
             Cleanup();
         end;
+    end;
+
+    /// <summary>Issue #43: blank/shared keys keep partner sign-in; an explicit own-identity flag takes precedence.</summary>
+    [Test]
+    procedure Status_PartnerIdentityFallback()
+    var
+        Setup: Record "Maventa Partner Setup ori";
+        Link: Record "Maventa Company Link ori";
+        LinkId: Guid;
+        IdentityCase: Integer;
+    begin
+        foreach Lcid in Languages() do
+            for IdentityCase := 0 to 2 do begin
+                Initialize();
+                Setup.Get(PartnerCode);
+                LinkId := SeedLink(KennitalaTok, '');
+                PermissionsMock.Stop(); // Synthetic link variants only.
+                Link.Get(LinkId);
+                if IdentityCase = 0 then
+                    Link."User Secret Code" := '';
+                Link."Own User Identity" := IdentityCase = 2;
+                Link.Modify();
+                Commit();
+                PermissionsMock.Start();
+                SetRole('MAV PtnrRead ori');
+                Enqueue(200, TokenTok);
+                Enqueue(200, '{"company_state":"UNVERIFIED"}');
+                AssertSuccess(Dispatch(10076412, StatusRequest(LinkId)), 'Identity fallback status.');
+                Assert.AreEqual(1, TokenCompanies.Count(), 'One token request.');
+                if IdentityCase = 2 then
+                    Assert.AreEqual(Link."Provider Company Id", TokenCompanies.Get(1), 'Explicit own identity uses the linked company.')
+                else
+                    Assert.AreEqual(Setup."Partner Company Reference", TokenCompanies.Get(1), 'Blank/shared link key uses the partner company.');
+                Assert.AreEqual(Setup."User Secret Code", TokenUsers.Get(1), 'The sign-in uses the selected partner user reference.');
+                SetRole('MAV PtnrAdmin ori');
+                Cleanup();
+            end;
     end;
 
     /// <summary>AC2/AC4: single Activate uses the link context and company:write, sends one authorization, re-reads the status and stores the confirming person.</summary>
@@ -1106,6 +1145,8 @@ codeunit 99605 "Mav P1b Tests ori"
 
     local procedure ResetCalls()
     begin
+        Clear(TokenCompanies);
+        Clear(TokenUsers);
         Clear(Statuses);
         Clear(Bodies);
         Clear(Methods);
@@ -1120,6 +1161,13 @@ codeunit 99605 "Mav P1b Tests ori"
     begin
         Statuses.Add(Status);
         Bodies.Add(Body);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Maventa Token ori", OnBeforeTokenRequest, '', false, false)]
+    local procedure ObserveTokenIdentity(CompanyReference: Guid; UserSecretCode: Code[50]; Scope: Text)
+    begin
+        TokenCompanies.Add(CompanyReference);
+        TokenUsers.Add(UserSecretCode);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Maventa HTTP ori", OnBeforeSendRequest, '', false, false)]

@@ -29,6 +29,8 @@ codeunit 99621 "Mav Takeover Tests ori"
         Paths: List of [Text];
         Messages: List of [Text];
         Calls: Integer;
+        TokenCompanies: List of [Guid];
+        TokenUsers: List of [Code[50]];
         CompetingLink: Boolean;
         Lcid: Integer;
         Bound: Boolean;
@@ -267,6 +269,8 @@ codeunit 99621 "Mav Takeover Tests ori"
             Response := AuthMgt.Status(Request);
             Assert.IsFalse(Response.GetBoolean('authorizationRequired'), 'Authorized already.');
             Assert.AreEqual(2, Calls, 'Token and status.');
+            Assert.AreEqual(Link."Provider Company Id", TokenCompanies.Get(1), 'UUID link signs in as its own company.');
+            Assert.AreEqual(Link."User Secret Code", TokenUsers.Get(1), 'UUID link signs in with its bound user key reference.');
 
             ResetCalls();
             Clear(Request);
@@ -566,6 +570,8 @@ codeunit 99621 "Mav Takeover Tests ori"
 
     local procedure ResetCalls()
     begin
+        Clear(TokenCompanies);
+        Clear(TokenUsers);
         Clear(Statuses);
         Clear(Bodies);
         Clear(Paths);
@@ -594,6 +600,13 @@ codeunit 99621 "Mav Takeover Tests ori"
         Enqueue(200, StrSubstNo(ListTok, CompanyId, Kennitala));
         Enqueue(200, TokenTok);
         Enqueue(200, StrSubstNo(StateTok, State));
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Maventa Token ori", OnBeforeTokenRequest, '', false, false)]
+    local procedure ObserveTokenIdentity(CompanyReference: Guid; UserSecretCode: Code[50]; Scope: Text)
+    begin
+        TokenCompanies.Add(CompanyReference);
+        TokenUsers.Add(UserSecretCode);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Maventa HTTP ori", OnBeforeSendRequest, '', false, false)]

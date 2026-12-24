@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Fix #43: company status reads use the link's own stored user key when it differs from the partner key, including companies created before this fix. Partner-key links keep partner sign-in. Mocked creation, replay, public status and company-UUID tests assert the token identity; no data migration is needed.
+
 - #41: the refusal reason of approved calls also keeps the texts in Maventa's `details` list, cleaned like the message and in the order received. When they do not all fit in 250 characters the reason ends with **(more left out)** (is-IS **(fleira var sleppt)**). Names of request fields such as `recipient_post_code` are no longer masked. No new objects and no change to requests; tests in 99603, 99605, 99608, 99620 and 99624.
 
 - #35: **Set Up Connection** on **Maventa Company Links** creates or fills the customer connection of a company the app created, copies the user key and the partner vendor key inside Secret Store, reads the company with that key first and enables the connection. No new objects, message types or permission sets; test codeunit 99625 `Mav Conn Setup Tests ori`.
