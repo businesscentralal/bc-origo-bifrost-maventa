@@ -699,6 +699,7 @@ codeunit 10075959 "Maventa Partner Mgt ori"
            (Approval."Connection Code" <> PartnerCode) or (Approval.Operation <> OperationName) or
            (Approval."Payload SHA256" <> ApprovalMgt.PayloadHash(Canonical)) then
             Error(InputErr);
+        ApprovalMgt.CheckConnection(Approval); // Before the preflight, so a replaced connection makes no provider call.
         if (Operation = 2) and (Approval.State = Approval.State::Approved) then
             CheckCompanyDraft(Setup, Request, OnboardingId);
         SendWrite := ApprovalMgt.ConsumeOperationByApprovalId(true, OperationName, ApprovalId, PartnerCode, Canonical, Http.DefaultTimeout(), Approval);

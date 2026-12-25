@@ -931,6 +931,25 @@ codeunit 10075952 "Maventa Token ori"
         exit(MaventaSetup."Credential Revision");
     end;
 
+    /// <summary>Returns the SystemId of a connection record. A connection that is deleted and created again gets a new one.</summary>
+    /// <param name="Partner">True for a partner connection.</param>
+    /// <param name="ConnectionCode">The connection code; it must exist.</param>
+    /// <returns>Guid. The SystemId of the connection record.</returns>
+    procedure GetConnectionSystemId(Partner: Boolean; ConnectionCode: Code[20]): Guid
+    var
+        MaventaSetup: Record "Maventa Setup ori";
+        PartnerSetup: Record "Maventa Partner Setup ori";
+    begin
+        if Partner then begin
+            if not PartnerSetup.Get(ConnectionCode) then
+                Error(PartnerNotConfiguredErr, ConnectionCode);
+            exit(PartnerSetup.SystemId);
+        end;
+        if not MaventaSetup.Get(ConnectionCode) then
+            Error(CustomerNotConfiguredErr, ConnectionCode);
+        exit(MaventaSetup.SystemId);
+    end;
+
     local procedure GetAppId(): Guid
     var
         AppInfo: ModuleInfo;

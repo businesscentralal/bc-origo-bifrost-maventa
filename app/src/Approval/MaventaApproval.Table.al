@@ -140,6 +140,13 @@ table 10075930 "Maventa Approval ori"
             ToolTip = 'Specifies the sanitized reason Maventa gave for refusing the approved call.', Comment = 'is-IS=Tilgreinir hreinsaða ástæðu sem Maventa gaf fyrir höfnun samþykktrar aðgerðar.';
             Editable = false;
         }
+        field(10077825; "Connection SystemId"; Guid)
+        {
+            Caption = 'Connection SystemId', Comment = 'is-IS=Kerfisauðkenni tengingar';
+            ToolTip = 'Specifies the connection record the approval belongs to. A connection that was deleted and created again with the same code does not match.', Comment = 'is-IS=Tilgreinir tengingarfærsluna sem samþykktin tilheyrir. Tenging sem var eytt og stofnuð aftur með sama kóða passar ekki.';
+            DataClassification = SystemMetadata;
+            Editable = false;
+        }
     }
 
     keys
