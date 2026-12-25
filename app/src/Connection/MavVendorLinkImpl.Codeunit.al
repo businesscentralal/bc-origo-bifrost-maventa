@@ -197,7 +197,7 @@ codeunit 10076406 "Mav Vendor Link Impl ori" implements "Msg Interface ori", "Ms
         end;
         if SendWrite then begin
             Parts.RequireConfigured(ConnectionCode, Setup);
-            if Approval."Credential Revision" <> TokenMgt.GetCredentialRevision(false, ConnectionCode) then begin
+            if (Approval."Credential Revision" <> TokenMgt.GetCredentialRevision(false, ConnectionCode)) or not ApprovalMgt.ConnectionMatches(Approval) then begin
                 ApprovalMgt.RecordOutcome(ApprovalId, Approval.State::Failed, 0, Approval);
                 Error(LinkFailedErr, 0, '');
             end;

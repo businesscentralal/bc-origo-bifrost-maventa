@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Fix #45: an approval belongs to one connection record, not only to its code. Deleting a customer or partner connection closes its Pending and Approved approvals as **Expired**; finished approvals stay in the list. A connection that is created again with the same code cannot approve or use an approval of the deleted one, and nothing is sent to Maventa; the refusal says that the connection was deleted and created again (en-US/is-IS). `Maventa.Invoice.Send` refuses the same way when an unsent invoice of the deleted connection is prepared again. New field 10077825 `Connection SystemId` on table 10075930, no upgrade code: open approvals from before the update must be requested again. Test codeunit 99626 `Mav Appr Conn Tests ori`.
+
 - Fix #43: company status reads use the link's own stored user key when it differs from the partner key, including companies created before this fix. Partner-key links keep partner sign-in. Mocked creation, replay, public status and company-UUID tests assert the token identity; no data migration is needed.
 
 - #41: the refusal reason of approved calls also keeps the texts in Maventa's `details` list, cleaned like the message and in the order received. When they do not all fit in 250 characters the reason ends with **(more left out)** (is-IS **(fleira var sleppt)**). Names of request fields such as `recipient_post_code` are no longer masked. No new objects and no change to requests; tests in 99603, 99605, 99608, 99620 and 99624.

@@ -108,6 +108,47 @@ codeunit 99620 "Mav M3a Tests ori"
         end;
     end;
 
+    /// <summary>Issue 45: an unsent invoice of a deleted connection does not hand out its unusable approval id to the new connection.</summary>
+    [Test]
+    procedure Issue45_RecreatedConnection_PrepareAgainRefused()
+    var
+        Setup: Record "Maventa Setup ori";
+        NewSetup: Record "Maventa Setup ori";
+        Response: JsonObject;
+        ResponseText: Text;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize(false);
+            AssertState(Dispatch(Request, false), 'Prepared');
+            AssertState(Dispatch(Request, false), 'Prepared'); // The same connection still returns its intent.
+            PermissionsMock.Stop(); // Replaces the synthetic connection for the same company.
+            Setup.Get(ConnectionCode);
+            Setup.Delete(true);
+            Clear(NewSetup);
+            NewSetup.Code := ConnectionCode;
+            NewSetup.Insert(true);
+            NewSetup.Validate("Company Reference", Setup."Company Reference");
+            NewSetup.Modify(true);
+            Tokens.StoreKey(false, ConnectionCode, false, SecretText.SecretStrSubstNo('bift-m3a-user-key'));
+            Tokens.StoreKey(false, ConnectionCode, true, SecretText.SecretStrSubstNo('bift-m3a-vendor-key'));
+            NewSetup.Get(ConnectionCode);
+            NewSetup.Validate(Enabled, true);
+            NewSetup.Modify(true);
+            Commit();
+            PermissionsMock.Start();
+            SetRole('MAV Send ori');
+            Response := Dispatch(Request, false);
+            Response.WriteTo(ResponseText);
+            Assert.AreEqual('Error', Response.GetText('status'), ResponseText);
+            if Lcid = 1039 then
+                Assert.IsTrue(ResponseText.Contains('Tengingunni ' + ConnectionCode + ' var eytt'), ResponseText)
+            else
+                Assert.IsTrue(ResponseText.Contains('Connection ' + ConnectionCode + ' was deleted and created again'), ResponseText);
+            Assert.AreEqual(0, Calls, 'No provider call.');
+            Cleanup();
+        end;
+    end;
+
     /// <summary>AC01: every required input and unknown input refuse before HTTP or intent creation.</summary>
     [Test]
     procedure Scenario_AC01_MissingUnknownInvalidFields_NoEffects()

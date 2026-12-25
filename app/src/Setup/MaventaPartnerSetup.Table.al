@@ -145,7 +145,10 @@ table 10075926 "Maventa Partner Setup ori"
     trigger OnDelete()
     var
         MaventaToken: Codeunit "Maventa Token ori";
+        MaventaApprovalMgt: Codeunit "Maventa Approval Mgt ori";
     begin
+        if not Rec.IsTemporary() then
+            MaventaApprovalMgt.CloseForDeletedConnection(true, Code);
         MaventaToken.UnregisterSecrets("User Secret Code", "Vendor Secret Code", "Token Secret Code");
     end;
 

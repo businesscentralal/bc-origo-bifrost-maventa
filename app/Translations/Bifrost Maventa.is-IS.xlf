@@ -87,6 +87,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Tegund tengingar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Approval ori - Field Connection Kind - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3701991457 - Field 2207069242 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Specifies the connection record the approval belongs to. A connection that was deleted and created again with the same code does not match.</source>
+          <target>Tilgreinir tengingarfærsluna sem samþykktin tilheyrir. Tenging sem var eytt og stofnuð aftur með sama kóða passar ekki.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir tengingarfærsluna sem samþykktin tilheyrir. Tenging sem var eytt og stofnuð aftur með sama kóða passar ekki.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Approval ori - Field Connection SystemId - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3701991457 - Field 2207069242 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Connection SystemId</source>
+          <target>Kerfisauðkenni tengingar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kerfisauðkenni tengingar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Approval ori - Field Connection SystemId - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3701991457 - Field 4239289772 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the credential revision of the connection when the approval was created. Changed credentials do not match.</source>
           <target>Tilgreinir útgáfu auðkenna tengingarinnar þegar samþykktin var stofnuð. Breytt auðkenni passa ekki.</target>
@@ -1808,6 +1820,12 @@
           <target>Samþykkja þessa Maventa-beiðni?\\%1\\Aðgerð: %2, tenging: %3. Samþykktin gildir aðeins fyrir nákvæmlega þessa beiðni.</target>
           <note from="Developer" annotates="general" priority="2">%1 = summary, %2 = operation, %3 = connection code, is-IS=Samþykkja þessa Maventa-beiðni?\\%1\\Aðgerð: %2, tenging: %3. Samþykktin gildir aðeins fyrir nákvæmlega þessa beiðni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Approval Mgt ori - NamedType ConfirmApproveQst</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2556003395 - NamedType 714658069" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Connection %1 was deleted and created again after the approval was created. Create the request again.</source>
+          <target>Tengingunni %1 var eytt og hún stofnuð aftur eftir að samþykktin var stofnuð. Stofnaðu beiðnina aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = connection code, is-IS=Tengingunni %1 var eytt og hún stofnuð aftur eftir að samþykktin var stofnuð. Stofnaðu beiðnina aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Approval Mgt ori - NamedType ConnectionReplacedErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 2556003395 - NamedType 4021888464" size-unit="char" translate="yes" xml:space="preserve">
           <source>The credentials of connection %1 changed after the approval was created. Create the request again.</source>

@@ -4,9 +4,10 @@ using System.Security.Encryption;
 
 /// <summary>
 /// Creates, approves, refuses and consumes payload-bound Maventa approvals. A pending approval is created only for a validated,
-/// immutable canonical request (a JSON object); its SHA-256, connection, operation and credential revision are fixed at creation.
+/// immutable canonical request (a JSON object); its SHA-256, connection record, operation and credential revision are fixed at creation.
 /// Approve and Refuse are person-only: they run from the Maventa Approvals page, check the capability of the connection kind and
-/// ask the person to confirm. Consume refuses a changed payload, changed credentials, an expired or unapproved approval.
+/// ask the person to confirm. Consume refuses a changed payload, changed credentials, a connection that was
+/// deleted and created again, an expired or unapproved approval. Deleting a connection closes its open approvals as Expired.
 /// </summary>
 codeunit 10075953 "Maventa Approval Mgt ori"
 {
@@ -26,6 +27,7 @@ codeunit 10075953 "Maventa Approval Mgt ori"
         NotPendingErr: Label 'Only a pending approval can be approved or refused. This approval is %1.', Comment = '%1 = state, is-IS=Aðeins er hægt að samþykkja eða hafna samþykkt í bið. Þessi samþykkt er %1.';
         ExpiredErr: Label 'The approval has expired. Approvals are valid for 15 minutes; create the request again.', Comment = 'is-IS=Samþykktin er útrunnin. Samþykktir gilda í 15 mínútur; stofnaðu beiðnina aftur.';
         CredentialChangedErr: Label 'The credentials of connection %1 changed after the approval was created. Create the request again.', Comment = '%1 = connection code, is-IS=Auðkenni tengingarinnar %1 breyttust eftir að samþykktin var stofnuð. Stofnaðu beiðnina aftur.';
+        ConnectionReplacedErr: Label 'Connection %1 was deleted and created again after the approval was created. Create the request again.', Comment = '%1 = connection code, is-IS=Tengingunni %1 var eytt og hún stofnuð aftur eftir að samþykktin var stofnuð. Stofnaðu beiðnina aftur.';
         PayloadChangedErr: Label 'The request does not match the approved payload. Nothing was sent; create the request again.', Comment = 'is-IS=Beiðnin passar ekki við samþykkt gögn. Ekkert var sent; stofnaðu beiðnina aftur.';
         NotApprovedErr: Label 'The request has no valid approval (state %1). A person with the capability for this connection must approve it on the Maventa Approvals page first.', Comment = '%1 = state, is-IS=Beiðnin hefur ekki gilda samþykkt (staða %1). Einstaklingur með heimild fyrir þessa tengingu verður fyrst að samþykkja hana á síðunni Maventa-samþykktir.';
         ConfirmApproveQst: Label 'Approve this Maventa request?\\%1\\Operation: %2, connection: %3. The approval is valid for this exact request only.', Comment = '%1 = summary, %2 = operation, %3 = connection code, is-IS=Samþykkja þessa Maventa-beiðni?\\%1\\Aðgerð: %2, tenging: %3. Samþykktin gildir aðeins fyrir nákvæmlega þessa beiðni.';
@@ -94,6 +96,7 @@ codeunit 10075953 "Maventa Approval Mgt ori"
         Approval.SetRange("Connection Kind", KindText(Partner));
         Approval.SetRange("Connection Code", ConnectionCode);
         if Approval.FindFirst() then begin
+            CheckConnection(Approval);
             if Approval."Payload SHA256" <> Hash then
                 Error(DuplicateChangedErr, Format(RequestId, 0, 4), Operation);
             exit(Approval."Approval Id");
@@ -111,6 +114,7 @@ codeunit 10075953 "Maventa Approval Mgt ori"
         Approval.Summary := Summary;
         Approval."Payload SHA256" := Hash;
         Approval."Credential Revision" := Revision;
+        Approval."Connection SystemId" := MaventaToken.GetConnectionSystemId(Partner, ConnectionCode);
         Approval.State := Approval.State::Pending;
         Approval."Expires At" := ApprovalClock() + ValidityMs();
         Approval."Canonical Request".CreateOutStream(OutStr, TextEncoding::UTF8);
@@ -181,6 +185,7 @@ codeunit 10075953 "Maventa Approval Mgt ori"
             Error(NotApprovedErr, Format(Approval.State));
         if ApprovalClock() > Approval."Expires At" then
             Error(ExpiredErr);
+        CheckConnection(Approval);
         if Approval."Credential Revision" <> MaventaToken.GetCredentialRevision(Partner, ConnectionCode) then
             Error(CredentialChangedErr, ConnectionCode);
         if Approval."Payload SHA256" <> PayloadHash(CanonicalRequest) then
@@ -212,6 +217,53 @@ codeunit 10075953 "Maventa Approval Mgt ori"
         exit(false);
     end;
 
+    /// <summary>
+    /// Tells whether an approval belongs to the connection record that now has its code. An approval without a stored SystemId (created
+    /// before the field existed) never matches while it could still allow a new write; a claimed one keeps only the revision check.
+    /// </summary>
+    /// <param name="Approval">The approval.</param>
+    /// <returns>Boolean. False when the connection was deleted and created again.</returns>
+    procedure ConnectionMatches(Approval: Record "Maventa Approval ori"): Boolean
+    begin
+        if IsNullGuid(Approval."Connection SystemId") then
+            exit(Approval.State in [Approval.State::Consumed, Approval.State::Unknown, Approval.State::Completed, Approval.State::Failed]);
+        exit(Approval."Connection SystemId" = MaventaToken.GetConnectionSystemId(Approval."Connection Kind" = PartnerKindTok, Approval."Connection Code"));
+    end;
+
+    /// <summary>Refuses an approval whose connection was deleted and created again.</summary>
+    /// <param name="Approval">The approval.</param>
+    procedure CheckConnection(Approval: Record "Maventa Approval ori")
+    begin
+        if not ConnectionMatches(Approval) then
+            Error(ConnectionReplacedErr, Approval."Connection Code");
+    end;
+
+    /// <summary>
+    /// Closes the Pending and Approved approvals of a connection that is being deleted as Expired. Approvals of the other connection kind,
+    /// of an earlier record with the same code and decided or claimed approvals stay unchanged. Called by the setup tables.
+    /// </summary>
+    /// <param name="Partner">True for a partner connection.</param>
+    /// <param name="ConnectionCode">The code of the connection being deleted.</param>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Maventa Approval ori", 'RM')]
+    procedure CloseForDeletedConnection(Partner: Boolean; ConnectionCode: Code[20])
+    var
+        Approval: Record "Maventa Approval ori";
+        ConnectionSystemId: Guid;
+    begin
+        ConnectionSystemId := MaventaToken.GetConnectionSystemId(Partner, ConnectionCode);
+        Approval.ReadIsolation := IsolationLevel::UpdLock;
+        Approval.SetRange("Connection Kind", KindText(Partner));
+        Approval.SetRange("Connection Code", ConnectionCode);
+        Approval.SetFilter(State, '%1|%2', Approval.State::Pending, Approval.State::Approved);
+        if Approval.FindSet(true) then
+            repeat
+                if IsNullGuid(Approval."Connection SystemId") or (Approval."Connection SystemId" = ConnectionSystemId) then begin
+                    Approval.State := Approval.State::Expired;
+                    Approval.Modify();
+                end;
+            until Approval.Next() = 0;
+    end;
+
     local procedure GetPendingForPerson(ApprovalId: Guid; var Approval: Record "Maventa Approval ori")
     begin
         Approval.ReadIsolation := IsolationLevel::UpdLock;
@@ -222,6 +274,7 @@ codeunit 10075953 "Maventa Approval Mgt ori"
             Error(NotPendingErr, Format(Approval.State));
         if ApprovalClock() > Approval."Expires At" then
             Error(ExpiredErr);
+        CheckConnection(Approval);
         if Approval."Credential Revision" <> MaventaToken.GetCredentialRevision(Approval."Connection Kind" = PartnerKindTok, Approval."Connection Code") then
             Error(CredentialChangedErr, Approval."Connection Code");
     end;
@@ -266,6 +319,7 @@ codeunit 10075953 "Maventa Approval Mgt ori"
             Error(PayloadChangedErr);
         if Approval."Payload SHA256" <> PayloadHash(CanonicalRequest) then
             Error(PayloadChangedErr);
+        CheckConnection(Approval);
         if Approval."Credential Revision" <> MaventaToken.GetCredentialRevision(Partner, ConnectionCode) then
             Error(CredentialChangedErr, ConnectionCode);
         case Approval.State of

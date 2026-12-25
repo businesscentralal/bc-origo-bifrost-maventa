@@ -76,6 +76,10 @@ codeunit 10075955 "Maventa Send Mgt ori"
                 if Hash(Blob) <> Exchange."Payload SHA256" then
                     Error(ChangedErr);
             end;
+            // An unsent intent of a deleted connection must not hand out an approval id that can never be used.
+            if IsNullGuid(ApprovalId) and (Exchange.State = Exchange.State::Prepared) then
+                if Approval.Get(Exchange."Approval Id") then
+                    ApprovalMgt.CheckConnection(Approval);
         end else begin
             if not IsNullGuid(ApprovalId) then
                 Error(ApprovalErr);

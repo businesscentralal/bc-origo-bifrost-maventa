@@ -124,8 +124,8 @@ and then the live API pages it links. The issue and the Bifröst safety rules ta
 - Unit tests answer HTTP through the internal event `Maventa HTTP ori.OnBeforeSendRequest` (InternalEvent, visible only to the
   test app), because `HttpClientHandler` is OnPrem-scope and this app is Cloud. The native transport is checked by the live
   acceptance on the Maventa test server.
-- Approvals (`Maventa Approval ori`) bind request id, operation, connection, SHA-256 of the canonical request and credential
-  revision; they expire after 15 minutes. Only a person approves, on the Maventa Approvals page, with the capability of the
+- Approvals (`Maventa Approval ori`) bind request id, operation, connection code and record (`SystemId`, #45), SHA-256 of the canonical
+  request and credential revision; they expire after 15 minutes. Deleting a connection closes its Pending and Approved approvals as Expired. Only a person approves, on the Maventa Approvals page, with the capability of the
   connection kind. Product sets grant read only on approvals, and the data-record guard restricts every write to the control tables.
 
 ## Setup Notifications
@@ -210,3 +210,8 @@ Approved-call refusals use the shared sanitizer; read/sign-in SanitizedCode is u
 | Table 10075931 field | 10077822 | Acknowledgement Method (issue #34) |
 | Test codeunit | 99623 | Mav Invented Co Tests ori (issue #34) |
 | Test codeunit | 99625 | Mav Conn Setup Tests ori (issue #35) |
+
+## Approval connection record (issue #45)
+
+| Table 10075930 field | 10077825 | Connection SystemId |
+| Test codeunit | 99626 | Mav Appr Conn Tests ori |
