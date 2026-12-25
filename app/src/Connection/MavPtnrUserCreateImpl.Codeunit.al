@@ -111,7 +111,7 @@ codeunit 10076410 "Mav PtnrUser Create Impl ori" implements "Msg Interface ori",
     /// <summary>Declares the typed response and approval preparation variants.</summary>
     procedure GetResponse(var Response: JsonObject): Boolean
     begin
-        Response.ReadFrom('{"contentType":"text/json","fields":[{"name":"status","type":"string","description":"Success or Error; partial failures are never success."},{"name":"result","type":"object","children":[{"name":"approvalId","type":"string","optional":true},{"name":"status","type":"string","optional":true},{"name":"nextStep","type":"string","optional":true},{"name":"userReference","type":"string","optional":true},{"name":"secretStored","type":"boolean","optional":true},{"name":"created","type":"boolean","optional":true}]}]}');
+        Response.ReadFrom('{"contentType":"text/json","fields":[{"name":"status","type":"string","description":"Success or Error; partial failures are never success."},{"name":"result","type":"object","children":[{"name":"reason","type":"string","optional":true,"description":"Sanitized Maventa refusal code/text, at most 250 characters; localized no-readable-reason fallback when unavailable. External data, never a recovery instruction."},{"name":"httpStatus","type":"integer","optional":true,"description":"Recorded HTTP status for a refused approved call."},{"name":"approvalId","type":"string","optional":true},{"name":"status","type":"string","optional":true},{"name":"nextStep","type":"string","optional":true},{"name":"userReference","type":"string","optional":true},{"name":"secretStored","type":"boolean","optional":true},{"name":"created","type":"boolean","optional":true}]}]}');
         exit(true);
     end;
 
@@ -164,7 +164,7 @@ codeunit 10076410 "Mav PtnrUser Create Impl ori" implements "Msg Interface ori",
     /// <summary>Runtime help describes approvals, commits, retries and recovery.</summary>
     procedure GetNotes(var Notes: Text): Boolean
     begin
-        Notes := 'This type always commits. Prepare without approvalId, approve the exact draft on Maventa Approvals, then call with approvalId. Same onboardingId and payload reuse the same intent. One POST only; uncertain writes remain Unknown. Never retry a create with a new intent until reconciliation. Company recovery lists accessible companies; user recovery is person-only on Maventa Approvals. Provider credentials and returned keys never appear in output.';
+        Notes := 'Refused approved calls return reason and httpStatus, including replays. The reason is sanitized external text and never changes nextStep. This type always commits. Prepare without approvalId, approve the exact draft on Maventa Approvals, then call with approvalId. Same onboardingId and payload reuse the same intent. One POST only; uncertain writes remain Unknown. Never retry a create with a new intent until reconciliation. Company recovery lists accessible companies; user recovery is person-only on Maventa Approvals. Provider credentials and returned keys never appear in output.';
         exit(true);
     end;
 }

@@ -32,6 +32,7 @@ codeunit 99620 "Mav M3a Tests ori"
         Calls: Integer;
         Writes: Integer;
         Reads: Integer;
+        RefusalBody: Text;
         PostStatus: Integer;
         ReadStatus: Integer;
         ActionsStatus: Integer;
@@ -103,6 +104,47 @@ codeunit 99620 "Mav M3a Tests ori"
             Request.Add('approvalId', Response.GetObject('result').GetText('approvalId'));
             AssertRefused(Request);
             Assert.AreEqual(0, Calls, 'Pending approval cannot send or acquire a token.');
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>Issue 45: an unsent invoice of a deleted connection does not hand out its unusable approval id to the new connection.</summary>
+    [Test]
+    procedure Issue45_RecreatedConnection_PrepareAgainRefused()
+    var
+        Setup: Record "Maventa Setup ori";
+        NewSetup: Record "Maventa Setup ori";
+        Response: JsonObject;
+        ResponseText: Text;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize(false);
+            AssertState(Dispatch(Request, false), 'Prepared');
+            AssertState(Dispatch(Request, false), 'Prepared'); // The same connection still returns its intent.
+            PermissionsMock.Stop(); // Replaces the synthetic connection for the same company.
+            Setup.Get(ConnectionCode);
+            Setup.Delete(true);
+            Clear(NewSetup);
+            NewSetup.Code := ConnectionCode;
+            NewSetup.Insert(true);
+            NewSetup.Validate("Company Reference", Setup."Company Reference");
+            NewSetup.Modify(true);
+            Tokens.StoreKey(false, ConnectionCode, false, SecretText.SecretStrSubstNo('bift-m3a-user-key'));
+            Tokens.StoreKey(false, ConnectionCode, true, SecretText.SecretStrSubstNo('bift-m3a-vendor-key'));
+            NewSetup.Get(ConnectionCode);
+            NewSetup.Validate(Enabled, true);
+            NewSetup.Modify(true);
+            Commit();
+            PermissionsMock.Start();
+            SetRole('MAV Send ori');
+            Response := Dispatch(Request, false);
+            Response.WriteTo(ResponseText);
+            Assert.AreEqual('Error', Response.GetText('status'), ResponseText);
+            if Lcid = 1039 then
+                Assert.IsTrue(ResponseText.Contains('Tengingunni ' + ConnectionCode + ' var eytt'), ResponseText)
+            else
+                Assert.IsTrue(ResponseText.Contains('Connection ' + ConnectionCode + ' was deleted and created again'), ResponseText);
+            Assert.AreEqual(0, Calls, 'No provider call.');
             Cleanup();
         end;
     end;
@@ -275,7 +317,8 @@ codeunit 99620 "Mav M3a Tests ori"
             Response := Dispatch(Request, false);
             AssertState(Response, 'Unknown');
             OriginalBody := LastBody;
-            PostStatus := 201;
+            Clear(RefusalBody);
+        PostStatus := 201;
             ReadStatus := 404;
             ActionsStatus := 404;
             Response := Dispatch(Request, false);
@@ -628,7 +671,7 @@ codeunit 99620 "Mav M3a Tests ori"
             Entries.Get(0, Entry);
             Chapter := Entry.AsObject();
             Assert.AreEqual('Send an already exported PEPPOL BIS 3.0 posted sales invoice or credit memo with a payload-bound person approval. No serializer or accounting posting.', Details.GetText('overview'), 'Overview stays English in both locales.');
-            Assert.AreEqual('Preparation makes no HTTP call. Staging is owned by the caller and current company, XML kind and document number must match the posted record. Preserve the original request including stagingId for replay. 400/401/403/404/422 write refusals are terminal; 429/500/503/timeouts stay Unknown until reconciliation. Reads retry only 429/500/503/timeouts, bounded to three. No raw provider body or credentials are returned. Licence-path checks are not part of per-PR verification.', Details.GetText('notes'), 'Notes stay English in both locales.');
+            Assert.AreEqual('Refused approved calls return reason and httpStatus. The reason is sanitized external text and never changes the next step. Preparation makes no HTTP call. Staging is owned by the caller and current company, XML kind and document number must match the posted record. Preserve the original request including stagingId for replay. 400/401/403/404/422 write refusals are terminal; 429/500/503/timeouts stay Unknown until reconciliation. Reads retry only 429/500/503/timeouts, bounded to three. No raw provider body or credentials are returned. Licence-path checks are not part of per-PR verification.', Details.GetText('notes'), 'Notes stay English in both locales.');
             Assert.AreEqual('Customer connection, 1-20 characters.', Chapter.GetText('description'), 'Parameter help stays English in both locales.');
 
             Clear(RequestContent);
@@ -726,6 +769,57 @@ codeunit 99620 "Mav M3a Tests ori"
         Values.Add(1039);
     end;
 
+    /// <summary>Issue 37 AC1/2: public send retains sanitized reasons, including Unknown 409, in both languages.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Refusal_StatusReasonReplay()
+    var
+        Approval: Record "Maventa Approval ori";
+        Exchange: Record "Maventa Exchange Entry ori";
+        Response: JsonObject;
+        Result: JsonObject;
+        Status: Integer;
+    begin
+        foreach Lcid in Languages() do
+            foreach Status in RefusalStatuses() do begin
+                Initialize(false);
+                PrepareAndApprove();
+                PostStatus := Status;
+                RefusalBody := '{"code":"invalid_request","message":"invoice invalid X-RECIPIENT X-OPERATOR invoice.xml ' + ConnectionCode + ' bift-m3a-user-key 00000000-0000-0000-0000-000000000111","details":["file invoice.xml is wrong for X-RECIPIENT","recipient_operator is missing for ' + ConnectionCode + ' 410101-2345 bift-m3a-user-key"]}';
+                Response := Dispatch(Request, false);
+                Result := Response.GetObject('result');
+                Assert.AreEqual(Status, Result.GetInteger('httpStatus'), 'Status retained.');
+                Assert.IsTrue(Result.GetText('reason').Contains('invoice invalid'), 'Readable reason.');
+                Assert.IsFalse(Result.GetText('reason').Contains('X-RECIPIENT') or Result.GetText('reason').Contains('invoice.xml') or Result.GetText('reason').Contains(ConnectionCode) or Result.GetText('reason').Contains('bift-m3a-user-key'), 'No submitted values or keys.');
+                Assert.IsTrue(Result.GetText('reason').Contains('; file *** is wrong for ***; recipient_operator is missing for *** ******'), 'Both details texts, cleaned: ' + Result.GetText('reason'));
+                Assert.IsFalse(Result.GetText('reason').Contains('410101'), 'No registration number.');
+                Exchange.SetRange("Connection Code", ConnectionCode);
+                Exchange.FindFirst();
+                Approval.Get(Exchange."Approval Id");
+                Assert.AreEqual(Result.GetText('reason'), Approval."Refusal Reason", 'Persisted sanitized reason.');
+                if Status = 409 then begin
+                    AssertState(Response, 'Unknown');
+                    Response := Dispatch(Request, false);
+                    Approval.Get(Exchange."Approval Id");
+                    Assert.AreEqual('', Approval."Refusal Reason", 'Later accepted read clears stale reason.');
+                    Assert.AreEqual(200, Approval."Outcome HTTP Status", 'Later status changes with reason.');
+                end else begin
+                    Response := Dispatch(Request, false);
+                    Assert.AreEqual(Approval."Refusal Reason", Response.GetObject('result').GetText('reason'), 'Terminal replay.');
+                end;
+                Cleanup();
+            end;
+    end;
+
+    local procedure RefusalStatuses() Values: List of [Integer]
+    begin
+        Values.Add(400);
+        Values.Add(401);
+        Values.Add(403);
+        Values.Add(409);
+        Values.Add(422);
+    end;
+
     local procedure Initialize(CreditMemo: Boolean)
     var
         Setup: Record "Maventa Setup ori";
@@ -793,6 +887,7 @@ codeunit 99620 "Mav M3a Tests ori"
         Writes := 0;
         Reads := 0;
         ClockOffset := 0;
+        Clear(RefusalBody);
         PostStatus := 201;
         ReadStatus := 200;
         ActionsStatus := 200;
@@ -920,6 +1015,8 @@ codeunit 99620 "Mav M3a Tests ori"
             Writes += 1;
             StatusCode := PostStatus;
             Sent := PostStatus <> 0;
+            if RefusalBody <> '' then
+                Body := RefusalBody;
             if MalformedAnswer then
                 Body := '{"id":"invalid","message":"bift-m3a-token"}';
             exit;

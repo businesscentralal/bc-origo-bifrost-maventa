@@ -29,6 +29,7 @@ codeunit 99608 "Mav M3b Tests ori"
         Calls: Integer;
         Reads: Integer;
         Writes: Integer;
+        RefusalBody: Text;
         WriteStatus: Integer;
         ReadStatus: Integer;
         DeliveredStatus: Integer;
@@ -572,6 +573,7 @@ codeunit 99608 "Mav M3b Tests ori"
         foreach Lcid in Languages() do
             foreach Status in Statuses do begin
                 Initialize('Reroute');
+                SetRoute('email');
                 ApproveRequest();
                 WriteStatus := Status;
                 Response := Dispatch('Reroute', Request, false);
@@ -851,6 +853,50 @@ codeunit 99608 "Mav M3b Tests ori"
         Values.Add(-1);
     end;
 
+    /// <summary>Issue 37 AC1/2: reroute passes its refused response to one shared sanitizer and persists the result.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Refusal_StatusReasonReplay()
+    var
+        Approval: Record "Maventa Approval ori";
+        Response: JsonObject;
+        Status: Integer;
+        Before: Integer;
+    begin
+        foreach Lcid in Languages() do
+            foreach Status in RefusalStatuses() do begin
+                Initialize('Reroute');
+                SetRoute('email');
+                ApproveRequest();
+                WriteStatus := Status;
+                RefusalBody := '{"code":"invalid_request","message":"email is invalid ' + Request.GetText('email') + ' bift-m3b-access-token 1234-5678 00000000-0000-0000-0000-000000000111","details":["email ' + Request.GetText('email') + ' is wrong","recipient_address1 is missing for 410101-2345 bift-m3b-access-token"]}';
+                Response := Dispatch('Reroute', Request, false);
+                Success(Response);
+                Assert.AreEqual(Status, Response.GetInteger('httpStatus'), 'Recorded status.');
+                Assert.IsTrue(Response.GetText('reason').Contains('email is invalid'), 'Readable reason.');
+                Assert.IsFalse(Response.GetText('reason').Contains('@') or Response.GetText('reason').Contains('bift-m3b-access-token') or Response.GetText('reason').Contains('1234'), 'No submitted value or pattern.');
+                Assert.IsTrue(Response.GetText('reason').Contains('; email *** is wrong; recipient_address1 is missing for ******'), 'Both details texts, cleaned: ' + Response.GetText('reason'));
+                Assert.IsFalse(Response.GetText('reason').Contains('410101'), 'No registration number.');
+                Approval.SetRange("Connection Code", ConnectionCode);
+                Approval.SetRange(Operation, 'Maventa.Invoice.Reroute');
+                Approval.FindFirst();
+                Assert.AreEqual(Response.GetText('reason'), Approval."Refusal Reason", 'Same sanitized reason stored.');
+                Before := Calls;
+                Response := Dispatch('Reroute', Request, false);
+                Assert.AreEqual(Before, Calls, 'No repeated PUT.');
+                Cleanup();
+            end;
+    end;
+
+    local procedure RefusalStatuses() Values: List of [Integer]
+    begin
+        Values.Add(400);
+        Values.Add(401);
+        Values.Add(403);
+        Values.Add(409);
+        Values.Add(422);
+    end;
+
     local procedure Initialize(Operation: Text)
     var
         Setup: Record "Maventa Setup ori";
@@ -911,6 +957,7 @@ codeunit 99608 "Mav M3b Tests ori"
         Writes := 0;
         ClockOffset := 0;
         ReadStatus := 200;
+        Clear(RefusalBody);
         WriteStatus := 200;
         DeliveredStatus := 200;
         RetryRemaining := 0;
@@ -1042,7 +1089,7 @@ codeunit 99608 "Mav M3b Tests ori"
         else
             Dispatcher.EnqueueAndProcess(MessageType, Enum::"Message Version ori"::"1.0", '', 'X-M3B-TEST', 'text/json', RequestContent, EmptyTask, Lcid, MessageId, ResponseContent, ContentType, ResponseTime);
         ResponseContent.GetSubText(ResponseText, 1);
-        Assert.IsFalse(ResponseText.Contains('bift-m3b-token') or ResponseText.Contains('bift-m3b-user-key') or ResponseText.Contains('bift-m3b-vendor-key') or ResponseText.Contains('untrusted.invalid'), 'No secret or untrusted download URL enters public response.');
+        Assert.IsFalse(ResponseText.Contains('bift-m3b-access-token') or ResponseText.Contains('bift-m3b-user-key') or ResponseText.Contains('bift-m3b-vendor-key') or ResponseText.Contains('untrusted.invalid'), 'No secret or untrusted download URL enters public response.');
         Assert.IsTrue(Response.ReadFrom(ResponseText), 'Structured public response.');
     end;
 
@@ -1080,7 +1127,7 @@ codeunit 99608 "Mav M3b Tests ori"
                 Unexpected := Unexpected or not PublicBodyPart.Contains('scope=invoice:send')
             else
                 Unexpected := Unexpected or not PublicBodyPart.Contains('scope=invoice:receive+invoice:send');
-            Body := '{"access_token":"bift-m3b-token","token_type":"bearer","expires_in":3600}';
+            Body := '{"access_token":"bift-m3b-access-token","token_type":"bearer","expires_in":3600}';
             exit;
         end;
         LastPath := Url;
@@ -1091,7 +1138,9 @@ codeunit 99608 "Mav M3b Tests ori"
             LastWritePath := Url;
             StatusCode := WriteStatus;
             Sent := WriteStatus <> 0;
-            Body := '{"message":"bift-m3b-token"}';
+            Body := '{"message":"bift-m3b-access-token"}';
+            if RefusalBody <> '' then
+                Body := RefusalBody;
             exit;
         end;
         Unexpected := Unexpected or (Method <> 'GET');
@@ -1100,15 +1149,17 @@ codeunit 99608 "Mav M3b Tests ori"
         if RetryRemaining > 0 then begin
             RetryRemaining -= 1;
             StatusCode := 429;
-            Body := '{"message":"bift-m3b-token"}';
+            Body := '{"message":"bift-m3b-access-token"}';
+            if RefusalBody <> '' then
+                Body := RefusalBody;
             exit;
         end;
         if InvalidAnswer or (FailPostWriteRead and (Writes > 0)) then begin
-            Body := 'bift-m3b-token';
+            Body := 'bift-m3b-access-token';
             exit;
         end;
         if Url.Contains('/actions?') then begin
-            Body := '[{"type":"SENT","channel":"EINVOICE","key":"action_created","happened_at":"2026-12-01T00:00:00Z","message":"bift-m3b-token"}]';
+            Body := '[{"type":"SENT","channel":"EINVOICE","key":"action_created","happened_at":"2026-12-01T00:00:00Z","message":"bift-m3b-access-token"}]';
             if Writes > 0 then
                 Body := '[{"type":"INFO","channel":"EINVOICE","key":"action_delivered","happened_at":"2026-12-02T00:00:00Z"},{"type":"SENT","channel":"EINVOICE","key":"action_created","happened_at":"2026-12-01T00:00:00Z"}]';
             if EmptyActions then
@@ -1121,9 +1172,9 @@ codeunit 99608 "Mav M3b Tests ori"
             StatusCode := DeliveredStatus;
             if StatusCode = 404 then begin
                 if UnavailableDocument then
-                    Body := '{"code":"no_delivered_document","message":"bift-m3b-token"}'
+                    Body := '{"code":"no_delivered_document","message":"bift-m3b-access-token"}'
                 else
-                    Body := '{"code":"not_found","message":"bift-m3b-token"}';
+                    Body := '{"code":"not_found","message":"bift-m3b-access-token"}';
             end else
                 Body := '{"file_id":"X-FILE","filename":"invoice.xml","mimetype":"application/xml","href":"https://untrusted.invalid/secret"}';
             exit;
@@ -1133,7 +1184,7 @@ codeunit 99608 "Mav M3b Tests ori"
             Body := FileBody;
             exit;
         end;
-        Invoice.ReadFrom('{"number":"X-M3B","status":"FAILED","received_at":"2026-12-01T00:00:00Z","created_at":"2026-12-01T00:00:00Z","date":"2026-12-01","date_due":"2026-12-31","sum":123.45,"sum_tax":23.45,"currency":"EUR","files":[{"id":"X-FILE","filename":"invoice.xml","mimetype":"application/xml","type":"ORIGINAL","href":"https://untrusted.invalid/secret"}],"message":"bift-m3b-token"}');
+        Invoice.ReadFrom('{"number":"X-M3B","status":"FAILED","received_at":"2026-12-01T00:00:00Z","created_at":"2026-12-01T00:00:00Z","date":"2026-12-01","date_due":"2026-12-31","sum":123.45,"sum_tax":23.45,"currency":"EUR","files":[{"id":"X-FILE","filename":"invoice.xml","mimetype":"application/xml","type":"ORIGINAL","href":"https://untrusted.invalid/secret"}],"message":"bift-m3b-access-token"}');
         Invoice.Replace('status', ProviderState);
         if Writes > 0 then
             Invoice.Replace('status', 'PENDING');

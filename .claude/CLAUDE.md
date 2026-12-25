@@ -86,6 +86,7 @@ Allocated objects (record every new id here):
 | Permission set | 10075962 | MAV Send ori |
 | Codeunit / enum value | 10076417 | Mav Inv Send Impl ori / Maventa.Invoice.Send |
 | Test codeunit | 99620 | Mav M3a Tests ori |
+| Test codeunit | 99621 | Mav Takeover Tests ori |
 
 The test permission set 99601 was ruled on 16.12.2026 (issue #1). Its name is "Maventa Test ori" because permission set names are limited to 20 characters.
 
@@ -123,8 +124,8 @@ and then the live API pages it links. The issue and the Bifröst safety rules ta
 - Unit tests answer HTTP through the internal event `Maventa HTTP ori.OnBeforeSendRequest` (InternalEvent, visible only to the
   test app), because `HttpClientHandler` is OnPrem-scope and this app is Cloud. The native transport is checked by the live
   acceptance on the Maventa test server.
-- Approvals (`Maventa Approval ori`) bind request id, operation, connection, SHA-256 of the canonical request and credential
-  revision; they expire after 15 minutes. Only a person approves, on the Maventa Approvals page, with the capability of the
+- Approvals (`Maventa Approval ori`) bind request id, operation, connection code and record (`SystemId`, #45), SHA-256 of the canonical
+  request and credential revision; they expire after 15 minutes. Deleting a connection closes its Pending and Approved approvals as Expired. Only a person approves, on the Maventa Approvals page, with the capability of the
   connection kind. Product sets grant read only on approvals, and the data-record guard restricts every write to the control tables.
 
 ## Setup Notifications
@@ -195,3 +196,22 @@ Key rules always in effect:
 | Table 10075930 fields | 10077822–10077823 | Reroute Provider State / Reroute Action Key (durable successful read-back) |
 
 | Test codeunit | 99622 | Mav Auth Locale Tests ori (issue #31) |
+
+## Refusal reason allocations (issue #37)
+
+| Codeunit | 10075971 | Maventa Refusal ori |
+| Test codeunit | 99624 | Mav Refusal Tests ori |
+| Table 10075930 field | 10077824 | Refusal Reason |
+| Table 10075931 fields | 10077825–10077826 | Refusal Reason / Outcome HTTP Status |
+
+Approved-call refusals use the shared sanitizer; read/sign-in SanitizedCode is unchanged.
+
+| Enum | 10075970 | Maventa Ack Method ori (issue #34) |
+| Table 10075931 field | 10077822 | Acknowledgement Method (issue #34) |
+| Test codeunit | 99623 | Mav Invented Co Tests ori (issue #34) |
+| Test codeunit | 99625 | Mav Conn Setup Tests ori (issue #35) |
+
+## Approval connection record (issue #45)
+
+| Table 10075930 field | 10077825 | Connection SystemId |
+| Test codeunit | 99626 | Mav Appr Conn Tests ori |

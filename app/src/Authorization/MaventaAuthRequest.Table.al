@@ -80,14 +80,14 @@ table 10075931 "Maventa Auth Request ori"
         }
         field(10077817; "Acknowledged By"; Code[50])
         {
-            Caption = 'Acknowledged By', Comment = 'is-IS=Staðfest í skrá af';
-            ToolTip = 'Specifies the user who acknowledged the registry verification.', Comment = 'is-IS=Tilgreinir notandann sem staðfesti athugunina í skránni.';
+            Caption = 'Acknowledged By', Comment = 'is-IS=Yfirlýsing gefin af';
+            ToolTip = 'Specifies the user who ticked the acknowledgement of this row. Acknowledgement Method shows which one.', Comment = 'is-IS=Tilgreinir notandann sem hakaði við yfirlýsinguna í þessari línu. Aðferð staðfestingar sýnir hvor hún er.';
             DataClassification = EndUserIdentifiableInformation;
         }
         field(10077818; "Acknowledged At"; DateTime)
         {
-            Caption = 'Acknowledged At', Comment = 'is-IS=Staðfest í skrá þann';
-            ToolTip = 'Specifies when the registry verification was acknowledged.', Comment = 'is-IS=Tilgreinir hvenær athugunin í skránni var staðfest.';
+            Caption = 'Acknowledged At', Comment = 'is-IS=Yfirlýsing gefin þann';
+            ToolTip = 'Specifies when the acknowledgement of this row was ticked.', Comment = 'is-IS=Tilgreinir hvenær hakað var við yfirlýsinguna í þessari línu.';
             DataClassification = SystemMetadata;
         }
         field(10077819; "Acknowledgement Key"; Text[64])
@@ -106,6 +106,25 @@ table 10075931 "Maventa Auth Request ori"
         {
             Caption = 'Expires At', Comment = 'is-IS=Rennur út';
             ToolTip = 'Specifies when the authorization request expires, 15 minutes after preparation. Prepare a new request after expiry or a credential change.', Comment = 'is-IS=Tilgreinir hvenær auðkenningarbeiðnin rennur út, 15 mínútum eftir undirbúning. Undirbúðu nýja beiðni eftir að hún rennur út eða auðkennum er breytt.';
+            DataClassification = SystemMetadata;
+        }
+        field(10077825; "Refusal Reason"; Text[250])
+        {
+            Caption = 'Refusal Reason', Comment = 'is-IS=Ástæða höfnunar';
+            DataClassification = CustomerContent;
+            ToolTip = 'Specifies the sanitized reason Maventa gave for refusing the approved call.', Comment = 'is-IS=Tilgreinir hreinsaða ástæðu sem Maventa gaf fyrir höfnun samþykktrar aðgerðar.';
+            Editable = false;
+        }
+        field(10077826; "Outcome HTTP Status"; Integer)
+        {
+            Caption = 'Outcome HTTP Status', Comment = 'is-IS=HTTP-staða niðurstöðu';
+            ToolTip = 'Specifies the HTTP status of the last approved provider call.', Comment = 'is-IS=Tilgreinir HTTP-stöðu síðustu samþykktu aðgerðar hjá þjónustuveitanda.';
+            Editable = false;
+        }
+        field(10077822; "Acknowledgement Method"; Enum "Maventa Ack Method ori")
+        {
+            Caption = 'Acknowledgement Method', Comment = 'is-IS=Aðferð staðfestingar';
+            ToolTip = 'Specifies what the person acknowledged: verified in the registry, or an invented test company that is not in the registry (Maventa Test environment only).', Comment = 'is-IS=Tilgreinir hvað einstaklingurinn staðfesti: athugað í skrá, eða tilbúið prófunarfyrirtæki sem er ekki í skránni (aðeins í prófunarumhverfi Maventa).';
             DataClassification = SystemMetadata;
         }
     }

@@ -101,6 +101,24 @@ table 10075927 "Maventa Company Link ori"
             DataClassification = SystemMetadata;
             ToolTip = 'Specifies the adopted of the company link.', Comment = 'is-IS=Tilgreinir gildið yfirtekið fyrir fyrirtækjatenginguna.';
         }
+        field(10077821; "Support Requested At"; DateTime)
+        {
+            Caption = 'Support Requested At', Comment = 'is-IS=Beiðni send til þjónustuvers';
+            DataClassification = SystemMetadata;
+            ToolTip = 'Specifies when a person marked the request to Maventa partner support as sent. Empty when the row is not waiting.', Comment = 'is-IS=Tilgreinir hvenær einstaklingur merkti beiðnina til þjónustuvers samstarfsaðila Maventa sem senda. Autt ef línan bíður ekki.';
+        }
+        field(10077822; "Support User Email"; Text[254])
+        {
+            Caption = 'Support User E-Mail', Comment = 'is-IS=Netfang notanda í beiðni';
+            DataClassification = EndUserIdentifiableInformation;
+            ToolTip = 'Specifies the e-mail of the Maventa user named in the request to partner support.', Comment = 'is-IS=Tilgreinir netfang Maventa-notandans sem nefndur er í beiðninni til þjónustuversins.';
+        }
+        field(10077823; "Own User Identity"; Boolean)
+        {
+            Caption = 'Own User Identity', Comment = 'is-IS=Eigin notandaauðkenning';
+            DataClassification = SystemMetadata;
+            ToolTip = 'Specifies that the company status is read with the key of the user that Maventa support added to the company.', Comment = 'is-IS=Tilgreinir að staða fyrirtækisins sé lesin með lykli notandans sem þjónustuver Maventa bætti við fyrirtækið.';
+        }
     }
     keys
     {
@@ -110,7 +128,7 @@ table 10075927 "Maventa Company Link ori"
         }
         key(PartnerProvider; "Partner Code", Environment, "Provider Company Id")
         {
-            Unique = true;
+            // Not unique: several customers may wait with a blank company id. The insert and update paths keep one link per company id.
         }
     }
 }

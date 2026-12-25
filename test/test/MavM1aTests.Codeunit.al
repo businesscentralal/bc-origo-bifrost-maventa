@@ -170,7 +170,7 @@ codeunit 99602 "Mav M1a Tests ori"
         CreateCustomer('S1');
         Enqueue(200, TokenNarrowTok, '');
         asserterror MaventaToken.TestConnection(false, 'S1');
-        Assert.ExpectedError('did not grant the requested scope global');
+        Assert.ExpectedError(ExpectedErrorText('did not grant the requested scope global', 'veitti ekki umbeðnu heimildina global'));
         AssertNoSecret(GetLastErrorText());
         Assert.AreEqual(1, CallCount, 'No account read after a refused token.');
         MaventaSetup.Get('S1');
@@ -188,7 +188,7 @@ codeunit 99602 "Mav M1a Tests ori"
         CreateCustomer('S2');
         Enqueue(200, TokenExtraTok, '');
         asserterror MaventaToken.GetToken(false, 'S2', 'global');
-        Assert.ExpectedError('granted scopes that were not requested (company:write)');
+        Assert.ExpectedError(ExpectedErrorText('granted scopes that were not requested (company:write)', 'veitti heimildir sem ekki var beðið um (company:write)'));
         MaventaSetup.Get('S2');
         Assert.AreEqual('', MaventaSetup."Token Scopes", 'A refused token is not cached.');
     end;
@@ -285,7 +285,7 @@ codeunit 99602 "Mav M1a Tests ori"
         Enqueue(302, TokenGlobalTok, '');
         Enqueue(200, TokenGlobalTok, '');
         asserterror MaventaToken.TestConnection(false, 'R1');
-        Assert.ExpectedError('redirect (HTTP 302)');
+        Assert.ExpectedError(ExpectedErrorText('redirect (HTTP 302)', 'framvísun (HTTP 302)'));
         Assert.AreEqual(1, CallCount, 'No retry and no follow-up call after a redirect answer.');
         MaventaSetup.Get('R1');
         Assert.AreEqual(0DT, MaventaSetup."Token Expires At", 'The redirect answer is not read or cached.');
@@ -320,7 +320,7 @@ codeunit 99602 "Mav M1a Tests ori"
         Enqueue(503, '', '0');
         Enqueue(200, TokenGlobalTok, '');
         asserterror MaventaToken.GetToken(false, 'R3', 'global');
-        Assert.ExpectedError('after 3 attempts');
+        Assert.ExpectedError(ExpectedErrorText('after 3 attempts', 'eftir 3 tilraunir'));
         Assert.AreEqual(3, CallCount, 'At most 3 attempts.');
     end;
 
@@ -334,7 +334,7 @@ codeunit 99602 "Mav M1a Tests ori"
         CreateCustomer('E1');
         Enqueue(400, ErrorWithTokenTok, '');
         asserterror MaventaToken.GetToken(false, 'E1', 'global');
-        Assert.ExpectedError('HTTP 400, code invalid_client');
+        Assert.ExpectedError(ExpectedErrorText('HTTP 400, code invalid_client', 'HTTP 400, kóði invalid_client'));
         AssertNoSecret(GetLastErrorText());
         Assert.AreEqual(1, CallCount, '400 is not retried.');
     end;
@@ -349,7 +349,7 @@ codeunit 99602 "Mav M1a Tests ori"
         CreateCustomer('E2');
         Enqueue(401, CodeIsTokenTok, '');
         asserterror MaventaToken.GetToken(false, 'E2', 'global');
-        Assert.ExpectedError('code none');
+        Assert.ExpectedError(ExpectedErrorText('code none', 'kóði enginn'));
         AssertNoSecret(GetLastErrorText());
     end;
 
@@ -375,25 +375,25 @@ codeunit 99602 "Mav M1a Tests ori"
         foreach Echo in Echoes do begin
             Enqueue(200, '{"access_token":"x","token_type":"bearer","expires_in":3600,"scope":"global company:write ' + Echo + '"}', '');
             asserterror MaventaToken.GetToken(false, 'XECHO', 'global');
-            Assert.ExpectedError('(company:write 1 unrecognized)');
+            Assert.ExpectedError(ExpectedErrorText('(company:write 1 unrecognized)', '(company:write 1 óþekkt)'));
             Assert.IsFalse(GetLastErrorText().Contains(Echo), 'An extra scope word does not echo the value.');
             foreach FieldName in Fields do begin
-                Assert.AreEqual('none', MaventaToken.SanitizedCode('{"' + FieldName + '":"' + Echo + '"}'), 'Single credential-shaped field is suppressed.');
+                Assert.AreEqual(ExpectedErrorText('none', 'enginn'), MaventaToken.SanitizedCode('{"' + FieldName + '":"' + Echo + '"}'), 'Single credential-shaped field is suppressed.');
                 Enqueue(400, '{"' + FieldName + '":"' + Echo + '"}', '');
                 asserterror MaventaToken.GetToken(false, 'XECHO', 'global');
-                Assert.ExpectedError('code none');
+                Assert.ExpectedError(ExpectedErrorText('code none', 'kóði enginn'));
                 Assert.IsFalse(GetLastErrorText().Contains(Echo), 'Customer token failure does not echo the value.');
                 MaventaToken.StoreKey(true, 'XECHO', false, SecretText.SecretStrSubstNo(UserKeyTok));
                 Enqueue(200, TokenGlobalTok, '');
                 Enqueue(400, '{"' + FieldName + '":"' + Echo + '"}', '');
                 asserterror MaventaToken.TestConnection(true, 'XECHO');
-                Assert.ExpectedError('code none');
+                Assert.ExpectedError(ExpectedErrorText('code none', 'kóði enginn'));
                 Assert.IsFalse(GetLastErrorText().Contains(Echo), 'Partner account failure does not echo the value.');
             end;
         end;
         Assert.AreEqual('invalid_client', MaventaToken.SanitizedCode('{"error":"invalid_client"}'), 'Recognized OAuth code is retained.');
-        Assert.AreEqual('none', MaventaToken.SanitizedCode('{"code":"provider_unknown_code"}'), 'Unknown provider codes are suppressed.');
-        Assert.AreEqual('lookup 2 unrecognized', MaventaToken.SafeScopeNames('lookup bift-a bift-b'), 'Only documented scope names are named.');
+        Assert.AreEqual(ExpectedErrorText('none', 'enginn'), MaventaToken.SanitizedCode('{"code":"provider_unknown_code"}'), 'Unknown provider codes are suppressed.');
+        Assert.AreEqual(ExpectedErrorText('lookup 2 unrecognized', 'lookup 2 óþekkt'), MaventaToken.SafeScopeNames('lookup bift-a bift-b'), 'Only documented scope names are named.');
     end;
 
     /// <summary>No Content-Length: ASCII exact boundary is accepted; one byte beyond it is refused.</summary>
@@ -445,7 +445,7 @@ codeunit 99602 "Mav M1a Tests ori"
             Headers.Add('Content-Length', '1');
         if TooLarge then begin
             asserterror MaventaHTTP.ReadBody(Response, Result);
-            Assert.ExpectedError('larger than the limit of 26214400 bytes');
+            Assert.ExpectedError(ExpectedErrorText('larger than the limit of 26214400 bytes', 'stærra en mörkin 26214400 bæti'));
             Assert.AreEqual('', Result, 'An oversized body is not returned.');
         end else begin
             MaventaHTTP.ReadBody(Response, Result);
@@ -483,11 +483,11 @@ codeunit 99602 "Mav M1a Tests ori"
         MaventaSetup.Modify(true);
         Commit();
         asserterror MaventaToken.TestConnection(false, 'P0');
-        Assert.ExpectedError('is not in the Test environment');
+        Assert.ExpectedError(ExpectedErrorText('is not in the Test environment', 'er ekki í Prófunarumhverfi'));
         Assert.AreEqual(0, CallCount, 'No HTTP outside Test.');
         MaventaSetup.Get('P0');
         asserterror MaventaSetup.Validate(Enabled, true);
-        Assert.ExpectedError('Production environment is not available yet');
+        Assert.ExpectedError(ExpectedErrorText('Production environment is not available yet', 'Raunumhverfið er ekki í boði ennþá'));
     end;
 
     /// <summary>Limits ruling: 30,000 ms and 10,485,760 bytes are accepted; zero, negative and higher values are refused.</summary>
@@ -503,16 +503,16 @@ codeunit 99602 "Mav M1a Tests ori"
         MaventaSetup.Validate("Timeout Milliseconds", 30000);
         MaventaSetup.Validate("Timeout Milliseconds", 1);
         asserterror MaventaSetup.Validate("Timeout Milliseconds", 0);
-        Assert.ExpectedError('between 1 and 30000');
+        Assert.ExpectedError(ExpectedErrorText('between 1 and 30000', 'á bilinu 1 til 30000'));
         asserterror MaventaSetup.Validate("Timeout Milliseconds", -1);
-        Assert.ExpectedError('between 1 and 30000');
+        Assert.ExpectedError(ExpectedErrorText('between 1 and 30000', 'á bilinu 1 til 30000'));
         asserterror MaventaSetup.Validate("Timeout Milliseconds", 30001);
-        Assert.ExpectedError('between 1 and 30000');
+        Assert.ExpectedError(ExpectedErrorText('between 1 and 30000', 'á bilinu 1 til 30000'));
         MaventaSetup.Validate("Max File Bytes", 10485760);
         asserterror MaventaSetup.Validate("Max File Bytes", 0);
-        Assert.ExpectedError('between 1 and 10485760');
+        Assert.ExpectedError(ExpectedErrorText('between 1 and 10485760', 'á bilinu 1 til 10485760'));
         asserterror MaventaSetup.Validate("Max File Bytes", 10485761);
-        Assert.ExpectedError('between 1 and 10485760');
+        Assert.ExpectedError(ExpectedErrorText('between 1 and 10485760', 'á bilinu 1 til 10485760'));
         Assert.AreEqual(26214400, MaventaHttp.MaxCallBytes(), 'Call limit 25 MiB.');
         Assert.IsTrue(MaventaHttp.IsAllowedUrl(Enum::"Maventa Environment ori"::Test, 'https://ax-stage.maventa.com/oauth2/token'), 'Fixed test host allowed.');
         Assert.IsFalse(MaventaHttp.IsAllowedUrl(Enum::"Maventa Environment ori"::Test, 'http://ax-stage.maventa.com/oauth2/token'), 'Plain HTTP refused.');
@@ -532,9 +532,9 @@ codeunit 99602 "Mav M1a Tests ori"
         MaventaSetup.Insert(true);
         MaventaSetup.Validate("Company Reference", CreateGuid());
         asserterror MaventaSetup.Validate(Enabled, true);
-        Assert.ExpectedError('Set User Key');
+        Assert.ExpectedError(ExpectedErrorText('Set User Key', 'Skrá notandalykil'));
         asserterror MaventaSetup.Rename('K2');
-        Assert.ExpectedError('cannot be renamed');
+        Assert.ExpectedError(ExpectedErrorText('cannot be renamed', 'Ekki er hægt að endurnefna'));
     end;
 
     // ---------------------------------------------------------------- AC1 / permission boundary
@@ -637,7 +637,7 @@ codeunit 99602 "Mav M1a Tests ori"
         Assert.IsTrue(Approval."Expires At" <= CurrentDateTime() + 900000, 'Expires within 15 minutes.');
         Assert.IsTrue(Approval."Expires At" > CurrentDateTime() + 890000, 'Expires after about 15 minutes.');
         asserterror ApprovalMgt.Consume(false, 'A1', 'Maventa.Test.Write', RequestId, CanonicalTok);
-        Assert.ExpectedError('has no valid approval');
+        Assert.ExpectedError(ExpectedErrorText('has no valid approval', 'hefur ekki gilda samþykkt'));
         ConfirmAnswer := true;
         ApprovalMgt.Approve(ApprovalId);
         Approval.Get(ApprovalId);
@@ -647,7 +647,7 @@ codeunit 99602 "Mav M1a Tests ori"
         Approval.Get(ApprovalId);
         Assert.AreEqual(Approval.State::Consumed, Approval.State, 'Consumed.');
         asserterror ApprovalMgt.Consume(false, 'A1', 'Maventa.Test.Write', RequestId, CanonicalTok);
-        Assert.ExpectedError('has no valid approval');
+        Assert.ExpectedError(ExpectedErrorText('has no valid approval', 'hefur ekki gilda samþykkt'));
     end;
 
     /// <summary>AC3 invalid: an approval needs a validated JSON request, an operation and a request id; nothing is created.</summary>
@@ -660,11 +660,11 @@ codeunit 99602 "Mav M1a Tests ori"
         SetPermissions('MAV Admin ori', '');
         CreateCustomer('A2');
         asserterror ApprovalMgt.CreatePending(false, 'A2', 'Maventa.Test.Write', CreateGuid(), 'x', 'not json');
-        Assert.ExpectedError('validated request as a JSON object');
+        Assert.ExpectedError(ExpectedErrorText('validated request as a JSON object', 'staðfesta beiðni sem JSON-hlut'));
         asserterror ApprovalMgt.CreatePending(false, 'A2', '', CreateGuid(), 'x', CanonicalTok);
-        Assert.ExpectedError('needs an operation');
+        Assert.ExpectedError(ExpectedErrorText('needs an operation', 'Samþykkt þarf aðgerð'));
         asserterror ApprovalMgt.CreatePending(false, 'NOPE', 'Maventa.Test.Write', CreateGuid(), 'x', CanonicalTok);
-        Assert.ExpectedError('No Maventa connection NOPE');
+        Assert.ExpectedError(ExpectedErrorText('No Maventa connection NOPE', 'Engin Maventa-tenging NOPE'));
         Approval.SetRange("Connection Code", 'A2');
         Assert.RecordIsEmpty(Approval);
     end;
@@ -683,7 +683,7 @@ codeunit 99602 "Mav M1a Tests ori"
         FirstId := ApprovalMgt.CreatePending(false, 'A3', 'Maventa.Test.Write', RequestId, 'x', CanonicalTok);
         Assert.AreEqual(FirstId, ApprovalMgt.CreatePending(false, 'A3', 'Maventa.Test.Write', RequestId, 'x', CanonicalTok), 'Same approval for a duplicate request.');
         asserterror ApprovalMgt.CreatePending(false, 'A3', 'Maventa.Test.Write', RequestId, 'x', ChangedCanonicalTok);
-        Assert.ExpectedError('with a different payload');
+        Assert.ExpectedError(ExpectedErrorText('with a different payload', 'með öðrum gögnum'));
     end;
 
     /// <summary>Person confirmation: a changed payload and changed credentials refuse the approved request.</summary>
@@ -702,10 +702,10 @@ codeunit 99602 "Mav M1a Tests ori"
         ApprovalMgt.Approve(ApprovalMgt.CreatePending(false, 'A4', 'Maventa.Test.Write', RequestId, 'x', CanonicalTok));
         Commit();
         asserterror ApprovalMgt.Consume(false, 'A4', 'Maventa.Test.Write', RequestId, ChangedCanonicalTok);
-        Assert.ExpectedError('does not match the approved payload');
+        Assert.ExpectedError(ExpectedErrorText('does not match the approved payload', 'passar ekki við samþykkt gögn'));
         MaventaToken.StoreKey(false, 'A4', true, SecretText.SecretStrSubstNo(VendorKeyTok + '-new'));
         asserterror ApprovalMgt.Consume(false, 'A4', 'Maventa.Test.Write', RequestId, CanonicalTok);
-        Assert.ExpectedError('credentials of connection A4 changed');
+        Assert.ExpectedError(ExpectedErrorText('credentials of connection A4 changed', 'Auðkenni tengingarinnar A4 breyttust'));
     end;
 
     /// <summary>Person confirmation: a rejected confirmation dialog leaves the approval pending.</summary>
@@ -723,7 +723,7 @@ codeunit 99602 "Mav M1a Tests ori"
         Commit();
         ConfirmAnswer := false;
         asserterror ApprovalMgt.Approve(ApprovalId);
-        Assert.ExpectedError('was not confirmed');
+        Assert.ExpectedError(ExpectedErrorText('was not confirmed', 'var ekki staðfest'));
         Approval.Get(ApprovalId);
         Assert.AreEqual(Approval.State::Pending, Approval.State, 'Still pending.');
     end;
@@ -746,7 +746,7 @@ codeunit 99602 "Mav M1a Tests ori"
         Commit();
         SetPermissions('MAV Admin ori', '');
         asserterror ApprovalMgt.Approve(ApprovalId);
-        Assert.ExpectedError('has expired');
+        Assert.ExpectedError(ExpectedErrorText('has expired', 'er útrunnin'));
     end;
 
     /// <summary>Generic write: the product set grants read only on approvals, so a direct state change is refused.</summary>
@@ -797,6 +797,14 @@ codeunit 99602 "Mav M1a Tests ori"
         AppRegistry.GetApps(TempApps);
         TempApps.SetRange("Setup Page Id", Page::"Maventa Setup ori");
         Assert.AreEqual(1, TempApps.Count(), 'Maventa Setup ori is registered once as a setup page.');
+    end;
+
+    // Keep the same semantic substring check in each session language.
+    local procedure ExpectedErrorText(EnglishText: Text; IcelandicText: Text): Text
+    begin
+        if GlobalLanguage() = 1039 then
+            exit(IcelandicText);
+        exit(EnglishText);
     end;
 
     // ---------------------------------------------------------------- helpers

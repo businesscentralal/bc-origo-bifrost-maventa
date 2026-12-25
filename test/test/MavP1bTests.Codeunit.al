@@ -28,6 +28,8 @@ codeunit 99605 "Mav P1b Tests ori"
         Paths: List of [Text];
         PublicParts: List of [Text];
         Calls: Integer;
+        TokenCompanies: List of [Guid];
+        TokenUsers: List of [Code[50]];
         Writes: Integer;
         ApprovedAtWrite: Integer;
         Bound: Boolean;
@@ -170,6 +172,43 @@ codeunit 99605 "Mav P1b Tests ori"
             SetRole('MAV PtnrAdmin ori');
             Cleanup();
         end;
+    end;
+
+    /// <summary>Issue #43: blank/shared keys keep partner sign-in; an explicit own-identity flag takes precedence.</summary>
+    [Test]
+    procedure Status_PartnerIdentityFallback()
+    var
+        Setup: Record "Maventa Partner Setup ori";
+        Link: Record "Maventa Company Link ori";
+        LinkId: Guid;
+        IdentityCase: Integer;
+    begin
+        foreach Lcid in Languages() do
+            for IdentityCase := 0 to 2 do begin
+                Initialize();
+                Setup.Get(PartnerCode);
+                LinkId := SeedLink(KennitalaTok, '');
+                PermissionsMock.Stop(); // Synthetic link variants only.
+                Link.Get(LinkId);
+                if IdentityCase = 0 then
+                    Link."User Secret Code" := '';
+                Link."Own User Identity" := IdentityCase = 2;
+                Link.Modify();
+                Commit();
+                PermissionsMock.Start();
+                SetRole('MAV PtnrRead ori');
+                Enqueue(200, TokenTok);
+                Enqueue(200, '{"company_state":"UNVERIFIED"}');
+                AssertSuccess(Dispatch(10076412, StatusRequest(LinkId)), 'Identity fallback status.');
+                Assert.AreEqual(1, TokenCompanies.Count(), 'One token request.');
+                if IdentityCase = 2 then
+                    Assert.AreEqual(Link."Provider Company Id", TokenCompanies.Get(1), 'Explicit own identity uses the linked company.')
+                else
+                    Assert.AreEqual(Setup."Partner Company Reference", TokenCompanies.Get(1), 'Blank/shared link key uses the partner company.');
+                Assert.AreEqual(Setup."User Secret Code", TokenUsers.Get(1), 'The sign-in uses the selected partner user reference.');
+                SetRole('MAV PtnrAdmin ori');
+                Cleanup();
+            end;
     end;
 
     /// <summary>AC2/AC4: single Activate uses the link context and company:write, sends one authorization, re-reads the status and stores the confirming person.</summary>
@@ -803,6 +842,110 @@ codeunit 99605 "Mav P1b Tests ori"
         Values.Add(1039);
     end;
 
+    /// <summary>Issue 37 AC1/2: single and two-row batch refusals store the same sanitized status/reason on each approval row.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Refusal_SingleBatchStatusReason()
+    var
+        AuthRequest: Record "Maventa Auth Request ori";
+        LinkIds: List of [Guid];
+        Status: Integer;
+        Batch: Integer;
+        Count: Integer;
+        FirstReason: Text;
+    begin
+        foreach Lcid in Languages() do
+            foreach Status in RefusalStatuses() do
+                for Batch := 0 to 1 do begin
+                    Initialize();
+                    Clear(LinkIds);
+                    LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
+                    if Batch = 1 then
+                        LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
+                    PrepareRow(LinkIds, AuthRequest);
+                    AuthRequest.SetRange("Link Id");
+                    AuthRequest.SetRange("Request Id", AuthRequest."Request Id");
+                    AuthRequest.FindSet();
+                    repeat
+                        Ack(AuthRequest);
+                        AuthMgt.ConfirmRow(AuthRequest);
+                    until AuthRequest.Next() = 0;
+                    Commit();
+                    Enqueue(200, TokenTok);
+                    Enqueue(Status, '{"code":"invalid_request","message":"authorization invalid x@example.invalid 1234-5678 abcdefghijklmnopqrstuvwx 00000000-0000-0000-0000-000000000111","details":["customer ' + CustomerNo + ' is wrong for x@example.invalid","authorization_method is missing for ' + RegistrationTok + ' bift-vendor-key-1"]}');
+                    GlobalLanguage(Lcid);
+                    if Batch = 1 then
+                        asserterror AuthMgt.ActivateBatch(AuthRequest)
+                    else
+                        asserterror AuthMgt.ActivateSingle(AuthRequest);
+                    Assert.IsTrue(GetLastErrorText().Contains('authorization invalid'), 'Sanitized reason reaches person.');
+                    AssertDetails(GetLastErrorText());
+                    Count := 0;
+                    FirstReason := '';
+                    AuthRequest.FindSet();
+                    repeat
+                        Count += 1;
+                        Assert.AreEqual(Status, AuthRequest."Outcome HTTP Status", 'Every row stores status.');
+                        Assert.IsTrue(AuthRequest."Refusal Reason".Contains('authorization invalid'), 'Every row stores reason.');
+                        AssertDetails(AuthRequest."Refusal Reason");
+                        Assert.IsFalse(AuthRequest."Refusal Reason".Contains('@') or AuthRequest."Refusal Reason".Contains('1234') or AuthRequest."Refusal Reason".Contains('abcdefghijkl'), 'No patterns.');
+                        if FirstReason <> '' then
+                            Assert.AreEqual(FirstReason, AuthRequest."Refusal Reason", 'Batch reason identical.');
+                        FirstReason := AuthRequest."Refusal Reason";
+                    until AuthRequest.Next() = 0;
+                    Assert.AreEqual(Batch + 1, Count, 'Both selected batch rows.');
+                    GlobalLanguage(1033);
+                    Cleanup();
+                end;
+    end;
+
+    /// <summary>AC2/Q2: a two-character customer number is a sent value and never reaches the person or the authorization row.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Refusal_ShortCustomerNumberRemoved()
+    var
+        AuthRequest: Record "Maventa Auth Request ori";
+        Customer: Record Customer;
+        LinkIds: List of [Guid];
+    begin
+        Initialize();
+        PermissionsMock.Stop(); // Synthetic fixture only: a two-character customer number.
+        Customer.Get(CustomerNo);
+        Customer.Rename('42');
+        CustomerNo := '42';
+        Commit();
+        PermissionsMock.Start();
+        SetRole('MAV PtnrAdmin ori');
+        LinkIds.Add(SeedLink(KennitalaTok, 'UNVERIFIED'));
+        PrepareRow(LinkIds, AuthRequest);
+        Ack(AuthRequest);
+        AuthMgt.ConfirmRow(AuthRequest);
+        Commit();
+        Enqueue(200, TokenTok);
+        Enqueue(400, '{"code":"invalid_request","message":"customer 42 is invalid"}');
+        asserterror AuthMgt.ActivateSingle(AuthRequest);
+        Assert.IsFalse(GetLastErrorText().Contains('42'), 'Customer number not shown to the person.');
+        AuthRequest.SetRecFilter();
+        AuthRequest.FindFirst();
+        Assert.AreEqual('invalid_request: customer *** is invalid', AuthRequest."Refusal Reason", 'Customer number not stored.');
+        Cleanup();
+    end;
+
+    local procedure AssertDetails(Value: Text)
+    begin
+        Assert.IsTrue(Value.Contains('; customer *** is wrong for ***; authorization_method is missing for ******'), 'Both details texts, cleaned: ' + Value);
+        Assert.IsFalse(Value.Contains(CustomerNo) or Value.Contains('410101') or Value.Contains('bift-vendor-key'), 'No echoed value in details.');
+    end;
+
+    local procedure RefusalStatuses() Values: List of [Integer]
+    begin
+        Values.Add(400);
+        Values.Add(401);
+        Values.Add(403);
+        Values.Add(409);
+        Values.Add(422);
+    end;
+
     local procedure Initialize()
     begin
         if not Bound then
@@ -1002,6 +1145,8 @@ codeunit 99605 "Mav P1b Tests ori"
 
     local procedure ResetCalls()
     begin
+        Clear(TokenCompanies);
+        Clear(TokenUsers);
         Clear(Statuses);
         Clear(Bodies);
         Clear(Methods);
@@ -1016,6 +1161,13 @@ codeunit 99605 "Mav P1b Tests ori"
     begin
         Statuses.Add(Status);
         Bodies.Add(Body);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Maventa Token ori", OnBeforeTokenRequest, '', false, false)]
+    local procedure ObserveTokenIdentity(CompanyReference: Guid; UserSecretCode: Code[50]; Scope: Text)
+    begin
+        TokenCompanies.Add(CompanyReference);
+        TokenUsers.Add(UserSecretCode);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Maventa HTTP ori", OnBeforeSendRequest, '', false, false)]
