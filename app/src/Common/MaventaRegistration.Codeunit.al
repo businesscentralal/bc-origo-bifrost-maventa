@@ -19,6 +19,7 @@ codeunit 10075920 "Maventa Registration ori"
         AppInfo: ModuleInfo;
     begin
         NavApp.GetCurrentModuleInfo(AppInfo);
-        AppRegistry.AddApp(Apps, AppInfo.Id(), CopyStr(AppInfo.Name(), 1, 250), Page::"Maventa Setup ori");
+        // HttpClient in app/src/Http/MaventaHTTP.Codeunit.al (Client.Send). Foundation licensing calls do not count.
+        AppRegistry.AddApp(Apps, AppInfo.Id(), CopyStr(AppInfo.Name(), 1, 250), Page::"Maventa Setup ori", true);
     end;
 }
