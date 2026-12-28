@@ -284,12 +284,13 @@ codeunit 99606 "Mav M2 Tests ori"
         foreach Lcid in Languages() do begin
             Initialize();
             Payload := '{"connectionCode":"' + ConnectionCode + '","networks":["PEPPOL"],"query":"Alpha","countries":["IS"]}';
-            Enqueue(400, '{"code":"invalid_parameters","details":["[country] is invalid","key 0f8fad5b-d9cb-469f-a165-70867728950e","name Alpha","see https://ax-stage.maventa.com/v1/lookup/receivers?name=Alpha&country=IS","or HTTP://validator-stage.maventa.com/doc"]}');
+            Enqueue(400, '{"code":"invalid_parameters","details":["[country] is invalid","key 0f8fad5b-d9cb-469f-a165-70867728950e","name Alpha","see https://ax-stage.maventa.com/v1/lookup/receivers?name=Alpha;country=IS","or HTTP://validator-stage.maventa.com/doc"]}');
             Text := RefusedText(1, Payload);
             Assert.IsTrue(Text.Contains('invalid_parameters; [country] is invalid; key ***; name ***; see ***; or ***'), 'Cleaned details: ' + Text);
             Assert.IsFalse(Text.Contains('0f8fad5b'), 'No key-like value.');
             Assert.IsFalse(Text.Contains('maventa.com'), 'No address.');
             Assert.IsFalse(Text.Contains('Alpha'), 'No sent value.');
+            Assert.IsFalse(Text.Contains('country='), 'No part of the address after a semicolon.');
             // A sent value inside the scheme must not hide the address from the cleaning.
             Enqueue(400, '{"code":"invalid_parameters","details":["see https://validator-stage.maventa.com/doc"]}');
             Text := RefusedText(1, Payload.Replace('Alpha', 'http'));

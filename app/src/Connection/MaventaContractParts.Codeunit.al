@@ -522,8 +522,8 @@ codeunit 10075969 "Maventa Contract Parts ori"
         if SentValues.Contains('countries') then
             SentValues.Remove('countries');
         ReasonText := Refusal.Reason(Body, Status, SentValues, '', false);
-        // The cleaning may already have replaced a part of the address with ***, also right after or inside the scheme.
-        ReasonText := Regex.Replace(ReasonText, '(?i)[^\s"''()\[\]<>]*://\S*|(?:https?|[^\s"''()\[\]<>]*\*{3}s?):\*{3}\S*', '***');
+        // The cleaning may already have replaced a part of the address with ***, also right after or inside the scheme. The semicolon between two details stays.
+        ReasonText := Regex.Replace(ReasonText, '(?i)[^\s"''()\[\]<>]*(?:://|(?:https?|\*{3}s?):\*{3})\S*?(?=;?(?:\s|$))', '***');
         exit(Refusal.Display(ReasonText, Status, true));
     end;
 
