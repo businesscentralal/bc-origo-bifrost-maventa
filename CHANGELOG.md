@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Fix #48: `Maventa.Receivers.Lookup` sends the country as `country=<code>`; before, every call with `countries` failed. `countries` takes exactly one code: more entries are refused with `InvalidParameter` before any call. When Maventa answers HTTP 400 with `invalid_parameters`, the receiver, endpoint and operator lookups say that Maventa refused a value and show its cleaned code and details. The Foundation Read and Full roles now include codeunit `Maventa Refusal ori`. Help and description of `Maventa.Endpoints.Lookup` say that an empty answer does not show whether a company can receive, and point to `Maventa.Receivers.Lookup`. No new objects.
+
 - Fix #45: an approval belongs to one connection record, not only to its code. Deleting a customer or partner connection closes its Pending and Approved approvals as **Expired**; finished approvals stay in the list. A connection that is created again with the same code cannot approve or use an approval of the deleted one, and nothing is sent to Maventa; the refusal says that the connection was deleted and created again (en-US/is-IS). `Maventa.Invoice.Send` refuses the same way when an unsent invoice of the deleted connection is prepared again. New field 10077825 `Connection SystemId` on table 10075930, no upgrade code: open approvals from before the update must be requested again. Test codeunit 99626 `Mav Appr Conn Tests ori`.
 
 - Fix #43: company status reads use the link's own stored user key when it differs from the partner key, including companies created before this fix. Partner-key links keep partner sign-in. Mocked creation, replay, public status and company-UUID tests assert the token identity; no data migration is needed.

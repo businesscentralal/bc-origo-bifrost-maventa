@@ -68,7 +68,7 @@ codeunit 99606 "Mav M2 Tests ori"
             Assert.AreEqual(4, Result.GetInteger('nextPage'), 'Full page: next page is page + 1.');
             Assert.AreEqual(1, Calls, 'One provider call.');
             Assert.AreEqual('GET', Methods.Get(1), 'GET.');
-            Assert.AreEqual('https://ax-stage.maventa.com/v1/lookup/receivers?network[]=PEPPOL&network[]=INTERNAL&name=Alpha&country[]=IS&page=3&per_page=2', Urls.Get(1), 'Exact path and query.');
+            Assert.AreEqual('https://ax-stage.maventa.com/v1/lookup/receivers?network[]=PEPPOL&network[]=INTERNAL&name=Alpha&country=IS&page=3&per_page=2', Urls.Get(1), 'Exact path and query.');
             Assert.IsFalse(Urls.Get(1).Contains('bid='), 'Never bid for a name search.');
             Assert.AreEqual('grant_type=client_credentials&scope=lookup', TokenScopes.Get(1), 'Scope lookup.');
             Result.WriteTo(Text);
@@ -94,6 +94,7 @@ codeunit 99606 "Mav M2 Tests ori"
             Result := Success(1, '{"connectionCode":"' + ConnectionCode + '","networks":["PEPPOL"],"query":"Alpha"}');
             Assert.IsFalse(Result.Contains('nextPage'), 'No pageSize: no nextPage.');
             Assert.AreEqual(2, Result.GetArray('receivers').Count(), 'Rows returned unchanged.');
+            Assert.AreEqual('https://ax-stage.maventa.com/v1/lookup/receivers?network[]=PEPPOL&name=Alpha', Urls.Get(2), 'No country when countries is left out.');
             Enqueue(200, ReceiversTok);
             Result := Success(1, '{"connectionCode":"' + ConnectionCode + '","networks":["PEPPOL"],"query":"Alpha","pageSize":2}');
             Assert.AreEqual(2, Result.GetInteger('nextPage'), 'Page defaults to 1.');
@@ -179,6 +180,161 @@ codeunit 99606 "Mav M2 Tests ori"
             Text := Refused(1, Payload);
             Assert.IsFalse(Text.Contains('PEPPOL'), 'No partial result.');
         end;
+    end;
+
+    /// <summary>#48 AC2: more than one entry in countries is refused first, with InvalidParameter and a translated next step, without a token request or a call.</summary>
+    [Test]
+    procedure Issue48_MoreThanOneCountryRefused()
+    var
+        Payloads: List of [Text];
+        NextSteps: List of [Text];
+        Errors: List of [Text];
+        Payload: Text;
+        Prefix: Text;
+        Result: JsonObject;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            Clear(Payloads);
+            Prefix := '{"connectionCode":"' + ConnectionCode + '","networks":["PEPPOL"],"query":"Alpha","countries":';
+            Payloads.Add(Prefix + '["IS","NO"]}');
+            Payloads.Add(Prefix + '["IS","IS"]}');
+            Payloads.Add(Prefix + '["IS","XX"]}');
+            Payloads.Add('{"countries":["IS",1],"unknown":true}');
+            foreach Payload in Payloads do begin
+                Clear(Result);
+                Result.ReadFrom(Refused(1, Payload));
+                Assert.AreEqual('InvalidParameter', Result.GetText('code'), 'Code: ' + Payload);
+                Assert.AreEqual('countries', Result.GetText('parameter'), 'Field: ' + Payload);
+                Assert.IsTrue(Result.GetText('error').Contains('countries') and Result.GetText('error').Contains('2'), 'Field and count in the text: ' + Payload);
+            end;
+            Errors.Add(Result.GetText('error'));
+            NextSteps.Add(Result.GetText('nextStep'));
+            Clear(Payloads);
+            Payloads.Add(Prefix + '[]}');
+            Payloads.Add(Prefix + '["XX"]}');
+            Payloads.Add(Prefix + '"IS"}');
+            foreach Payload in Payloads do begin
+                Clear(Result);
+                Result.ReadFrom(Refused(1, Payload));
+                Assert.AreEqual('BusinessCentralError', Result.GetText('code'), 'Other refusals keep their code: ' + Payload);
+            end;
+            Assert.AreEqual(0, Calls, 'No provider call.');
+            Assert.AreEqual(0, TokenScopes.Count(), 'No token request.');
+        end;
+        Assert.AreNotEqual('', NextSteps.Get(1), 'Next step.');
+        Assert.AreNotEqual(NextSteps.Get(1), NextSteps.Get(2), 'The next step is translated.');
+        Assert.AreNotEqual(Errors.Get(1), Errors.Get(2), 'The error is translated.');
+    end;
+
+    /// <summary>#48 AC2: the permission check comes before the count of countries.</summary>
+    [Test]
+    procedure Issue48_PermissionBeforeCountries()
+    var
+        Result: JsonObject;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            SetRole('MAV PtnrRead ori');
+            Clear(Result);
+            Result.ReadFrom(Refused(1, '{"connectionCode":"' + ConnectionCode + '","networks":["PEPPOL"],"query":"Alpha","countries":["IS","NO"]}'));
+            Assert.AreEqual('PermissionDenied', Result.GetText('code'), 'Permission first.');
+            Assert.AreEqual(0, Calls, 'No provider call.');
+        end;
+    end;
+
+    /// <summary>#48 AC3: HTTP 400 invalid_parameters says that a value was refused and shows Maventa's code and details in full, also for a user with only the Foundation Read role.</summary>
+    [Test]
+    procedure Issue48_InvalidParametersShowsDetails()
+    var
+        Texts: List of [Text];
+        Payloads: List of [Text];
+        Text: Text;
+        Kind: Integer;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            LowerPermissions.SetExactPermissionSet('BIFROST Read ori');
+            LowerPermissions.AddPermissionSet('BIFROST API ori');
+            LowerPermissions.AddPermissionSet('Maventa Test ori');
+            Clear(Payloads);
+            Payloads.Add('{"connectionCode":"' + ConnectionCode + '","networks":["PEPPOL"],"query":"Alpha","countries":["IS"]}');
+            Payloads.Add('{"connectionCode":"' + ConnectionCode + '","businessIds":["biz-1"],"country":"IS"}');
+            Payloads.Add('{"connectionCode":"' + ConnectionCode + '"}');
+            for Kind := 1 to 3 do begin
+                Enqueue(400, '{"code":"invalid_parameters","message":"Bad request","details":["[country] is invalid"]}');
+                Text := RefusedText(Kind, Payloads.Get(Kind));
+                Assert.IsTrue(Text.Contains('invalid_parameters: Bad request; [country] is invalid'), 'Code and details in full: ' + Text);
+                Assert.IsTrue(Text.Contains('HTTP 400'), 'Status: ' + Text);
+                Assert.AreEqual(Kind, Calls, 'Never retried.');
+                Texts.Add(Text);
+            end;
+        end;
+        for Kind := 1 to 3 do
+            Assert.AreNotEqual(Texts.Get(Kind), Texts.Get(Kind + 3), 'The error is translated.');
+    end;
+
+    /// <summary>#48 AC3: sent values, key-like values and web addresses in Maventa's details never show, whatever the cleaning did to the address first.</summary>
+    [Test]
+    procedure Issue48_InvalidParametersIsCleaned()
+    var
+        Payload: Text;
+        Text: Text;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            Payload := '{"connectionCode":"' + ConnectionCode + '","networks":["PEPPOL"],"query":"Alpha","countries":["IS"]}';
+            Enqueue(400, '{"code":"invalid_parameters","details":["[country] is invalid","key 0f8fad5b-d9cb-469f-a165-70867728950e","name Alpha","see https://ax-stage.maventa.com/v1/lookup/receivers?name=Alpha&country=IS","or HTTP://validator-stage.maventa.com/doc"]}');
+            Text := RefusedText(1, Payload);
+            Assert.IsTrue(Text.Contains('invalid_parameters; [country] is invalid; key ***; name ***; see ***; or ***'), 'Cleaned details: ' + Text);
+            Assert.IsFalse(Text.Contains('0f8fad5b'), 'No key-like value.');
+            Assert.IsFalse(Text.Contains('maventa.com'), 'No address.');
+            Assert.IsFalse(Text.Contains('Alpha'), 'No sent value.');
+            // A sent value inside the scheme must not hide the address from the cleaning.
+            Enqueue(400, '{"code":"invalid_parameters","details":["see https://validator-stage.maventa.com/doc"]}');
+            Text := RefusedText(1, Payload.Replace('Alpha', 'http'));
+            Assert.IsFalse(Text.Contains('maventa.com'), 'No address after a sent value in the scheme: ' + Text);
+            // The decision uses the raw code, also when a sent value is part of it and it cannot be shown.
+            Enqueue(400, '{"code":"invalid_parameters","details":["[country] is wrong"]}');
+            Text := RefusedText(1, Payload.Replace('Alpha', 'parameters'));
+            Assert.IsTrue(Text.EndsWith(': [country] is wrong'), 'Details without the code: ' + Text);
+            // Nothing readable, and other codes or statuses.
+            Enqueue(400, '{"code":"invalid_parameters"}');
+            Assert.IsTrue(RefusedText(1, Payload).EndsWith(': invalid_parameters'), 'Code without details.');
+            Enqueue(400, '{"code":"OTHER_CODE","details":["[country] is invalid"]}');
+            Text := RefusedText(1, Payload);
+            Assert.IsTrue(Text.Contains('OTHER_CODE') and not Text.Contains('[country]'), 'Another code keeps the old text: ' + Text);
+            Enqueue(404, '{"code":"invalid_parameters","details":["[country] is invalid"]}');
+            Text := RefusedText(1, Payload);
+            Assert.IsTrue(Text.Contains('404') and not Text.Contains('[country]'), 'Another status keeps the old text: ' + Text);
+        end;
+    end;
+
+    /// <summary>#48 AC5: the contract says one country, and the endpoint help and description point to the receiver lookup.</summary>
+    [Test]
+    procedure Issue48_HelpFollowsTheContract()
+    var
+        Receivers: Codeunit "Mav Receivers Lookup Impl ori";
+        Endpoints: Codeunit "Mav Endpoints Lookup Impl ori";
+        Chapter: JsonArray;
+        Text: Text;
+        Original: Integer;
+    begin
+        Receivers.GetParameters(Chapter);
+        Chapter.WriteTo(Text);
+        Assert.IsTrue(Text.Contains('Exactly one ISO 3166-1 alpha-2 code'), 'One country.');
+        Assert.IsFalse(Text.Contains('up to 50'), 'The old limit is gone.');
+        Receivers.GetErrors(Chapter);
+        Chapter.WriteTo(Text);
+        Assert.IsTrue(Text.Contains('InvalidParameter') and Text.Contains('invalid_parameters'), 'Receiver errors.');
+        Endpoints.GetNotes(Text);
+        Assert.IsTrue(Text.Contains('does not show whether the company can receive') and Text.Contains('Maventa.Receivers.Lookup'), 'Endpoint notes.');
+        Original := GlobalLanguage();
+        foreach Lcid in Languages() do begin
+            GlobalLanguage(Lcid);
+            Assert.IsTrue(Endpoints.GetDescription().Contains('Maventa.Receivers.Lookup'), 'Endpoint description.');
+        end;
+        GlobalLanguage(Original);
     end;
 
     /// <summary>AC1: endpoint lookup maps bid and sending, defaults sending to invoice and refuses invalid input before HTTP.</summary>
@@ -638,6 +794,15 @@ codeunit 99606 "Mav M2 Tests ori"
         Assert.IsTrue(Result.ReadFrom(Text), 'JSON response: ' + Text);
         Assert.AreEqual('Error', Result.GetText('status'), 'A structured refusal: ' + Text);
         Assert.IsTrue(Before <= Calls, 'Calls never decrease.');
+    end;
+
+    local procedure RefusedText(Kind: Integer; Payload: Text): Text
+    var
+        Result: JsonObject;
+    begin
+        Result.ReadFrom(Refused(Kind, Payload));
+        Assert.AreEqual('BusinessCentralError', Result.GetText('code'), 'The error code stays.');
+        exit(Result.GetText('error'));
     end;
 
     local procedure Dispatch(Kind: Integer; Payload: Text) ResponseText: Text

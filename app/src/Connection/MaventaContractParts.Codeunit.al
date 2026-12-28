@@ -30,6 +30,7 @@ codeunit 10075969 "Maventa Contract Parts ori"
         InputErr: Label 'The request must contain connectionCode (1 to 20 characters) and only the documented fields. Correct the request and try again.', Comment = 'is-IS=Beiðnin verður að innihalda connectionCode (1 til 20 stafi) og aðeins skjalfesta reiti. Leiðréttu beiðnina og reyndu aftur.';
         ApprovalErr: Label 'approvalId must be a nonempty UUID. Use the approval returned by the preparation request.', Comment = 'is-IS=approvalId verður að vera gilt UUID. Notaðu samþykktina sem undirbúningsbeiðnin skilaði.';
         ReadErr: Label 'Maventa read %1 failed (HTTP %2, code %3). Check the connection and its scopes, then read again later.', Comment = '%1 = fixed read path, %2 = status, %3 = sanitized code, is-IS=Maventa-lestur %1 mistókst (HTTP %2, kóði %3). Athugaðu tenginguna og heimildir hennar og lestu aftur síðar.';
+        LookupRefusedErr: Label 'Maventa refused a value in the lookup %1 (HTTP %2). Correct the request; the same request gets the same answer. Maventa answered: %3', Comment = '%1 = fixed read path, %2 = status, %3 = cleaned code and details, is-IS=Maventa hafnaði gildi í uppflettingunni %1 (HTTP %2). Leiðréttu beiðnina; óbreytt beiðni fær sama svar. Svar Maventa: %3';
         InvalidAnswerErr: Label 'Maventa read %1 returned an invalid answer. No partial result was returned. Read again later.', Comment = '%1 = fixed read path, is-IS=Maventa-lestur %1 skilaði ógildu svari. Engu hlutasvari var skilað. Lestu aftur síðar.';
         NotConfiguredErr: Label 'The Maventa connection is not enabled and complete. Complete Maventa Setup before linking.', Comment = 'is-IS=Maventa-tengingin er ekki virk og fullbúin. Ljúktu uppsetningu Maventa áður en þú tengir.';
         FieldErr: Label 'The field %1 is missing or not valid. Correct the request to match the contract and try again.', Comment = '%1 = field name, is-IS=Reiturinn %1 vantar eða er ógildur. Leiðréttu beiðnina þannig að hún passi við samninginn og reyndu aftur.';
@@ -470,10 +471,60 @@ codeunit 10075969 "Maventa Contract Parts ori"
     begin
         if not TryRead(Setup, AccessToken, FullPath, Status, Body) then
             Error(ReadErr, FixedPath, Status, 'none');
+        Rows := ParseRows(FixedPath, Status, Body);
+    end;
+
+    /// <summary>Reads a lookup list like ReadList; an HTTP 400 with the code invalid_parameters says that Maventa refused a value and shows its cleaned code and details.</summary>
+    /// <param name="Setup">The configured connection.</param>
+    /// <param name="AccessToken">The bearer token.</param>
+    /// <param name="FixedPath">The fixed path without query, used in errors.</param>
+    /// <param name="FullPath">The path with the encoded query.</param>
+    /// <param name="Request">The request; its values are removed from the provider text.</param>
+    /// <returns>JsonArray. The rows of the answer.</returns>
+    procedure ReadLookupList(Setup: Record "Maventa Setup ori"; AccessToken: SecretText; FixedPath: Text; FullPath: Text; Request: JsonObject) Rows: JsonArray
+    var
+        Body: Text;
+        Status: Integer;
+    begin
+        if not TryRead(Setup, AccessToken, FullPath, Status, Body) then
+            Error(ReadErr, FixedPath, Status, 'none');
+        if (Status = 400) and IsInvalidParameters(Body) then
+            Error(LookupRefusedErr, FixedPath, Status, LookupReason(Body, Status, Request));
+        Rows := ParseRows(FixedPath, Status, Body);
+    end;
+
+    local procedure ParseRows(FixedPath: Text; Status: Integer; Body: Text) Rows: JsonArray
+    begin
         if Status <> 200 then
             Error(ReadErr, FixedPath, Status, ProviderCode(Body));
         if not Rows.ReadFrom(Body) then
             Error(InvalidAnswerErr, FixedPath);
+    end;
+
+    /// <summary>Compares the raw code only; it is never shown from here.</summary>
+    local procedure IsInvalidParameters(Body: Text): Boolean
+    var
+        Answer: JsonObject;
+    begin
+        if Answer.ReadFrom(Body) then
+            exit(TextProperty(Answer, 'code') = 'invalid_parameters');
+    end;
+
+    local procedure LookupReason(Body: Text; Status: Integer; Request: JsonObject): Text
+    var
+        Refusal: Codeunit "Maventa Refusal ori";
+        Regex: Codeunit Regex;
+        SentValues: JsonObject;
+        ReasonText: Text;
+    begin
+        // A country code is not secret, and removing the sent IS would also blank the word "is" in Maventa's text.
+        SentValues := Request.Clone().AsObject();
+        if SentValues.Contains('countries') then
+            SentValues.Remove('countries');
+        ReasonText := Refusal.Reason(Body, Status, SentValues, '', false);
+        // The cleaning may already have replaced a part of the address with ***, also right after or inside the scheme.
+        ReasonText := Regex.Replace(ReasonText, '(?i)[^\s"''()\[\]<>]*://\S*|(?:https?|[^\s"''()\[\]<>]*\*{3}s?):\*{3}\S*', '***');
+        exit(Refusal.Display(ReasonText, Status, true));
     end;
 
     /// <summary>Sends the validation upload with the shared bounded retry policy; a failure returns false and leaves a sanitized last error.</summary>

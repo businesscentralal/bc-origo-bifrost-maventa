@@ -18,6 +18,8 @@ codeunit 10076413 "Mav Receivers Lookup Impl ori" implements "Msg Interface ori"
         TokenMgt: Codeunit "Maventa Token ori";
         DescriptionLbl: Label 'Look up Maventa receivers by name and network and return every candidate address.', Comment = 'is-IS=Fletta upp móttakendum í Maventa eftir nafni og neti og skila öllum mögulegum vistföngum.';
         CapabilityNextStepLbl: Label 'Assign the customer read capability (BIFROST MAVRead ori) to the user.', Comment = 'is-IS=Úthlutaðu notandanum viðskiptavinaheimild til lesturs (BIFROST MAVRead ori).';
+        OneCountryErr: Label 'The field countries takes one country, but the request has %1. Maventa looks up one country per call.', Comment = '%1 = number of entries, is-IS=Reiturinn countries tekur eitt land en beiðnin inniheldur %1. Maventa flettir upp einu landi í hverri beiðni.';
+        OneCountryNextStepLbl: Label 'Make one call per country, each with exactly one code in countries.', Comment = 'is-IS=Sendu eina beiðni fyrir hvert land, með nákvæmlega einum landskóða í countries í hverri beiðni.';
         KeywordsLbl: Label 'Maventa receiver lookup, recipient, address, network, Peppol, name search', Comment = 'is-IS=Maventa-uppflettiþjónusta móttakenda, móttakandi, vistfang, net, Peppol, nafnaleit';
 
     /// <summary>Checks the actual customer read capability before secrets or HTTP.</summary>
@@ -93,11 +95,17 @@ codeunit 10076413 "Mav Receivers Lookup Impl ori" implements "Msg Interface ori"
         ConnectionCode: Code[20];
         Page: Integer;
         PageSize: Integer;
+        CountryCount: Integer;
         HasPage: Boolean;
         HasPageSize: Boolean;
         AccessToken: SecretText;
     begin
         Request := Argument.GetRequestJson();
+        CountryCount := CountCountries(Request);
+        if CountryCount > 1 then begin
+            Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, StrSubstNo(OneCountryErr, CountryCount), 'countries', '', '', OneCountryNextStepLbl);
+            exit;
+        end;
         Parts.ValidateFieldNames(Request, '|connectionCode|networks|query|countries|page|pageSize|');
         ConnectionCode := Parts.ParseConnectionCode(Request);
         Parts.GetTextList(Request, 'networks', true, 1, 3, 1, 10, Networks);
@@ -109,7 +117,7 @@ codeunit 10076413 "Mav Receivers Lookup Impl ori" implements "Msg Interface ori"
             Seen.Add(Entry);
         end;
         Parts.GetText(Request, 'query', true, 4, 250, QueryText);
-        if Parts.GetTextList(Request, 'countries', false, 1, 50, 2, 2, Countries) then
+        if Parts.GetTextList(Request, 'countries', false, 1, 1, 2, 2, Countries) then
             foreach Entry in Countries do
                 if not Parts.IsCountry(Entry) then
                     Parts.RefuseField('countries');
@@ -122,13 +130,13 @@ codeunit 10076413 "Mav Receivers Lookup Impl ori" implements "Msg Interface ori"
             Path += 'network[]=' + Entry + '&';
         Path += 'name=' + Parts.QueryValue(QueryText);
         foreach Entry in Countries do
-            Path += '&country[]=' + Entry;
+            Path += '&country=' + Entry;
         if HasPage then
             Path += '&page=' + Format(Page, 0, 9);
         if HasPageSize then
             Path += '&per_page=' + Format(PageSize, 0, 9);
         AccessToken := TokenMgt.GetCustomerScopeToken(ConnectionCode, 'lookup');
-        Rows := Parts.ReadList(Setup, AccessToken, '/v1/lookup/receivers', Path);
+        Rows := Parts.ReadLookupList(Setup, AccessToken, '/v1/lookup/receivers', Path, Request);
 
         foreach Item in Rows do begin
             if not Item.IsObject() then
@@ -159,6 +167,16 @@ codeunit 10076413 "Mav Receivers Lookup Impl ori" implements "Msg Interface ori"
         Argument.SetResponseJson(Response);
     end;
 
+    /// <summary>Counts the entries before any other field check; another shape than a list is refused later.</summary>
+    local procedure CountCountries(Request: JsonObject): Integer
+    var
+        Value: JsonToken;
+    begin
+        if Request.Get('countries', Value) then
+            if Value.IsArray() then
+                exit(Value.AsArray().Count());
+    end;
+
     /// <summary>Returns the envelope chapter of the runtime contract.</summary>
     procedure GetEnvelope(var Envelope: JsonObject): Boolean
     begin
@@ -175,7 +193,7 @@ codeunit 10076413 "Mav Receivers Lookup Impl ori" implements "Msg Interface ori"
     /// <summary>Returns the parameters chapter of the runtime contract.</summary>
     procedure GetParameters(var Parameters: JsonArray): Boolean
     begin
-        Parameters.ReadFrom('[{"name":"connectionCode","type":"string","format":"code20","required":true,"description":"An enabled customer connection in this Business Central company; 1 to 20 characters."},{"name":"networks","type":"array","required":true,"description":"1 to 3 of PEPPOL, INTERNAL, EXTERNAL, without duplicates. Candidates of different networks are all returned, never merged."},{"name":"query","type":"string","required":true,"description":"Name search, 4 to 250 characters. Sent as name, never as bid."},{"name":"countries","type":"array","required":false,"description":"ISO 3166-1 alpha-2 codes, upper case, up to 50."},{"name":"page","type":"integer","required":false,"description":"1 or higher."},{"name":"pageSize","type":"integer","required":false,"description":"1 to 100. Sent as per_page."}]');
+        Parameters.ReadFrom('[{"name":"connectionCode","type":"string","format":"code20","required":true,"description":"An enabled customer connection in this Business Central company; 1 to 20 characters."},{"name":"networks","type":"array","required":true,"description":"1 to 3 of PEPPOL, INTERNAL, EXTERNAL, without duplicates. Candidates of different networks are all returned, never merged."},{"name":"query","type":"string","required":true,"description":"Name search, 4 to 250 characters. Sent as name, never as bid."},{"name":"countries","type":"array","required":false,"description":"Exactly one ISO 3166-1 alpha-2 code, upper case, when given. Maventa takes one country per call: make one call per country. Leave it out to search all countries."},{"name":"page","type":"integer","required":false,"description":"1 or higher."},{"name":"pageSize","type":"integer","required":false,"description":"1 to 100. Sent as per_page."}]');
         exit(true);
     end;
 
@@ -189,7 +207,7 @@ codeunit 10076413 "Mav Receivers Lookup Impl ori" implements "Msg Interface ori"
     /// <summary>Returns the errors chapter of the runtime contract.</summary>
     procedure GetErrors(var Errors: JsonArray): Boolean
     begin
-        Errors.ReadFrom('[{"code":"BusinessCentralError","when":"Invalid or unknown request field, unconfigured connection, refused or failed provider read, or an invalid provider answer. Refusals name the fixed path, HTTP status and a sanitized code. No partial result.","fix":"Correct the request or setup. 400 and 404 are never retried with unchanged input; 429, 500, 503 and timeouts were already retried up to three attempts, so try again later."},{"code":"PermissionDenied","when":"The caller lacks the customer read capability. No provider call.","fix":"Assign BIFROST MAVRead ori (or Foundation Read or Full)."}]');
+        Errors.ReadFrom('[{"code":"BusinessCentralError","when":"Invalid or unknown request field, unconfigured connection, refused or failed provider read, or an invalid provider answer. Refusals name the fixed path, the HTTP status and Maventa''s code when it is safe to show. For HTTP 400 with the code invalid_parameters the error says that Maventa refused a value and shows Maventa''s code, message and details, without sent values, keys and web addresses. No partial result.","fix":"Correct the request or setup. 400 and 404 are never retried with unchanged input; 429, 500, 503 and timeouts were already retried up to three attempts, so try again later."},{"code":"PermissionDenied","when":"The caller lacks the customer read capability. No provider call.","fix":"Assign BIFROST MAVRead ori (or Foundation Read or Full)."},{"code":"InvalidParameter","when":"countries has more than one entry, also when an entry is repeated or invalid. Checked before the other fields. No provider call.","fix":"Make one call per country, each with exactly one code in countries."}]');
         exit(true);
     end;
 
@@ -217,7 +235,7 @@ codeunit 10076413 "Mav Receivers Lookup Impl ori" implements "Msg Interface ori"
     /// <summary>Returns the workflow chapter of the runtime contract.</summary>
     procedure GetWorkflow(var Workflow: JsonObject): Boolean
     begin
-        Workflow.ReadFrom('{"text":"Search by name with one or more networks. Read all candidates; never select one automatically when networks differ. Use address as the recipient address. Follow nextPage until it is absent."}');
+        Workflow.ReadFrom('{"text":"Search by name with one or more networks. Read all candidates; never select one automatically when networks differ. Use address as the recipient address. Follow nextPage until it is absent. For several countries, make one call per country."}');
         exit(true);
     end;
 

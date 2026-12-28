@@ -90,7 +90,7 @@ codeunit 10076415 "Mav Operators List Impl ori" implements "Msg Interface ori", 
         ConnectionCode := Parts.ParseConnectionCode(Request);
         Parts.RequireConfigured(ConnectionCode, Setup);
         AccessToken := TokenMgt.GetCustomerScopeToken(ConnectionCode, 'lookup');
-        Rows := Parts.ReadList(Setup, AccessToken, '/v1/definitions/operators', '/v1/definitions/operators');
+        Rows := Parts.ReadLookupList(Setup, AccessToken, '/v1/definitions/operators', '/v1/definitions/operators', Request);
         foreach Item in Rows do begin
             if not Item.IsObject() then
                 Parts.RefuseInvalidAnswer('/v1/definitions/operators');
@@ -138,7 +138,7 @@ codeunit 10076415 "Mav Operators List Impl ori" implements "Msg Interface ori", 
     /// <summary>Returns the errors chapter of the runtime contract.</summary>
     procedure GetErrors(var Errors: JsonArray): Boolean
     begin
-        Errors.ReadFrom('[{"code":"BusinessCentralError","when":"Invalid or unknown request field, unconfigured connection, refused or failed provider read, or an invalid provider answer. Refusals name the fixed path, HTTP status and a sanitized code. No partial result.","fix":"Correct the request or setup. 400 and 404 are never retried with unchanged input; 429, 500, 503 and timeouts were already retried up to three attempts, so try again later."},{"code":"PermissionDenied","when":"The caller lacks the customer read capability. No provider call.","fix":"Assign BIFROST MAVRead ori (or Foundation Read or Full)."}]');
+        Errors.ReadFrom('[{"code":"BusinessCentralError","when":"Invalid or unknown request field, unconfigured connection, refused or failed provider read, or an invalid provider answer. Refusals name the fixed path, the HTTP status and Maventa''s code when it is safe to show. For HTTP 400 with the code invalid_parameters the error says that Maventa refused a value and shows Maventa''s code, message and details, without sent values, keys and web addresses. No partial result.","fix":"Correct the request or setup. 400 and 404 are never retried with unchanged input; 429, 500, 503 and timeouts were already retried up to three attempts, so try again later."},{"code":"PermissionDenied","when":"The caller lacks the customer read capability. No provider call.","fix":"Assign BIFROST MAVRead ori (or Foundation Read or Full)."}]');
         exit(true);
     end;
 
