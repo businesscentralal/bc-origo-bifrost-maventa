@@ -27,6 +27,7 @@ codeunit 99608 "Mav M3b Tests ori"
         StagingId: Guid;
         Lcid: Integer;
         Calls: Integer;
+        DocumentReads: Integer;
         Reads: Integer;
         Writes: Integer;
         RefusalBody: Text;
@@ -71,6 +72,36 @@ codeunit 99608 "Mav M3b Tests ori"
             Assert.AreEqual(1, Response.GetArray('actions').Count(), 'One action.');
             Assert.IsTrue(Response.GetObject('deliveredDocument').GetBoolean('available'), 'Document available.');
             Assert.AreEqual('application/xml', Response.GetObject('deliveredDocument').GetText('mimeType'), 'Typed metadata.');
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>Issue #50 AC29: Get on a received invoice without listed files still returns an empty files array.</summary>
+    [Test]
+    procedure Scenario_AC29_GetFilesUnchanged()
+    var
+        Response: JsonObject;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize('Get');
+            MissingFile := true;
+            Response := Dispatch('Get', Request, false);
+            Success(Response);
+            Assert.AreEqual(0, Response.GetArray('files').Count(), 'No listed files.');
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>Issue #50 AC30: Get never asks for the invoice document.</summary>
+    [Test]
+    procedure Scenario_AC30_GetNoDocumentRead()
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize('Get');
+            MissingFile := true;
+            Success(Dispatch('Get', Request, false));
+            Assert.AreEqual(2, Reads, 'Detail and actions only.');
+            Assert.AreEqual(0, DocumentReads, 'No return_format request.');
             Cleanup();
         end;
     end;
@@ -966,6 +997,7 @@ codeunit 99608 "Mav M3b Tests ori"
         MissingFile := false;
         InvalidAnswer := false;
         InvalidActions := false;
+        DocumentReads := 0;
         FailPostWriteRead := false;
         EmptyActions := false;
         ProviderState := 'FAILED';
@@ -1131,6 +1163,8 @@ codeunit 99608 "Mav M3b Tests ori"
             exit;
         end;
         LastPath := Url;
+        if Url.Contains('return_format') then
+            DocumentReads += 1;
         Unexpected := Unexpected or not Url.StartsWith('https://ax-stage.maventa.com/v1/invoices') or not HasToken;
         if Method = 'PUT' then begin
             Unexpected := Unexpected or (Reads <> 2) or (Mode <> 'Reroute');
@@ -1184,7 +1218,7 @@ codeunit 99608 "Mav M3b Tests ori"
             Body := FileBody;
             exit;
         end;
-        Invoice.ReadFrom('{"number":"X-M3B","status":"FAILED","received_at":"2026-12-01T00:00:00Z","created_at":"2026-12-01T00:00:00Z","date":"2026-12-01","date_due":"2026-12-31","sum":123.45,"sum_tax":23.45,"currency":"EUR","files":[{"id":"X-FILE","filename":"invoice.xml","mimetype":"application/xml","type":"ORIGINAL","href":"https://untrusted.invalid/secret"}],"message":"bift-m3b-access-token"}');
+        Invoice.ReadFrom('{"number":"X-M3B","status":"FAILED","received_at":"2026-12-01T00:00:00Z","created_at":"2026-12-01T00:00:00Z","date":"2026-12-01","date_due":"2026-12-31","sum":123.45,"sum_tax":23.45,"currency":"EUR","files":[{"id":"X-FILE","filename":"invoice.xml","mimetype":"application/xml","type":"ATTACHMENT","href":"https://untrusted.invalid/secret"}],"message":"bift-m3b-access-token"}');
         Invoice.Replace('status', ProviderState);
         if Writes > 0 then
             Invoice.Replace('status', 'PENDING');

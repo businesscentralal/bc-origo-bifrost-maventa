@@ -31,6 +31,8 @@ codeunit 10075969 "Maventa Contract Parts ori"
         ApprovalErr: Label 'approvalId must be a nonempty UUID. Use the approval returned by the preparation request.', Comment = 'is-IS=approvalId verður að vera gilt UUID. Notaðu samþykktina sem undirbúningsbeiðnin skilaði.';
         ReadErr: Label 'Maventa read %1 failed (HTTP %2, code %3). Check the connection and its scopes, then read again later.', Comment = '%1 = fixed read path, %2 = status, %3 = sanitized code, is-IS=Maventa-lestur %1 mistókst (HTTP %2, kóði %3). Athugaðu tenginguna og heimildir hennar og lestu aftur síðar.';
         InvalidAnswerErr: Label 'Maventa read %1 returned an invalid answer. No partial result was returned. Read again later.', Comment = '%1 = fixed read path, is-IS=Maventa-lestur %1 skilaði ógildu svari. Engu hlutasvari var skilað. Lestu aftur síðar.';
+        DocumentAnswerErr: Label 'Maventa did not return invoice %1 as an XML invoice or credit note (HTTP %2, content type %3). Nothing was imported for this invoice. Check the invoice in Maventa and repeat.', Comment = '%1 = invoice id, %2 = HTTP status, %3 = content type, is-IS=Maventa skilaði ekki reikningi %1 sem XML-reikningi eða kreditreikningi (HTTP %2, efnistegund %3). Ekkert var flutt inn fyrir þennan reikning. Athugaðu reikninginn í Maventa og endurtaktu.';
+        DocumentQueryTok: Label '?return_format=PEPPOLBIS30', Locked = true;
         NotConfiguredErr: Label 'The Maventa connection is not enabled and complete. Complete Maventa Setup before linking.', Comment = 'is-IS=Maventa-tengingin er ekki virk og fullbúin. Ljúktu uppsetningu Maventa áður en þú tengir.';
         FieldErr: Label 'The field %1 is missing or not valid. Correct the request to match the contract and try again.', Comment = '%1 = field name, is-IS=Reiturinn %1 vantar eða er ógildur. Leiðréttu beiðnina þannig að hún passi við samninginn og reyndu aftur.';
         UnknownFieldErr: Label 'The request contains a field that is not part of the contract. Remove it and try again.', Comment = 'is-IS=Beiðnin inniheldur reit sem er ekki hluti samningsins. Fjarlægðu hann og reyndu aftur.';
@@ -654,23 +656,60 @@ codeunit 10075969 "Maventa Contract Parts ori"
         end;
     end;
 
+    /// <summary>
+    /// Reads the invoice document itself (Peppol BIS 3.0 XML) for Receive and stages its exact bytes. The files list of an invoice
+    /// holds only attachments. Any answer that is not an XML invoice or credit note is refused before anything is staged.
+    /// </summary>
+    internal procedure StageInvoiceDocument(Setup: Record "Maventa Setup ori"; InvoiceId: Guid) Result: JsonObject
+    var
+        Blob: Codeunit "Temp Blob";
+        Id: Text;
+        ContentType: Text;
+        StatusCode: Integer;
+        AccessToken: SecretText;
+    begin
+        Id := LowerCase(Format(InvoiceId, 0, 4));
+        Http.CheckMaxFileBytes(Setup."Max File Bytes");
+        AccessToken := TokenMgt.GetCustomerScopeToken(Setup.Code, 'invoice:send invoice:receive');
+        Http.ReadInvoiceDocument(Setup, '/v1/invoices/' + Id + DocumentQueryTok, AccessToken, StatusCode, ContentType, Blob);
+        if StatusCode <> 200 then
+            Error(DocumentAnswerErr, Id, StatusCode, ContentType);
+        if not IsInvoiceXml(Blob) then
+            Error(DocumentAnswerErr, Id, StatusCode, ContentType);
+        exit(StageFile(Blob, Id + '.xml', 'application/xml'));
+    end;
+
+    local procedure StageFile(var Blob: Codeunit "Temp Blob"; FileName: Text; MimeType: Text) Result: JsonObject
+    var
+        Staging: Codeunit "Blob Staging ori";
+        Crypto: Codeunit "Cryptography Management";
+        Algorithm: Option MD5,SHA1,SHA256,SHA384,SHA512;
+        Input: InStream;
+        StagingId: Guid;
+        Hash: Text;
+    begin
+        Blob.CreateInStream(Input);
+        Hash := LowerCase(Crypto.GenerateHash(Input, Algorithm::SHA256));
+        Blob.CreateInStream(Input);
+        StagingId := Staging.Create(Input, CopyStr(FileName, 1, 250), CopyStr(MimeType, 1, 100), 'Maventa.Invoice.File');
+        Result.Add('stagingId', LowerCase(Format(StagingId, 0, 4)));
+        Result.Add('fileName', FileName);
+        Result.Add('contentType', MimeType);
+        Result.Add('byteSize', Blob.Length());
+        Result.Add('sha256', Hash);
+    end;
+
     /// <summary>Validates parent ownership before retrieving and staging exact binary bytes in the caller's company.</summary>
     procedure GetInvoiceFile(Request: JsonObject) Result: JsonObject
     var
         Setup: Record "Maventa Setup ori";
-        Staging: Codeunit "Blob Staging ori";
         Blob: Codeunit "Temp Blob";
-        Crypto: Codeunit "Cryptography Management";
-        Algorithm: Option MD5,SHA1,SHA256,SHA384,SHA512;
-        Input: InStream;
         ConnectionCode: Code[20];
         InvoiceId: Guid;
-        StagingId: Guid;
         FileId: Text;
         Path: Text;
         FileName: Text;
         MimeType: Text;
-        Hash: Text;
         Detail: JsonObject;
         File: JsonObject;
         Files: JsonArray;
@@ -708,15 +747,7 @@ codeunit 10075969 "Maventa Contract Parts ori"
             Error(ReadErr, '/v1/invoices/{id}/files/{file_id}', StatusCode, 'none');
         if Blob.Length() = 0 then
             RefuseInvalidAnswer('/v1/invoices/{id}/files/{file_id}');
-        Blob.CreateInStream(Input);
-        Hash := LowerCase(Crypto.GenerateHash(Input, Algorithm::SHA256));
-        Blob.CreateInStream(Input);
-        StagingId := Staging.Create(Input, CopyStr(FileName, 1, 250), MimeType, 'Maventa.Invoice.File');
-        Result.Add('stagingId', LowerCase(Format(StagingId, 0, 4)));
-        Result.Add('fileName', FileName);
-        Result.Add('contentType', MimeType);
-        Result.Add('byteSize', Blob.Length());
-        Result.Add('sha256', Hash);
+        exit(StageFile(Blob, FileName, MimeType));
     end;
 
     /// <summary>Prepares a payload-bound reroute; a person-approved invocation claims durably before fresh reads and one PUT.</summary>
@@ -1042,6 +1073,22 @@ codeunit 10075969 "Maventa Contract Parts ori"
         Value.WriteTo(Serialized);
         if Serialized.StartsWith('"') or not Evaluate(Result, Serialized, 9) then
             RefuseInvalidAnswer('/v1/invoices/{id}');
+    end;
+
+    local procedure IsInvoiceXml(var Blob: Codeunit "Temp Blob"): Boolean
+    var
+        Document: XmlDocument;
+        Root: XmlElement;
+        Input: InStream;
+    begin
+        if Blob.Length() = 0 then
+            exit(false);
+        Blob.CreateInStream(Input);
+        if not XmlDocument.ReadFrom(Input, Document) then
+            exit(false);
+        if not Document.GetRoot(Root) then
+            exit(false);
+        exit(Root.LocalName() in ['Invoice', 'CreditNote']);
     end;
 
     local procedure InvoiceFiles(Detail: JsonObject) Files: JsonArray

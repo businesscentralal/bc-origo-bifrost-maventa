@@ -2091,6 +2091,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=approvalId verður að vera gilt UUID. Notaðu samþykktina sem undirbúningsbeiðnin skilaði.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Contract Parts ori - NamedType ApprovalErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 584968970 - NamedType 3117937658" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa did not return invoice %1 as an XML invoice or credit note (HTTP %2, content type %3). Nothing was imported for this invoice. Check the invoice in Maventa and repeat.</source>
+          <target>Maventa skilaði ekki reikningi %1 sem XML-reikningi eða kreditreikningi (HTTP %2, efnistegund %3). Ekkert var flutt inn fyrir þennan reikning. Athugaðu reikninginn í Maventa og endurtaktu.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = invoice id, %2 = HTTP status, %3 = content type, is-IS=Maventa skilaði ekki reikningi %1 sem XML-reikningi eða kreditreikningi (HTTP %2, efnistegund %3). Ekkert var flutt inn fyrir þennan reikning. Athugaðu reikninginn í Maventa og endurtaktu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Contract Parts ori - NamedType DocumentAnswerErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 584968970 - NamedType 3555830849" size-unit="char" translate="yes" xml:space="preserve">
           <source>The field %1 is missing or not valid. Correct the request to match the contract and try again.</source>
           <target>Reiturinn %1 vantar eða er ógildur. Leiðréttu beiðnina þannig að hún passi við samninginn og reyndu aftur.</target>
@@ -2234,6 +2240,12 @@
           <target>Ekki tókst að staðfesta stærð svarsins frá Maventa. Svarinu var hafnað án þess að afkóða það.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Ekki tókst að staðfesta stærð svarsins frá Maventa. Svarinu var hafnað án þess að afkóða það.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa HTTP ori - NamedType UnknownBodySizeErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3424648364 - NamedType 2340731620" size-unit="char" translate="yes" xml:space="preserve">
+          <source>unknown</source>
+          <target>óþekkt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=óþekkt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa HTTP ori - NamedType UnknownTypeTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2708526388 - NamedType 2543350756" size-unit="char" translate="yes" xml:space="preserve">
           <source>Link this reachable Maventa company to the selected local customer? No company is created or authorized.</source>
@@ -2570,12 +2582,6 @@
           <target>Sendu annaðhvort invoiceIds eða glugga (from, to), ekki bæði, og að minnsta kosti eitt reikningsauðkenni ef invoiceIds er notað. Engu var veitt móttaka.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu annaðhvort invoiceIds eða glugga (from, to), ekki bæði, og að minnsta kosti eitt reikningsauðkenni ef invoiceIds er notað. Engu var veitt móttaka.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Receive Mgt ori - NamedType ModeErr</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3718112039 - NamedType 188265139" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The provider invoice has no file to import. The window is not completed and the cursor stays. Check the invoice in Maventa and repeat.</source>
-          <target>Reikningur þjónustuveitanda hefur enga skrá til að flytja inn. Glugganum er ekki lokið og bendillinn helst. Athugaðu reikninginn í Maventa og endurtaktu.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Reikningur þjónustuveitanda hefur enga skrá til að flytja inn. Glugganum er ekki lokið og bendillinn helst. Athugaðu reikninginn í Maventa og endurtaktu.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Receive Mgt ori - NamedType NoFilesErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3718112039 - NamedType 432560705" size-unit="char" translate="yes" xml:space="preserve">
           <source>The provider answer does not show this invoice as received (no valid received time). Nothing was imported for it. Use ids of received invoices.</source>

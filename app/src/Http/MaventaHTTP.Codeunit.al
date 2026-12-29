@@ -9,6 +9,7 @@ using System.Utilities;
 /// caching the answer and without a retry or follow-up call. Business Central cannot switch automatic redirects off, so this
 /// adapter refuses redirect answers; it cannot prove that the platform sent no redirect request (see .claude/CLAUDE.md).
 /// Retries happen only for 429, 500, 503 and transport failures of retryable (read) calls, at most 3 attempts.
+/// Only the invoice document read (ReadInvoiceDocument) gets every final HTTP answer back, with status and content type, instead of an error here.
 /// A request that Business Central refused because Allow HttpClient Requests is off for the app is refused at once with BlockedErr, without retry.
 /// A transport failure reports "timeout" only when the measured time reached the timeout; a faster failure reports "no connection".
 /// Credentials and response bodies are never written to an error, a log or telemetry.
@@ -23,6 +24,8 @@ codeunit 10075951 "Maventa HTTP ori"
     var
         TestHostTok: Label 'https://ax-stage.maventa.com', Locked = true;
         ProductionHostTok: Label 'https://ax.maventa.com', Locked = true;
+        UnknownTypeTxt: Label 'unknown', Comment = 'is-IS=óþekkt';
+        TypeCharsTok: Label 'abcdefghijklmnopqrstuvwxyz0123456789!#$&^_.+-', Locked = true;
         BillingTestHostTok: Label 'https://bling-stage.maventa.com', Locked = true;
         BillingTestOnlyErr: Label 'Billing reports are available only in the Test environment until the production release of Bifrost Maventa.', Comment = 'is-IS=Reikningsskýrslur eru aðeins í boði í Prófunarumhverfi þar til útgáfa Bifrost Maventa í raunumhverfi liggur fyrir.';
         ValidatorTestHostTok: Label 'https://validator-stage.maventa.com', Locked = true;
@@ -276,9 +279,10 @@ codeunit 10075951 "Maventa HTTP ori"
     local procedure SendTypedContent(HostUrl: Text; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; ContentType: Text; var BinaryBody: Codeunit "Temp Blob"; var StatusCode: Integer; var ResponseText: Text) : Integer
     var
         Download: Codeunit "Temp Blob";
+        AnswerType: Text;
     begin
         exit(SendContentCore(HostUrl, Method, Path, FormBody, HasBody, AccessToken, HasToken, TimeoutMs, Retryable,
-            PublicBodyPart, ContentType, BinaryBody, StatusCode, ResponseText, false, 0, Download));
+            PublicBodyPart, ContentType, BinaryBody, StatusCode, ResponseText, false, 0, Download, false, AnswerType));
     end;
 
     /// <summary>Retrieves bounded binary content on a fixed invoice path, preserving every byte.</summary>
@@ -287,10 +291,67 @@ codeunit 10075951 "Maventa HTTP ori"
         BinaryBody: Codeunit "Temp Blob";
         Empty: SecretText;
         ResponseText: Text;
+        AnswerType: Text;
     begin
         CheckMaxFileBytes(Setup."Max File Bytes");
         SendContentCore(BaseUrl(Setup.Environment), 'GET', Path, Empty, false, AccessToken, true, Setup."Timeout Milliseconds", true,
-            '', '', BinaryBody, StatusCode, ResponseText, true, Setup."Max File Bytes", File);
+            '', '', BinaryBody, StatusCode, ResponseText, true, Setup."Max File Bytes", File, false, AnswerType);
+    end;
+
+    /// <summary>
+    /// Reads an invoice document like ReadInvoiceFile, but hands every final HTTP answer back to the caller with its status and
+    /// safe content type. The body is read only for status 200.
+    /// </summary>
+    internal procedure ReadInvoiceDocument(Setup: Record "Maventa Setup ori"; Path: Text; AccessToken: SecretText; var StatusCode: Integer; var ContentType: Text; var File: Codeunit "Temp Blob")
+    var
+        BinaryBody: Codeunit "Temp Blob";
+        Empty: SecretText;
+        ResponseText: Text;
+        AnswerType: Text;
+    begin
+        CheckMaxFileBytes(Setup."Max File Bytes");
+        Clear(File);
+        SendContentCore(BaseUrl(Setup.Environment), 'GET', Path, Empty, false, AccessToken, true, Setup."Timeout Milliseconds", true,
+            '', '', BinaryBody, StatusCode, ResponseText, true, Setup."Max File Bytes", File, true, AnswerType);
+        ContentType := SafeContentType(AnswerType);
+    end;
+
+    /// <summary>Keeps only a well-formed type/subtype of at most 100 characters; anything else is reported as unknown.</summary>
+    local procedure SafeContentType(Value: Text): Text
+    var
+        Result: Text;
+        Parts: List of [Text];
+    begin
+        if Value.Contains(';') then
+            Value := CopyStr(Value, 1, StrPos(Value, ';') - 1);
+        Result := LowerCase(Value.Trim());
+        if StrLen(Result) > 100 then
+            exit(UnknownTypeTxt);
+        Parts := Result.Split('/');
+        if Parts.Count() <> 2 then
+            exit(UnknownTypeTxt);
+        if (Parts.Get(1) = '') or (Parts.Get(2) = '') then
+            exit(UnknownTypeTxt);
+        if DelChr(Parts.Get(1) + Parts.Get(2), '=', TypeCharsTok) <> '' then
+            exit(UnknownTypeTxt);
+        exit(Result);
+    end;
+
+    local procedure RawContentType(Response: HttpResponseMessage) Result: Text
+    var
+        Headers: HttpHeaders;
+        Values: List of [Text];
+        Value: Text;
+    begin
+        Response.Content.GetHeaders(Headers);
+        if not Headers.Contains('Content-Type') then
+            exit;
+        Headers.GetValues('Content-Type', Values);
+        foreach Value in Values do
+            if Result = '' then
+                Result := Value
+            else
+                Result += ',' + Value;
     end;
 
     /// <summary>Issues one approved reroute PUT; the transport never retries a write.</summary>
@@ -314,7 +375,7 @@ codeunit 10075951 "Maventa HTTP ori"
             '', 'application/json', StatusCode, ResponseText);
     end;
 
-    local procedure SendContentCore(HostUrl: Text; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; ContentType: Text; var BinaryBody: Codeunit "Temp Blob"; var StatusCode: Integer; var ResponseText: Text; DownloadBinary: Boolean; MaxFileBytes: Integer; var Download: Codeunit "Temp Blob") Requests: Integer
+    local procedure SendContentCore(HostUrl: Text; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; ContentType: Text; var BinaryBody: Codeunit "Temp Blob"; var StatusCode: Integer; var ResponseText: Text; DownloadBinary: Boolean; MaxFileBytes: Integer; var Download: Codeunit "Temp Blob"; ReturnFinalAnswer: Boolean; var AnswerType: Text) Requests: Integer
     var
         BinaryStream: InStream;
         Client: HttpClient;
@@ -327,6 +388,7 @@ codeunit 10075951 "Maventa HTTP ori"
         LastAnswer: Text;
         MockBody: Text;
         MockRetryAfter: Text;
+        MockContentType: Text;
         Sent: Boolean;
         Handled: Boolean;
         FailureHandled: Boolean;
@@ -369,8 +431,9 @@ codeunit 10075951 "Maventa HTTP ori"
 
             Requests += 1;
             Handled := false;
+            MockContentType := '';
             SendStart := CurrentDateTime();
-            OnBeforeSendRequest(Method, Url, PublicBodyPart, HasToken, Sent, StatusCode, MockBody, MockRetryAfter, Handled);
+            OnBeforeSendRequest(Method, Url, PublicBodyPart, HasToken, Sent, StatusCode, MockBody, MockRetryAfter, MockContentType, Handled);
             if not Handled then begin
                 Sent := Client.Send(Request, Response);
                 if Sent then begin
@@ -380,15 +443,24 @@ codeunit 10075951 "Maventa HTTP ori"
                 end;
             end;
             if Sent then begin
-                if (StatusCode >= 300) and (StatusCode <= 399) then
+                if ReturnFinalAnswer then
+                    if Handled then
+                        AnswerType := MockContentType
+                    else
+                        AnswerType := RawContentType(Response);
+                if (StatusCode >= 300) and (StatusCode <= 399) then begin
+                    if ReturnFinalAnswer then
+                        exit(Requests);
                     Error(RedirectRefusedErr, StatusCode);
+                end;
                 LastAnswer := Format(StatusCode);
                 if not (Retryable and IsRetryableStatus(StatusCode)) then begin
                     if Handled then
                         Response.Content.WriteFrom(MockBody);
-                    if DownloadBinary then
-                        ReadBinaryBody(Response, MaxFileBytes, Download)
-                    else
+                    if DownloadBinary then begin
+                        if (not ReturnFinalAnswer) or (StatusCode = 200) then
+                            ReadBinaryBody(Response, MaxFileBytes, Download);
+                    end else
                         ReadBody(Response, ResponseText);
                     exit(Requests);
                 end;
@@ -411,9 +483,14 @@ codeunit 10075951 "Maventa HTTP ori"
                     Error(UnavailableErr, Attempt, LastAnswer);
             end;
 
-            if Attempt < MaxAttempts() then
+            if Attempt < MaxAttempts() then begin
+                if ReturnFinalAnswer and Sent and (RetryAfterSeconds > MaxRetryAfterSeconds()) then
+                    exit(Requests);
                 Wait(RetryAfterSeconds, Attempt);
+            end;
         end;
+        if ReturnFinalAnswer and Sent then
+            exit(Requests);
         Error(UnavailableErr, MaxAttempts(), LastAnswer);
     end;
 
@@ -560,9 +637,10 @@ codeunit 10075951 "Maventa HTTP ori"
     /// <param name="StatusCode">The simulated HTTP status.</param>
     /// <param name="Body">The simulated answer body.</param>
     /// <param name="RetryAfter">The simulated Retry-After header value.</param>
+    /// <param name="ContentType">The simulated Content-Type header value; empty means no header.</param>
     /// <param name="Handled">Set to true when the subscriber answered.</param>
     [InternalEvent(false)]
-    local procedure OnBeforeSendRequest(Method: Text; Url: Text; PublicBodyPart: Text; HasToken: Boolean; var Sent: Boolean; var StatusCode: Integer; var Body: Text; var RetryAfter: Text; var Handled: Boolean)
+    local procedure OnBeforeSendRequest(Method: Text; Url: Text; PublicBodyPart: Text; HasToken: Boolean; var Sent: Boolean; var StatusCode: Integer; var Body: Text; var RetryAfter: Text; var ContentType: Text; var Handled: Boolean)
     begin
     end;
 

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Fix #50: `Maventa.Invoice.Receive` reads the invoice document with `return_format=PEPPOLBIS30` and imports it as the main attachment; the listed files follow as attachments and an empty list is no longer an error. An answer that is not an XML invoice or credit note is refused with the invoice id, HTTP status and content type before anything is imported. `Maventa.Invoice.Get` help says that `files` holds attachments only. No new objects.
+
 - Fix #45: an approval belongs to one connection record, not only to its code. Deleting a customer or partner connection closes its Pending and Approved approvals as **Expired**; finished approvals stay in the list. A connection that is created again with the same code cannot approve or use an approval of the deleted one, and nothing is sent to Maventa; the refusal says that the connection was deleted and created again (en-US/is-IS). `Maventa.Invoice.Send` refuses the same way when an unsent invoice of the deleted connection is prepared again. New field 10077825 `Connection SystemId` on table 10075930, no upgrade code: open approvals from before the update must be requested again. Test codeunit 99626 `Mav Appr Conn Tests ori`.
 
 - Fix #43: company status reads use the link's own stored user key when it differs from the partner key, including companies created before this fix. Partner-key links keep partner sign-in. Mocked creation, replay, public status and company-UUID tests assert the token identity; no data migration is needed.
