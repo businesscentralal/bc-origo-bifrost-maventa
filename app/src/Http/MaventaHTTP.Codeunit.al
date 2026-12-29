@@ -316,12 +316,17 @@ codeunit 10075951 "Maventa HTTP ori"
         ContentType := SafeContentType(AnswerType);
     end;
 
-    /// <summary>Keeps only a well-formed type/subtype of at most 100 characters; anything else is reported as unknown.</summary>
+    /// <summary>
+    /// Keeps only a well-formed type/subtype of at most 100 characters; anything else is reported as unknown. A comma means several
+    /// header values, so it is checked before the parameters are cut off.
+    /// </summary>
     local procedure SafeContentType(Value: Text): Text
     var
         Result: Text;
         Parts: List of [Text];
     begin
+        if Value.Contains(',') then
+            exit(UnknownTypeTxt);
         if Value.Contains(';') then
             Value := CopyStr(Value, 1, StrPos(Value, ';') - 1);
         Result := LowerCase(Value.Trim());
@@ -337,21 +342,22 @@ codeunit 10075951 "Maventa HTTP ori"
         exit(Result);
     end;
 
+    /// <summary>Joins all Content-Type values with a comma, also empty ones, so that several values stay visible to SafeContentType.</summary>
     local procedure RawContentType(Response: HttpResponseMessage) Result: Text
     var
         Headers: HttpHeaders;
         Values: List of [Text];
-        Value: Text;
+        Index: Integer;
     begin
         Response.Content.GetHeaders(Headers);
         if not Headers.Contains('Content-Type') then
             exit;
         Headers.GetValues('Content-Type', Values);
-        foreach Value in Values do
-            if Result = '' then
-                Result := Value
-            else
-                Result += ',' + Value;
+        for Index := 1 to Values.Count() do begin
+            if Index > 1 then
+                Result += ',';
+            Result += Values.Get(Index);
+        end;
     end;
 
     /// <summary>Issues one approved reroute PUT; the transport never retries a write.</summary>

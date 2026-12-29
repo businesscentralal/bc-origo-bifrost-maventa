@@ -711,6 +711,8 @@ codeunit 99609 "Mav M4 Tests ori"
         Longest := 'application/' + PadStr('', 88, 'x');
         Unsafe.Add('text/<bift-unsafe>');
         Unsafe.Add('text/xml, application/json');
+        Unsafe.Add('application/xml; charset=utf-8,application/json');
+        Unsafe.Add('application/xml; charset=utf-8, application/xml; charset=utf-8');
         Unsafe.Add('text /xml');
         Unsafe.Add('text/xml/more');
         Unsafe.Add('textxml');
