@@ -1498,9 +1498,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Endpoints Lookup Impl ori - NamedType CapabilityNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1105240688 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Look up the sending options Maventa offers for one to ten business ids.</source>
-          <target>Fletta upp sendingarmöguleikum sem Maventa býður fyrir eitt til tíu viðskiptakenni.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Fletta upp sendingarmöguleikum sem Maventa býður fyrir eitt til tíu viðskiptakenni.</note>
+          <source>Look up the sending options Maventa offers for one to ten business ids. An empty answer does not show whether a company can receive; use Maventa.Receivers.Lookup for that.</source>
+          <target>Fletta upp sendingarmöguleikum sem Maventa býður fyrir eitt til tíu viðskiptakenni. Tómt svar sýnir ekki hvort fyrirtæki geti tekið á móti; notaðu Maventa.Receivers.Lookup til þess.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Fletta upp sendingarmöguleikum sem Maventa býður fyrir eitt til tíu viðskiptakenni. Tómt svar sýnir ekki hvort fyrirtæki geti tekið á móti; notaðu Maventa.Receivers.Lookup til þess.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Endpoints Lookup Impl ori - NamedType DescriptionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1105240688 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
@@ -1748,6 +1748,18 @@
           <target>Maventa-uppflettiþjónusta móttakenda, móttakandi, vistfang, net, Peppol, nafnaleit</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Maventa-uppflettiþjónusta móttakenda, móttakandi, vistfang, net, Peppol, nafnaleit</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Receivers Lookup Impl ori - NamedType KeywordsLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1776340066 - NamedType 3069155331" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The field countries takes one country, but the request has %1. Maventa looks up one country per call.</source>
+          <target>Reiturinn countries tekur eitt land en beiðnin inniheldur %1. Maventa flettir upp einu landi í hverri beiðni.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of entries, is-IS=Reiturinn countries tekur eitt land en beiðnin inniheldur %1. Maventa flettir upp einu landi í hverri beiðni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Receivers Lookup Impl ori - NamedType OneCountryErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1776340066 - NamedType 3501373261" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Make one call per country, each with exactly one code in countries.</source>
+          <target>Sendu eina beiðni fyrir hvert land, með nákvæmlega einum landskóða í countries í hverri beiðni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu eina beiðni fyrir hvert land, með nákvæmlega einum landskóða í countries í hverri beiðni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Receivers Lookup Impl ori - NamedType OneCountryNextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3924107118 - NamedType 2454344001" size-unit="char" translate="yes" xml:space="preserve">
           <source>Assign the customer capability of this type.</source>
@@ -2114,6 +2126,12 @@
           <target>Skráin tilheyrir ekki þessum reikningi. Lestu skrár reikningsins og notaðu eitt auðkenni þeirra.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Skráin tilheyrir ekki þessum reikningi. Lestu skrár reikningsins og notaðu eitt auðkenni þeirra.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Contract Parts ori - NamedType InvoiceFileErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 584968970 - NamedType 3623909443" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa refused a value in the lookup %1 (HTTP %2). Correct the request; the same request gets the same answer. Maventa answered: %3</source>
+          <target>Maventa hafnaði gildi í uppflettingunni %1 (HTTP %2). Leiðréttu beiðnina; óbreytt beiðni fær sama svar. Svar Maventa: %3</target>
+          <note from="Developer" annotates="general" priority="2">%1 = fixed read path, %2 = status, %3 = cleaned code and details, is-IS=Maventa hafnaði gildi í uppflettingunni %1 (HTTP %2). Leiðréttu beiðnina; óbreytt beiðni fær sama svar. Svar Maventa: %3</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Contract Parts ori - NamedType LookupRefusedErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 584968970 - NamedType 2753774760" size-unit="char" translate="yes" xml:space="preserve">
           <source>The Maventa connection is not enabled and complete. Complete Maventa Setup before linking.</source>

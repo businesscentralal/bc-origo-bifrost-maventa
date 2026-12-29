@@ -16,7 +16,7 @@ codeunit 10076414 "Mav Endpoints Lookup Impl ori" implements "Msg Interface ori"
     var
         Parts: Codeunit "Maventa Contract Parts ori";
         TokenMgt: Codeunit "Maventa Token ori";
-        DescriptionLbl: Label 'Look up the sending options Maventa offers for one to ten business ids.', Comment = 'is-IS=Fletta upp sendingarmöguleikum sem Maventa býður fyrir eitt til tíu viðskiptakenni.';
+        DescriptionLbl: Label 'Look up the sending options Maventa offers for one to ten business ids. An empty answer does not show whether a company can receive; use Maventa.Receivers.Lookup for that.', Comment = 'is-IS=Fletta upp sendingarmöguleikum sem Maventa býður fyrir eitt til tíu viðskiptakenni. Tómt svar sýnir ekki hvort fyrirtæki geti tekið á móti; notaðu Maventa.Receivers.Lookup til þess.';
         CapabilityNextStepLbl: Label 'Assign the customer read capability (BIFROST MAVRead ori) to the user.', Comment = 'is-IS=Úthlutaðu notandanum viðskiptavinaheimild til lesturs (BIFROST MAVRead ori).';
         KeywordsLbl: Label 'Maventa endpoint lookup, business id, sending options, invoice', Comment = 'is-IS=Maventa-uppflettiþjónusta endapunkta, viðskiptakenni, sendingarmöguleikar, reikningur';
 
@@ -116,7 +116,7 @@ codeunit 10076414 "Mav Endpoints Lookup Impl ori" implements "Msg Interface ori"
         if Country <> '' then
             Path += '&country=' + Country;
         AccessToken := TokenMgt.GetCustomerScopeToken(ConnectionCode, 'lookup');
-        Rows := Parts.ReadList(Setup, AccessToken, '/v1/lookup/endpoints', Path);
+        Rows := Parts.ReadLookupList(Setup, AccessToken, '/v1/lookup/endpoints', Path, Request);
 
         foreach Item in Rows do begin
             if not Item.IsObject() then
@@ -167,14 +167,14 @@ codeunit 10076414 "Mav Endpoints Lookup Impl ori" implements "Msg Interface ori"
     /// <summary>Returns the response chapter of the runtime contract.</summary>
     procedure GetResponse(var Response: JsonObject): Boolean
     begin
-        Response.ReadFrom('{"contentType":"text/json","fields":[{"name":"status","type":"string","description":"Success."},{"name":"endpoints","type":"array","description":"One row per answered business id.","children":[{"name":"businessId","type":"string","description":"The business id (bid) of the row."},{"name":"sending","type":"array","description":"Sending options as reported."}]}]}');
+        Response.ReadFrom('{"contentType":"text/json","fields":[{"name":"status","type":"string","description":"Success."},{"name":"endpoints","type":"array","description":"One row per answered business id. An empty list does not show whether a company can receive.","children":[{"name":"businessId","type":"string","description":"The business id (bid) of the row."},{"name":"sending","type":"array","description":"Sending options as reported."}]}]}');
         exit(true);
     end;
 
     /// <summary>Returns the errors chapter of the runtime contract.</summary>
     procedure GetErrors(var Errors: JsonArray): Boolean
     begin
-        Errors.ReadFrom('[{"code":"BusinessCentralError","when":"Invalid or unknown request field, unconfigured connection, refused or failed provider read, or an invalid provider answer. Refusals name the fixed path, HTTP status and a sanitized code. No partial result.","fix":"Correct the request or setup. 400 and 404 are never retried with unchanged input; 429, 500, 503 and timeouts were already retried up to three attempts, so try again later."},{"code":"PermissionDenied","when":"The caller lacks the customer read capability. No provider call.","fix":"Assign BIFROST MAVRead ori (or Foundation Read or Full)."}]');
+        Errors.ReadFrom('[{"code":"BusinessCentralError","when":"Invalid or unknown request field, unconfigured connection, refused or failed provider read, or an invalid provider answer. Refusals name the fixed path, the HTTP status and Maventa''s code when it is safe to show. For HTTP 400 with the code invalid_parameters the error says that Maventa refused a value and shows Maventa''s code, message and details, without sent values, keys and web addresses. No partial result.","fix":"Correct the request or setup. 400 and 404 are never retried with unchanged input; 429, 500, 503 and timeouts were already retried up to three attempts, so try again later."},{"code":"PermissionDenied","when":"The caller lacks the customer read capability. No provider call.","fix":"Assign BIFROST MAVRead ori (or Foundation Read or Full)."}]');
         exit(true);
     end;
 
@@ -195,14 +195,14 @@ codeunit 10076414 "Mav Endpoints Lookup Impl ori" implements "Msg Interface ori"
     /// <summary>Returns the related chapter of the runtime contract.</summary>
     procedure GetRelated(var Related: JsonArray): Boolean
     begin
-        Related.ReadFrom('[{"name":"Maventa.Receivers.Lookup","useInsteadWhen":"Find receivers by name and read their electronic address."}]');
+        Related.ReadFrom('[{"name":"Maventa.Receivers.Lookup","useInsteadWhen":"Find out whether a company can receive: find receivers by name and read their electronic address."}]');
         exit(true);
     end;
 
     /// <summary>Returns the workflow chapter of the runtime contract.</summary>
     procedure GetWorkflow(var Workflow: JsonObject): Boolean
     begin
-        Workflow.ReadFrom('{"text":"Send up to ten business ids. This is a sending-option lookup, not a receiver electronic-address lookup."}');
+        Workflow.ReadFrom('{"text":"Send up to ten business ids. This is a sending-option lookup, not a receiver electronic-address lookup. To find out whether a company can receive, use Maventa.Receivers.Lookup."}');
         exit(true);
     end;
 
@@ -216,14 +216,14 @@ codeunit 10076414 "Mav Endpoints Lookup Impl ori" implements "Msg Interface ori"
     /// <summary>Returns the overview chapter of the runtime contract.</summary>
     procedure GetOverview(var Overview: Text): Boolean
     begin
-        Overview := 'Look up the sending options of up to ten business ids. It does not return a receiver address.';
+        Overview := 'Look up the sending options of up to ten business ids. It does not return a receiver address and does not show whether a company can receive; use Maventa.Receivers.Lookup for that.';
         exit(true);
     end;
 
     /// <summary>Returns the notes chapter of the runtime contract.</summary>
     procedure GetNotes(var Notes: Text): Boolean
     begin
-        Notes := 'Reads retry only 429, 500, 503 and timeouts, at most three attempts. An empty answer is a successful empty list. Unknown provider fields are ignored.';
+        Notes := 'Reads retry only 429, 500, 503 and timeouts, at most three attempts. An empty answer is a successful empty list. It does not show whether the company can receive: active receivers can be missing from the answer. Use Maventa.Receivers.Lookup for that question. Unknown provider fields are ignored.';
         exit(true);
     end;
 }

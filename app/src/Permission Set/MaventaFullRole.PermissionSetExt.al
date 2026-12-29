@@ -21,6 +21,7 @@ permissionsetextension 10075923 "Maventa Full Role ori" extends "BIFROST Full or
         codeunit "Mav Doc Validate Impl ori" = X,
         codeunit "Maventa Contract Parts ori" = X,
         codeunit "Maventa HTTP ori" = X,
+        codeunit "Maventa Refusal ori" = X,
         codeunit "Maventa Token ori" = X,
         table "Maventa Approval ori" = X,
         tabledata "Maventa Approval ori" = R,
