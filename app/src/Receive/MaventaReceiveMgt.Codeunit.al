@@ -41,7 +41,6 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         ModeErr: Label 'Send either invoiceIds or a window (from, to), not both, and at least one invoice id when invoiceIds is used. Nothing was received.', Comment = 'is-IS=Sendu annaðhvort invoiceIds eða glugga (from, to), ekki bæði, og að minnsta kosti eitt reikningsauðkenni ef invoiceIds er notað. Engu var veitt móttaka.';
         ApprovalMismatchErr: Label 'The approval belongs to another window or id list. A receive approval covers exactly one immutable window or id list. Prepare a new request.', Comment = 'is-IS=Samþykktin tilheyrir öðrum glugga eða reikningalista. Samþykkt móttöku nær yfir nákvæmlega einn óbreytanlegan glugga eða lista. Útbúðu nýja beiðni.';
         LeaseErr: Label 'Another receive is running for this connection. Wait for it to finish and repeat this request.', Comment = 'is-IS=Önnur móttaka er í gangi fyrir þessa tengingu. Bíddu eftir að hún ljúki og endurtaktu beiðnina.';
-        NoFilesErr: Label 'The provider invoice has no file to import. The window is not completed and the cursor stays. Check the invoice in Maventa and repeat.', Comment = 'is-IS=Reikningur þjónustuveitanda hefur enga skrá til að flytja inn. Glugganum er ekki lokið og bendillinn helst. Athugaðu reikninginn í Maventa og endurtaktu.';
         StagedErr: Label 'A staged file is missing or does not match. Nothing was imported for this invoice. Repeat the request.', Comment = 'is-IS=Vistuð skrá vantar eða passar ekki. Engu var flutt inn fyrir þennan reikning. Endurtaktu beiðnina.';
         NotReceivedErr: Label 'The provider answer does not show this invoice as received (no valid received time). Nothing was imported for it. Use ids of received invoices.', Comment = 'is-IS=Svar þjónustuveitanda sýnir ekki að þessi reikningur hafi verið móttekinn (enginn gildur móttökutími). Ekkert var flutt inn fyrir hann. Notaðu auðkenni móttekinna reikninga.';
         OwnSentErr: Label 'The invoice id belongs to a document sent from this company, not to a received one. Use ids of received invoices.', Comment = 'is-IS=Reikningsauðkennið tilheyrir skjali sem var sent úr þessu fyrirtæki en ekki móttekið. Notaðu auðkenni móttekinna reikninga.';
@@ -187,8 +186,8 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         if ReceivedAt = 0DT then
             Error(NotReceivedErr);
         Detail.Get('files', Files);
-        if Files.AsArray().Count() = 0 then
-            Error(NoFilesErr);
+        // The invoice document comes first, so it is the main attachment; the files list holds only attachments and may be empty.
+        Staged.Add(Parts.StageInvoiceDocument(Setup, InvoiceId));
         foreach Item in Files.AsArray() do begin
             Clear(FileRequest);
             FileRequest.Add('connectionCode', Setup.Code);
