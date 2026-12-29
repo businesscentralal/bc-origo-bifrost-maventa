@@ -278,6 +278,8 @@ codeunit 99606 "Mav M2 Tests ori"
     [Test]
     procedure Issue48_InvalidParametersIsCleaned()
     var
+        Queries: List of [Text];
+        Query: Text;
         Payload: Text;
         Text: Text;
     begin
@@ -291,10 +293,23 @@ codeunit 99606 "Mav M2 Tests ori"
             Assert.IsFalse(Text.Contains('maventa.com'), 'No address.');
             Assert.IsFalse(Text.Contains('Alpha'), 'No sent value.');
             Assert.IsFalse(Text.Contains('country='), 'No part of the address after a semicolon.');
-            // A sent value inside the scheme must not hide the address from the cleaning.
-            Enqueue(400, '{"code":"invalid_parameters","details":["see https://validator-stage.maventa.com/doc"]}');
-            Text := RefusedText(1, Payload.Replace('Alpha', 'http'));
-            Assert.IsFalse(Text.Contains('maventa.com'), 'No address after a sent value in the scheme: ' + Text);
+            // A sent value that is a part of the address or overlaps it must not hide the rest of the address from the cleaning.
+            Clear(Queries);
+            Queries.Add('http');
+            Queries.Add('s://');
+            Queries.Add('https:');
+            Queries.Add('HTTPS://');
+            Queries.Add('://validator');
+            Queries.Add('s://validator-stage.maventa.com');
+            foreach Query in Queries do begin
+                Enqueue(400, '{"code":"invalid_parameters","message":"Read https://validator-stage.maventa.com/msg","details":["see https://validator-stage.maventa.com/doc","or http:\/\/validator-stage.maventa.com\/doc; now"]}');
+                Text := RefusedText(1, Payload.Replace('Alpha', Query));
+                Assert.IsTrue(Text.EndsWith(': invalid_parameters: Read ***; see ***; or ***; now'), 'Whole addresses are removed for the query ' + Query + ': ' + Text);
+            end;
+            // The rest of a sent value that contains an address does not show either.
+            Enqueue(400, '{"code":"invalid_parameters","details":["name Alpha https://alpha.example/doc Beta is invalid"]}');
+            Text := RefusedText(1, Payload.Replace('Alpha', 'Alpha https://alpha.example/doc Beta'));
+            Assert.IsTrue(Text.EndsWith(': invalid_parameters; name *** is invalid'), 'The whole sent value is removed: ' + Text);
             // The decision uses the raw code, also when a sent value is part of it and it cannot be shown.
             Enqueue(400, '{"code":"invalid_parameters","details":["[country] is wrong"]}');
             Text := RefusedText(1, Payload.Replace('Alpha', 'parameters'));

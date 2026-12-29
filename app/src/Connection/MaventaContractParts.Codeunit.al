@@ -513,18 +513,54 @@ codeunit 10075969 "Maventa Contract Parts ori"
     local procedure LookupReason(Body: Text; Status: Integer; Request: JsonObject): Text
     var
         Refusal: Codeunit "Maventa Refusal ori";
-        Regex: Codeunit Regex;
+        Answer: JsonObject;
         SentValues: JsonObject;
-        ReasonText: Text;
+        AddressFreeBody: Text;
     begin
+        // Web addresses go first: the cleaning of sent values can remove a part of the scheme, and the rest of the address would then stay.
+        Answer.ReadFrom(Body);
+        WithoutAddresses(Answer).WriteTo(AddressFreeBody);
         // A country code is not secret, and removing the sent IS would also blank the word "is" in Maventa's text.
         SentValues := Request.Clone().AsObject();
         if SentValues.Contains('countries') then
             SentValues.Remove('countries');
-        ReasonText := Refusal.Reason(Body, Status, SentValues, '', false);
-        // The cleaning may already have replaced a part of the address with ***, also right after or inside the scheme. The semicolon between two details stays.
-        ReasonText := Regex.Replace(ReasonText, '(?i)[^\s"''()\[\]<>]*(?:://|(?:https?|\*{3}s?):\*{3})\S*?(?=;?(?:\s|$))', '***');
-        exit(Refusal.Display(ReasonText, Status, true));
+        // A sent value with an address in it now stands in the answer without that address; it is removed in that form too.
+        SentValues.Add('withoutAddresses', WithoutAddresses(SentValues));
+        exit(Refusal.Display(Refusal.Reason(AddressFreeBody, Status, SentValues, '', false), Status, true));
+    end;
+
+    /// <summary>Copies an object with every web address in its texts and lists of texts replaced with ***.</summary>
+    local procedure WithoutAddresses(Source: JsonObject) Result: JsonObject
+    var
+        Entries: JsonArray;
+        Entry: JsonToken;
+        Value: JsonToken;
+        Name: Text;
+    begin
+        foreach Name in Source.Keys() do begin
+            Source.Get(Name, Value);
+            if Value.IsArray() then begin
+                Clear(Entries);
+                foreach Entry in Value.AsArray() do
+                    if IsTextToken(Entry) then
+                        Entries.Add(RemoveAddresses(Entry.AsValue().AsText()))
+                    else
+                        Entries.Add(Entry.Clone());
+                Result.Add(Name, Entries);
+            end else
+                if IsTextToken(Value) then
+                    Result.Add(Name, RemoveAddresses(Value.AsValue().AsText()))
+                else
+                    Result.Add(Name, Value.Clone());
+        end;
+    end;
+
+    local procedure RemoveAddresses(Value: Text): Text
+    var
+        Regex: Codeunit Regex;
+    begin
+        // A semicolon after the address stays.
+        exit(Regex.Replace(Value, '[^\s"''()\[\]<>]*://\S*?(?=;?(?:\s|$))', '***'));
     end;
 
     /// <summary>Sends the validation upload with the shared bounded retry policy; a failure returns false and leaves a sanitized last error.</summary>
