@@ -45,6 +45,7 @@ codeunit 99609 "Mav M4 Tests ori"
         ConfirmAnswer: Boolean;
         Request: JsonObject;
         CallLog: List of [Text];
+
     /// <summary>AC1: the owner defaults Disabled; Disabled and OtherIntegration refuse with zero HTTP.</summary>
     [Test]
     procedure Scenario_AC01_OwnerRefusals()
