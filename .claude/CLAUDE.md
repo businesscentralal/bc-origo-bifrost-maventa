@@ -215,3 +215,8 @@ Approved-call refusals use the shared sanitizer; read/sign-in SanitizedCode is u
 
 | Table 10075930 field | 10077825 | Connection SystemId |
 | Test codeunit | 99626 | Mav Appr Conn Tests ori |
+
+## Refused acknowledgments (issue #52)
+
+| Table 10075928 field | 10077829 | Refusal Reason |
+| Test codeunit | 99627 | Mav Ack Tests ori |

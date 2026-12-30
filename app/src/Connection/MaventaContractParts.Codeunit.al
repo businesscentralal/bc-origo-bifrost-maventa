@@ -719,7 +719,7 @@ codeunit 10075969 "Maventa Contract Parts ori"
         Invoice.Add('totals', Totals);
         Invoice.Add('currency', InvoiceCurrency(Detail));
         Files := InvoiceFiles(Detail);
-        ActionRows := InvoiceActions(Setup, AccessToken, Path);
+        ActionRows := InvoiceActions(Setup, AccessToken, Path, '');
         Result.Add('invoice', Invoice);
         Result.Add('actions', ActionRows);
         Result.Add('files', Files);
@@ -950,7 +950,7 @@ codeunit 10075969 "Maventa Contract Parts ori"
         Detail := Read(Setup, AccessToken, Path);
         ProviderInvoiceId(Detail, LowerCase(Format(InvoiceId, 0, 4)));
         ProviderState := InvoiceState(Detail);
-        ActionRows := InvoiceActions(Setup, AccessToken, Path);
+        ActionRows := InvoiceActions(Setup, AccessToken, Path, '');
         foreach Item in ActionRows do begin
             InvoiceAction := Item.AsObject();
             Evaluate(HappenedAt, InvoiceAction.GetText('happenedAt'), 9);
@@ -1228,7 +1228,32 @@ codeunit 10075969 "Maventa Contract Parts ori"
             RefuseInvalidAnswer('/v1/invoices/{id}/files');
     end;
 
-    local procedure InvoiceActions(Setup: Record "Maventa Setup ori"; AccessToken: SecretText; Path: Text) ActionRows: JsonArray
+    /// <summary>
+    /// True when the invoice actions show that the received invoice is marked as handled. The default read leaves out actions of type INFO,
+    /// so they are asked for when the first read does not show it. A failed or invalid read raises an error and never means "not handled".
+    /// </summary>
+    internal procedure IsMarkedHandled(Setup: Record "Maventa Setup ori"; InvoiceId: Guid): Boolean
+    var
+        AccessToken: SecretText;
+        Path: Text;
+    begin
+        AccessToken := TokenMgt.GetCustomerScopeToken(Setup.Code, 'invoice:send invoice:receive');
+        Path := '/v1/invoices/' + LowerCase(Format(InvoiceId, 0, 4));
+        if HasHandledAction(InvoiceActions(Setup, AccessToken, Path, '')) then
+            exit(true);
+        exit(HasHandledAction(InvoiceActions(Setup, AccessToken, Path, '&type[]=INFO')));
+    end;
+
+    local procedure HasHandledAction(ActionRows: JsonArray): Boolean
+    var
+        Item: JsonToken;
+    begin
+        foreach Item in ActionRows do
+            if Item.AsObject().GetText('key') = 'action_marked_as_handled' then
+                exit(true);
+    end;
+
+    local procedure InvoiceActions(Setup: Record "Maventa Setup ori"; AccessToken: SecretText; Path: Text; TypeFilter: Text) ActionRows: JsonArray
     var
         Rows: JsonArray;
         Item: JsonToken;
@@ -1236,7 +1261,7 @@ codeunit 10075969 "Maventa Contract Parts ori"
         InvoiceAction: JsonObject;
         Value: Text;
     begin
-        Rows := ReadList(Setup, AccessToken, '/v1/invoices/{id}/actions', Path + '/actions?channel_details_version=1');
+        Rows := ReadList(Setup, AccessToken, '/v1/invoices/{id}/actions', Path + '/actions?channel_details_version=1' + TypeFilter);
         foreach Item in Rows do begin
             if not Item.IsObject() then
                 RefuseInvalidAnswer('/v1/invoices/{id}/actions');

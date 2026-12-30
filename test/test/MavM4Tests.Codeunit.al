@@ -1368,8 +1368,11 @@ codeunit 99609 "Mav M4 Tests ori"
         Unexpected := Unexpected or (Method <> 'GET');
         if Url.Contains('/actions?') then begin
             Body := '[{"type":"RECEIVED","channel":"EINVOICE","key":"action_incoming_receive","happened_at":"2026-12-01T00:00:00Z"}]';
-            if HandledAction then
-                Body := '[{"type":"INFO","channel":"EINVOICE","key":"action_marked_as_handled","happened_at":"2026-12-02T00:00:00Z"},{"type":"RECEIVED","channel":"EINVOICE","key":"action_incoming_receive","happened_at":"2026-12-01T00:00:00Z"}]';
+            if Url.EndsWith('&type[]=INFO') then
+                if HandledAction then
+                    Body := '[{"type":"INFO","channel":"EINVOICE","key":"action_marked_as_handled","happened_at":"2026-12-02T00:00:00Z"}]'
+                else
+                    Body := '[]';
             exit;
         end;
         if Url.Contains('return_format') then begin
