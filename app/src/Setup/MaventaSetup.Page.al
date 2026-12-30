@@ -39,7 +39,6 @@ page 10075933 "Maventa Setup ori"
                 }
                 field(Enabled; Rec.Enabled) { }
                 field("Receiving Owner"; Rec."Receiving Owner") { }
-                field("Acknowledge Enabled"; Rec."Acknowledge Enabled") { }
                 field("Max File Bytes"; Rec."Max File Bytes") { }
                 field("Timeout Milliseconds"; Rec."Timeout Milliseconds") { }
                 field("Credential Revision"; Rec."Credential Revision") { }

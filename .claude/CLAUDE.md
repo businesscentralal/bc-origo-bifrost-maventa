@@ -216,7 +216,6 @@ Approved-call refusals use the shared sanitizer; read/sign-in SanitizedCode is u
 | Table 10075930 field | 10077825 | Connection SystemId |
 | Test codeunit | 99626 | Mav Appr Conn Tests ori |
 
-## Refused acknowledgments (issue #52)
+## Receiving without a mark at Maventa (issue #54)
 
-| Table 10075928 field | 10077829 | Refusal Reason |
-| Test codeunit | 99627 | Mav Ack Tests ori |
+Fields 10077813 (table 10075925), 10077823 and 10077829 (table 10075928), enum values 10077813 and 10077814 (exchange state) and test codeunit 99627 are removed and free.

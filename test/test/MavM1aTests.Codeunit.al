@@ -68,7 +68,6 @@ codeunit 99602 "Mav M1a Tests ori"
         Assert.AreEqual('P/X1/TOKEN', PartnerSetup."Token Secret Code", 'Partner token code.');
         Assert.IsFalse(MaventaSetup.Enabled, 'A new connection starts disabled.');
         Assert.AreEqual(MaventaSetup."Receiving Owner"::Disabled, MaventaSetup."Receiving Owner", 'Receiving starts Disabled.');
-        Assert.IsFalse(MaventaSetup."Acknowledge Enabled", 'Acknowledge starts off.');
         Assert.AreEqual(MaventaSetup.Environment::Test, MaventaSetup.Environment, 'A new connection starts in Test.');
         Assert.AreEqual(30000, MaventaSetup."Timeout Milliseconds", 'Default timeout.');
         Assert.AreEqual(10485760, MaventaSetup."Max File Bytes", 'Default file limit.');

@@ -705,18 +705,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Maventa-samskiptafærsla</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Exchange Entry ori - Property Caption</note>
         </trans-unit>
-        <trans-unit id="Table 2963093377 - Field 4259673360 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the recorded acknowledged of this exchange.</source>
-          <target>Tilgreinir skráð gildi fyrir staðfest í þessum samskiptum.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir skráð gildi fyrir staðfest í þessum samskiptum.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Exchange Entry ori - Field Acknowledged - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2963093377 - Field 4259673360 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Acknowledged</source>
-          <target>Staðfest</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Staðfest</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Exchange Entry ori - Field Acknowledged - Property Caption</note>
-        </trans-unit>
         <trans-unit id="Table 2963093377 - Field 3610090206 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the recorded approval id of this exchange.</source>
           <target>Tilgreinir skráð gildi fyrir auðkenni samþykktar í þessum samskiptum.</target>
@@ -932,18 +920,6 @@
           <target>Móttökutími</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Móttökutími</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Exchange Entry ori - Field Received At - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Table 2963093377 - Field 2406593218 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the cleaned reason Maventa gave for refusing to mark the invoice as handled.</source>
-          <target>Tilgreinir hreinsaða ástæðu sem Maventa gaf fyrir að hafna því að merkja reikninginn sem afgreiddan.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hreinsaða ástæðu sem Maventa gaf fyrir að hafna því að merkja reikninginn sem afgreiddan.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Exchange Entry ori - Field Refusal Reason - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2963093377 - Field 2406593218 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Refusal Reason</source>
-          <target>Ástæða höfnunar</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ástæða höfnunar</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Exchange Entry ori - Field Refusal Reason - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2963093377 - Field 2928927360 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the recorded request id of this exchange.</source>
@@ -1238,18 +1214,6 @@
           <target>Ekki er hægt að endurnefna Maventa-tengingu því tilvísanir í leyndarmál nota kóðann. Stofnaðu nýja tengingu í staðinn.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Ekki er hægt að endurnefna Maventa-tengingu því tilvísanir í leyndarmál nota kóðann. Stofnaðu nýja tengingu í staðinn.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Setup ori - NamedType RenameErr</note>
-        </trans-unit>
-        <trans-unit id="Table 2597056305 - Field 3382295111 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies whether received events are marked as handled in Maventa. The event state is shared with other integrations of the same Maventa company.</source>
-          <target>Tilgreinir hvort mótteknir atburðir eru merktir sem afgreiddir í Maventa. Staða atburða er sameiginleg með öðrum tengingum sama Maventa-fyrirtækis.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hvort mótteknir atburðir eru merktir sem afgreiddir í Maventa. Staða atburða er sameiginleg með öðrum tengingum sama Maventa-fyrirtækis.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Setup ori - Field Acknowledge Enabled - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Table 2597056305 - Field 3382295111 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Acknowledge Enabled</source>
-          <target>Staðfesting virk</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesting virk</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Table Maventa Setup ori - Field Acknowledge Enabled - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 2597056305 - Field 3004954119 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Specifies the code of the customer Maventa connection.</source>
@@ -1558,15 +1522,15 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Get Impl ori - NamedType NextStepLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1925375576 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Import received Maventa invoices as Incoming Documents after person approval, then optionally acknowledge them.</source>
-          <target>Flytja móttekna Maventa-reikninga inn sem innkomin skjöl eftir samþykkt einstaklings og staðfesta þá valfrjálst.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Flytja móttekna Maventa-reikninga inn sem innkomin skjöl eftir samþykkt einstaklings og staðfesta þá valfrjálst.</note>
+          <source>Import received Maventa invoices as Incoming Documents after person approval.</source>
+          <target>Flytja móttekna Maventa-reikninga inn sem innkomin skjöl eftir samþykkt einstaklings.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Flytja móttekna Maventa-reikninga inn sem innkomin skjöl eftir samþykkt einstaklings.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Receive Impl ori - NamedType DescriptionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1925375576 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Maventa invoices, receive, incoming documents, acknowledge, approval</source>
-          <target>Maventa-reikningar, móttaka, innkomin skjöl, staðfesting, samþykkt</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Maventa-reikningar, móttaka, innkomin skjöl, staðfesting, samþykkt</note>
+          <source>Maventa invoices, receive, incoming documents, approval</source>
+          <target>Maventa-reikningar, móttaka, innkomin skjöl, samþykkt</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Maventa-reikningar, móttaka, innkomin skjöl, samþykkt</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Receive Impl ori - NamedType KeywordsLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1925375576 - NamedType 680257497" size-unit="char" translate="yes" xml:space="preserve">
@@ -2565,12 +2529,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Beiðni fyrir þennan viðskiptamann er þegar merkt send eða viðskiptamaðurinn er þegar tengdur. Sjá línuna á síðunni Maventa-fyrirtækjatengingar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Partner Mgt ori - NamedType WaitingExistsErr</note>
         </trans-unit>
-        <trans-unit id="Codeunit 3718112039 - NamedType 1151558455" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Maventa refused to mark invoices as handled (count: %1). See openAcknowledgments and Maventa Exchange Log. The documents are imported; do not import them again. When the cause is corrected, repeat the same invoiceIds with a new approval.</source>
-          <target>Maventa hafnaði því að merkja reikninga sem afgreidda (fjöldi: %1). Sjá openAcknowledgments og Maventa-samskiptaskrá. Skjölin eru komin inn; ekki flytja þau inn aftur. Þegar orsökin hefur verið leiðrétt skaltu endurtaka sömu invoiceIds með nýrri samþykkt.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = number of refused acknowledgments, is-IS=Maventa hafnaði því að merkja reikninga sem afgreidda (fjöldi: %1). Sjá openAcknowledgments og Maventa-samskiptaskrá. Skjölin eru komin inn; ekki flytja þau inn aftur. Þegar orsökin hefur verið leiðrétt skaltu endurtaka sömu invoiceIds með nýrri samþykkt.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Receive Mgt ori - NamedType AckRefusedLbl</note>
-        </trans-unit>
         <trans-unit id="Codeunit 3718112039 - NamedType 851473535" size-unit="char" translate="yes" xml:space="preserve">
           <source>Review the window or id list on Maventa Approvals, approve, and repeat with approvalId.</source>
           <target>Yfirfarðu gluggann eða reikningalistann í Maventa-samþykktum, samþykktu og endurtaktu með approvalId.</target>
@@ -2590,9 +2548,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Receive Mgt ori - NamedType DocExErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3718112039 - NamedType 1248124158" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Open the Incoming Documents to process the imported documents. Repeat the same invoiceIds with a new approval to retry pending acknowledgments.</source>
-          <target>Opnaðu innkomin skjöl til að vinna úr innfluttum skjölum. Endurtaktu sömu invoiceIds með nýrri samþykkt til að reyna aftur óstaðfestar staðfestingar.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu innkomin skjöl til að vinna úr innfluttum skjölum. Endurtaktu sömu invoiceIds með nýrri samþykkt til að reyna aftur óstaðfestar staðfestingar.</note>
+          <source>Open the Incoming Documents to process the imported documents.</source>
+          <target>Opnaðu innkomin skjöl til að vinna úr innfluttum skjölum.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu innkomin skjöl til að vinna úr innfluttum skjölum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Receive Mgt ori - NamedType DoneLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3718112039 - NamedType 751038299" size-unit="char" translate="yes" xml:space="preserve">
@@ -2650,9 +2608,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Receive Mgt ori - NamedType StagedErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3718112039 - NamedType 3337375434" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Receive Maventa invoices (%1) into Incoming Documents. Provider charges may apply; nothing is posted. HANDLED is sent only when acknowledgment is enabled.</source>
-          <target>Móttaka Maventa-reikninga (%1) í innkomin skjöl. Gjöld þjónustuveitanda geta átt við; ekkert er bókað. HANDLED er aðeins sent ef staðfesting er virk.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = window or id list, is-IS=Móttaka Maventa-reikninga (%1) í innkomin skjöl. Gjöld þjónustuveitanda geta átt við; ekkert er bókað. HANDLED er aðeins sent ef staðfesting er virk.</note>
+          <source>Receive Maventa invoices (%1) into Incoming Documents. Provider charges may apply; nothing is posted and nothing is changed at Maventa.</source>
+          <target>Móttaka Maventa-reikninga (%1) í innkomin skjöl. Gjöld þjónustuveitanda geta átt við; ekkert er bókað og engu er breytt hjá Maventa.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = window or id list, is-IS=Móttaka Maventa-reikninga (%1) í innkomin skjöl. Gjöld þjónustuveitanda geta átt við; ekkert er bókað og engu er breytt hjá Maventa.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Receive Mgt ori - NamedType SummaryLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3948067086 - NamedType 1128910002" size-unit="char" translate="yes" xml:space="preserve">
@@ -3447,18 +3405,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Maventa-samskiptaskrá</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Exchange Log ori - Property Caption</note>
         </trans-unit>
-        <trans-unit id="Page 1313909561 - Control 717090026 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Specifies the cleaned reason Maventa gave for refusing to mark the invoice as handled. The invoice stays imported.</source>
-          <target>Tilgreinir hreinsaða ástæðu sem Maventa gaf fyrir að hafna því að merkja reikninginn sem afgreiddan. Reikningurinn er áfram innfluttur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Tilgreinir hreinsaða ástæðu sem Maventa gaf fyrir að hafna því að merkja reikninginn sem afgreiddan. Reikningurinn er áfram innfluttur.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Exchange Log ori - Control RefusalReason - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 1313909561 - Control 717090026 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Refusal Reason</source>
-          <target>Ástæða höfnunar</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ástæða höfnunar</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page Maventa Exchange Log ori - Control RefusalReason - Property Caption</note>
-        </trans-unit>
         <trans-unit id="Page 2266410587 - Property 1064389655" size-unit="char" translate="yes" xml:space="preserve">
           <source>Maventa partner connections</source>
           <target>Maventa-tengingar samstarfsaðila</target>
@@ -3801,12 +3747,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Prófun</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Maventa Environment ori - EnumValue Test - Property Caption</note>
         </trans-unit>
-        <trans-unit id="Enum 508722744 - EnumValue 1964875002 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Acknowledgment Pending</source>
-          <target>Bíður staðfestingar</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Bíður staðfestingar</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Maventa Exchange State ori - EnumValue AckPending - Property Caption</note>
-        </trans-unit>
         <trans-unit id="Enum 508722744 - EnumValue 2913119229 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Approved</source>
           <target>Samþykkt</target>
@@ -3818,12 +3758,6 @@
           <target>Mistókst</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Mistókst</note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum Maventa Exchange State ori - EnumValue Failed - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Enum 508722744 - EnumValue 1298503506 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Handled</source>
-          <target>Afgreitt</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Afgreitt</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Enum Maventa Exchange State ori - EnumValue Handled - Property Caption</note>
         </trans-unit>
         <trans-unit id="Enum 508722744 - EnumValue 2348062303 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Prepared</source>
