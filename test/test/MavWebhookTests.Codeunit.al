@@ -645,6 +645,7 @@ codeunit 99628 "Mav Webhook Tests ori"
         Messages.Filter.SetFilter(Id, Format(LastMessageId, 0, 4));
         Assert.IsTrue(Messages.First(), 'Our queued message is visible on the public page.');
         StoredText := Messages.RequestData."Request Data".Value;
+        Assert.IsTrue(StoredText.Contains('"redacted"'), 'The public factbox displays the persisted redaction placeholder.');
         AssertNoSecret(StoredText);
         Assert.IsFalse(StoredText.Contains('https://'), 'Complete request address redacted.');
         Messages.Close();
