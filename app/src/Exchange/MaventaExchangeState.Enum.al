@@ -39,14 +39,4 @@ enum 10075947 "Maventa Exchange State ori"
     {
         Caption = 'Received', Comment = 'is-IS=Móttekið';
     }
-    /// <summary>AckPending exchange state.</summary>
-    value(10077813; AckPending)
-    {
-        Caption = 'Acknowledgment Pending', Comment = 'is-IS=Bíður staðfestingar';
-    }
-    /// <summary>Handled exchange state.</summary>
-    value(10077814; Handled)
-    {
-        Caption = 'Handled', Comment = 'is-IS=Afgreitt';
-    }
 }

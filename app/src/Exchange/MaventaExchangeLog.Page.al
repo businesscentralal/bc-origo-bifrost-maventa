@@ -29,16 +29,7 @@ page 10075936 "Maventa Exchange Log ori"
                 field("Attempted At"; Rec."Attempted At") { }
                 field("Last HTTP Status"; Rec."Last HTTP Status") { }
                 field("Error Code"; Rec."Error Code") { }
-                field(RefusalReason; Refusal.AcknowledgmentReason(Rec))
-                {
-                    Caption = 'Refusal Reason', Comment = 'is-IS=Ástæða höfnunar';
-                    ToolTip = 'Specifies the cleaned reason Maventa gave for refusing to mark the invoice as handled. The invoice stays imported.', Comment = 'is-IS=Tilgreinir hreinsaða ástæðu sem Maventa gaf fyrir að hafna því að merkja reikninginn sem afgreiddan. Reikningurinn er áfram innfluttur.';
-                    Editable = false;
-                }
             }
         }
     }
-
-    var
-        Refusal: Codeunit "Maventa Refusal ori";
 }

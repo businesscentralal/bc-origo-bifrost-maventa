@@ -10,7 +10,6 @@ codeunit 10075971 "Maventa Refusal ori"
     var
         Regex: Codeunit Regex;
         Parts: Codeunit "Maventa Contract Parts ori";
-        AckRefusedTok: Label 'AckRefused', Locked = true;
         MissingLbl: Label 'Maventa gave no readable error (HTTP status %1).', Comment = '%1 = HTTP status, is-IS=Maventa skilaði engri læsilegri villu (HTTP-staða %1).';
         RecordedMissingLbl: Label 'No readable reason is recorded (HTTP status %1).', Comment = '%1 = HTTP status, is-IS=Engin læsileg ástæða er skráð (HTTP-staða %1).';
         MoreLeftOutLbl: Label '(more left out)', Comment = 'is-IS=(fleira var sleppt)';
@@ -74,20 +73,6 @@ codeunit 10075971 "Maventa Refusal ori"
         if Fresh then
             exit(StrSubstNo(MissingLbl, Status));
         exit(StrSubstNo(RecordedMissingLbl, Status));
-    end;
-
-    /// <summary>True when Maventa refused the last HANDLED acknowledgment of this exchange.</summary>
-    internal procedure IsAcknowledgmentRefused(Entry: Record "Maventa Exchange Entry ori"): Boolean
-    begin
-        exit(Entry."Error Code" = AckRefusedTok);
-    end;
-
-    /// <summary>Renders why Maventa refused the HANDLED acknowledgment, in the viewer's language; blank for every other exchange.</summary>
-    internal procedure AcknowledgmentReason(Entry: Record "Maventa Exchange Entry ori"): Text
-    begin
-        if not IsAcknowledgmentRefused(Entry) then
-            exit('');
-        exit(Display(Entry."Refusal Reason", Entry."Last HTTP Status", false));
     end;
 
     /// <summary>Reads the usable texts of a details list, each cleaned on its own; any other shape or entry is ignored.</summary>

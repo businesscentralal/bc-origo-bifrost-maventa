@@ -131,13 +131,6 @@ table 10075928 "Maventa Exchange Entry ori"
             DataClassification = CustomerContent;
             Editable = false;
         }
-        field(10077823; "Acknowledged"; Boolean)
-        {
-            Caption = 'Acknowledged', Comment = 'is-IS=Staðfest';
-            ToolTip = 'Specifies the recorded acknowledged of this exchange.', Comment = 'is-IS=Tilgreinir skráð gildi fyrir staðfest í þessum samskiptum.';
-            DataClassification = SystemMetadata;
-            Editable = false;
-        }
         field(10077824; "Approval Id"; Guid)
         {
             Caption = 'Approval Id', Comment = 'is-IS=Auðkenni samþykktar';
@@ -170,13 +163,6 @@ table 10075928 "Maventa Exchange Entry ori"
             Caption = 'Request Id', Comment = 'is-IS=Auðkenni beiðni';
             ToolTip = 'Specifies the recorded request id of this exchange.', Comment = 'is-IS=Tilgreinir skráð gildi fyrir auðkenni beiðni í þessum samskiptum.';
             DataClassification = SystemMetadata;
-            Editable = false;
-        }
-        field(10077829; "Refusal Reason"; Text[250])
-        {
-            Caption = 'Refusal Reason', Comment = 'is-IS=Ástæða höfnunar';
-            ToolTip = 'Specifies the cleaned reason Maventa gave for refusing to mark the invoice as handled.', Comment = 'is-IS=Tilgreinir hreinsaða ástæðu sem Maventa gaf fyrir að hafna því að merkja reikninginn sem afgreiddan.';
-            DataClassification = CustomerContent;
             Editable = false;
         }
     }

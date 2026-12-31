@@ -8,7 +8,7 @@ using System.Security.Encryption;
 using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
 
-/// <summary>Issue #21 M4: windowed receive, durable claim, atomic Incoming Document import and optional HANDLED acknowledgment.</summary>
+/// <summary>Issue #21 M4: windowed receive, durable claim, atomic Incoming Document import. Receiving only reads from Maventa (#54).</summary>
 codeunit 99609 "Mav M4 Tests ori"
 {
     Subtype = Test;
@@ -27,8 +27,7 @@ codeunit 99609 "Mav M4 Tests ori"
         InvoiceId: Guid;
         Lcid: Integer;
         Calls: Integer;
-        Patches: Integer;
-        PatchStatus: Integer;
+        Changes: Integer;
         ListRows: Integer;
         ListPages: Integer;
         HasAttachment: Boolean;
@@ -41,11 +40,11 @@ codeunit 99609 "Mav M4 Tests ori"
         NoReceivedAt: Boolean;
         FileGets: Integer;
         SecondCode: Code[20];
-        HandledAction: Boolean;
         Unexpected: Boolean;
         Bound: Boolean;
         ConfirmAnswer: Boolean;
         Request: JsonObject;
+        CallLog: List of [Text];
 
     /// <summary>AC1: the owner defaults Disabled; Disabled and OtherIntegration refuse with zero HTTP.</summary>
     [Test]
@@ -56,7 +55,7 @@ codeunit 99609 "Mav M4 Tests ori"
         foreach Lcid in Languages() do
             foreach Owner in Enum::"Maventa Receive Owner ori".Ordinals() do
                 if Owner <> Owner::Maventa then begin
-                    Initialize(Owner, false);
+                    Initialize(Owner);
                     Refused(Request);
                     Assert.AreEqual(0, Calls, 'Owner refusal makes zero HTTP.');
                     Assert.AreEqual(0, Documents(), 'No local effect.');
@@ -74,7 +73,7 @@ codeunit 99609 "Mav M4 Tests ori"
         Expected: DateTime;
     begin
         foreach Lcid in Languages() do begin
-            Initialize(Enum::"Maventa Receive Owner ori"::Maventa, false);
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
             Request.Remove('from');
             Request.Remove('to');
             Refused(Request);
@@ -109,11 +108,11 @@ codeunit 99609 "Mav M4 Tests ori"
         Ids: JsonArray;
     begin
         foreach Lcid in Languages() do begin
-            Initialize(Enum::"Maventa Receive Owner ori"::Maventa, false);
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
             Window();
             Response := RunApproved();
             Assert.AreEqual(1, Response.GetArray('imported').Count(), 'First import.');
-            Assert.AreEqual(0, Patches, 'Acknowledgment disabled: no PATCH.');
+            Assert.AreEqual(0, Changes, 'Receiving only reads from Maventa.');
             Assert.AreEqual(1, Documents(), 'One document.');
             IncomingDocument.SetRange("Maventa Document Id ori", InvoiceId);
             IncomingDocument.FindFirst();
@@ -132,7 +131,7 @@ codeunit 99609 "Mav M4 Tests ori"
             Assert.AreEqual(1, Response.GetArray('duplicates').Count(), 'Id run is a duplicate.');
             Assert.AreEqual(1, Documents(), 'Still one document.');
             Assert.AreEqual(1, Attachment.Count(), 'Still one attachment.');
-            Assert.AreEqual(0, Patches, 'No acknowledgment ever sent.');
+            Assert.AreEqual(0, Changes, 'Repeated runs make no changing call.');
             Cleanup();
         end;
     end;
@@ -144,7 +143,7 @@ codeunit 99609 "Mav M4 Tests ori"
     var
         Response: JsonObject;
     begin
-        Initialize(Enum::"Maventa Receive Owner ori"::Maventa, false);
+        Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
         ListRows := 100;
         Window();
         Response := RunApproved();
@@ -152,130 +151,6 @@ codeunit 99609 "Mav M4 Tests ori"
         Assert.AreEqual(1, Response.GetArray('imported').Count(), 'One document.');
         Assert.AreEqual(100, Response.GetArray('duplicates').Count(), 'Boundary duplicates recognized.');
         Assert.AreEqual(1, Documents(), 'One record.');
-        Cleanup();
-    end;
-
-    /// <summary>AC3/AC5: one HANDLED after the committed import; an acknowledged replay sends no second PATCH.</summary>
-    [Test]
-    [HandlerFunctions('ConfirmPerson')]
-    procedure Scenario_AC03_AckOnceAndReplay()
-    var
-        Exchange: Record "Maventa Exchange Entry ori";
-        Response: JsonObject;
-        Ids: JsonArray;
-    begin
-        foreach Lcid in Languages() do begin
-            Initialize(Enum::"Maventa Receive Owner ori"::Maventa, true);
-            Window();
-            Response := RunApproved();
-            Assert.AreEqual(1, Patches, 'Exactly one acknowledgment.');
-            Assert.AreEqual(0, Response.GetInteger('pendingAcknowledgments'), 'Nothing pending.');
-            Exchange.SetRange("Connection Code", ConnectionCode);
-            Exchange.FindFirst();
-            Assert.AreEqual(Exchange.State::Handled, Exchange.State, 'Handled.');
-            Assert.IsTrue(Exchange.Acknowledged, 'Acknowledged.');
-            Clear(Request);
-            Request.Add('connectionCode', ConnectionCode);
-            Clear(Ids);
-            Ids.Add(LowerCase(Format(InvoiceId, 0, 4)));
-            Request.Add('invoiceIds', Ids);
-            Response := RunApproved();
-            Assert.AreEqual(1, Patches, 'Zero repeat PATCH on an acknowledged replay.');
-            Assert.AreEqual(1, Response.GetArray('duplicates').Count(), 'Replay is a duplicate.');
-            Cleanup();
-        end;
-    end;
-
-    /// <summary>AC3: a failed or unclear acknowledgment keeps the local document, is reconciled before retry and never repeats the import.</summary>
-    [Test]
-    [HandlerFunctions('ConfirmPerson')]
-    procedure Scenario_AC03_AckFailureReconcileAndRetry()
-    var
-        Exchange: Record "Maventa Exchange Entry ori";
-        Response: JsonObject;
-        Ids: JsonArray;
-    begin
-        Initialize(Enum::"Maventa Receive Owner ori"::Maventa, true);
-        PatchStatus := 503;
-        Window();
-        Response := RunApproved();
-        Assert.AreEqual(1, Response.GetArray('imported').Count(), 'Local import committed.');
-        Assert.AreEqual(1, Response.GetInteger('pendingAcknowledgments'), 'Acknowledgment pending.');
-        Assert.AreEqual(1, Patches, 'One attempt.');
-        Exchange.SetRange("Connection Code", ConnectionCode);
-        Exchange.FindFirst();
-        Assert.AreEqual(Exchange.State::AckPending, Exchange.State, 'AckPending.');
-        Assert.AreEqual(1, Documents(), 'Document stays.');
-        PatchStatus := 204;
-        HandledAction := true;
-        Clear(Request);
-        Request.Add('connectionCode', ConnectionCode);
-        Ids.Add(LowerCase(Format(InvoiceId, 0, 4)));
-        Request.Add('invoiceIds', Ids);
-        Response := RunApproved();
-        Assert.AreEqual(1, Patches, 'Reconciled as handled: no new PATCH.');
-        Exchange.Get(Exchange."Entry Id");
-        Assert.AreEqual(Exchange.State::Handled, Exchange.State, 'Handled after reconcile.');
-        Assert.AreEqual(1, Documents(), 'Import never repeated.');
-        Cleanup();
-        Initialize(Enum::"Maventa Receive Owner ori"::Maventa, true);
-        PatchStatus := 503;
-        Window();
-        RunApproved();
-        PatchStatus := 204;
-        Clear(Request);
-        Clear(Ids);
-        Request.Add('connectionCode', ConnectionCode);
-        Ids.Add(LowerCase(Format(InvoiceId, 0, 4)));
-        Request.Add('invoiceIds', Ids);
-        Response := RunApproved();
-        Assert.AreEqual(2, Patches, 'Not handled at provider: one retry.');
-        Assert.AreEqual(0, Response.GetInteger('pendingAcknowledgments'), 'Retry succeeded.');
-        Assert.AreEqual(1, Documents(), 'Import never repeated.');
-        Cleanup();
-    end;
-
-    /// <summary>AC3: an acknowledgment attempt that may still be in flight (another connection) is neither reconciled nor repeated; an abandoned one is reconciled.</summary>
-    [Test]
-    [HandlerFunctions('ConfirmPerson')]
-    procedure Scenario_AC03_InFlightAttemptNotRepeated()
-    var
-        Exchange: Record "Maventa Exchange Entry ori";
-        Response: JsonObject;
-        Ids: JsonArray;
-    begin
-        Initialize(Enum::"Maventa Receive Owner ori"::Maventa, true);
-        PatchStatus := 503;
-        Window();
-        RunApproved();
-        Assert.AreEqual(1, Patches, 'One attempt.');
-        Exchange.SetRange("Connection Code", ConnectionCode);
-        Exchange.FindFirst();
-        Exchange."Attempted At" := CurrentDateTime();
-        Exchange.Modify();
-        Commit();
-        PatchStatus := 204;
-        Clear(Request);
-        Request.Add('connectionCode', ConnectionCode);
-        Ids.Add(LowerCase(Format(InvoiceId, 0, 4)));
-        Request.Add('invoiceIds', Ids);
-        Response := RunApproved();
-        Assert.AreEqual(1, Patches, 'An attempt in flight is never sent beside.');
-        Assert.AreEqual(1, Response.GetInteger('pendingAcknowledgments'), 'Still pending.');
-        Exchange.Get(Exchange."Entry Id");
-        Assert.AreEqual(Exchange.State::AckPending, Exchange.State, 'Untouched while in flight.');
-        Exchange."Attempted At" := CurrentDateTime() - 3600000;
-        Exchange.Modify();
-        Commit();
-        Clear(Request);
-        Clear(Ids);
-        Request.Add('connectionCode', ConnectionCode);
-        Ids.Add(LowerCase(Format(InvoiceId, 0, 4)));
-        Request.Add('invoiceIds', Ids);
-        Response := RunApproved();
-        Assert.AreEqual(2, Patches, 'An abandoned attempt is reconciled and sent once.');
-        Assert.AreEqual(0, Response.GetInteger('pendingAcknowledgments'), 'Handled.');
-        Assert.AreEqual(1, Documents(), 'Import never repeated.');
         Cleanup();
     end;
 
@@ -288,20 +163,20 @@ codeunit 99609 "Mav M4 Tests ori"
         Assert.IsTrue(TempArgument.IsTableWriteRestrictedForDataRecords(Database::"Maventa Poll Cursor ori", true), 'Force never bypasses the cursor write restriction.');
     end;
 
-    /// <summary>AC3: a local failure (no files) makes no HANDLED call, no record and does not move the cursor.</summary>
+    /// <summary>AC3: a local failure (no document) makes no changing call, no record and does not move the cursor.</summary>
     [Test]
     [HandlerFunctions('ConfirmPerson')]
-    procedure Scenario_AC03_LocalFailureNoAck()
+    procedure Scenario_AC03_LocalFailureNoRecord()
     var
         Cursor: Record "Maventa Poll Cursor ori";
     begin
-        Initialize(Enum::"Maventa Receive Owner ori"::Maventa, true);
+        Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
         DocType := 'application/json';
         DocBody := '{"message":"not a document"}';
         Window();
         PrepareAndApprove();
         Refused(Request);
-        Assert.AreEqual(0, Patches, 'No acknowledgment after a local failure.');
+        Assert.AreEqual(0, Changes, 'No changing call after a local failure.');
         Assert.AreEqual(0, Documents(), 'No record.');
         if Cursor.Get(ConnectionCode, 'WINDOW') then
             Assert.AreEqual(0DT, Cursor."Completed Through", 'Cursor stays.');
@@ -317,7 +192,7 @@ codeunit 99609 "Mav M4 Tests ori"
         Ids: JsonArray;
     begin
         foreach Lcid in Languages() do begin
-            Initialize(Enum::"Maventa Receive Owner ori"::Maventa, false);
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
             AddSecondConnection();
             Window();
             Response := RunApproved();
@@ -345,7 +220,7 @@ codeunit 99609 "Mav M4 Tests ori"
         Ids: JsonArray;
     begin
         foreach Lcid in Languages() do begin
-            Initialize(Enum::"Maventa Receive Owner ori"::Maventa, true);
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
             NoReceivedAt := true;
             Clear(Request);
             Request.Add('connectionCode', ConnectionCode);
@@ -359,7 +234,7 @@ codeunit 99609 "Mav M4 Tests ori"
             Assert.AreEqual(0, DocReads, 'No document is fetched or staged.');
             Assert.AreEqual(0, Documents(), 'No Incoming Document.');
             Assert.AreEqual(0, Claims(), 'No claim.');
-            Assert.AreEqual(0, Patches, 'No acknowledgment PATCH.');
+            Assert.AreEqual(0, Changes, 'No changing call.');
             Cleanup();
         end;
     end;
@@ -374,7 +249,7 @@ codeunit 99609 "Mav M4 Tests ori"
         Index: Integer;
     begin
         foreach Lcid in Languages() do begin
-            Initialize(Enum::"Maventa Receive Owner ori"::Maventa, false);
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
             for Index := 1 to 150 do begin
                 Ids.Add(LowerCase(Format(CreateGuid(), 0, 4)));
                 if Index < 150 then
@@ -403,7 +278,7 @@ codeunit 99609 "Mav M4 Tests ori"
     procedure Scenario_AllHandlers_InvalidInput()
     begin
         foreach Lcid in Languages() do begin
-            Initialize(Enum::"Maventa Receive Owner ori"::Maventa, false);
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
             RefusedWith('{"unknown":1}');
             RefusedWith('{"from":"2026-12-01","to":"2026-12-02T00:00:00Z"}');
             RefusedWith('{"from":"2026-12-02T00:00:00Z","to":"2026-12-01T00:00:00Z"}');
@@ -427,7 +302,7 @@ codeunit 99609 "Mav M4 Tests ori"
         Response: JsonObject;
         ApprovalId: Text;
     begin
-        Initialize(Enum::"Maventa Receive Owner ori"::Maventa, false);
+        Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
         Window();
         Response := Dispatch(Request);
         ApprovalId := Response.GetText('approvalId');
@@ -447,7 +322,7 @@ codeunit 99609 "Mav M4 Tests ori"
     [Test]
     procedure Scenario_AllHandlers_PermissionBoundary()
     begin
-        Initialize(Enum::"Maventa Receive Owner ori"::Maventa, false);
+        Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
         SetRole('BIFROST MAVRead ori');
         Window();
         Refused(Request);
@@ -473,7 +348,7 @@ codeunit 99609 "Mav M4 Tests ori"
     begin
         OriginalLanguage := GlobalLanguage();
         foreach Lcid in Languages() do begin
-            Initialize(Enum::"Maventa Receive Owner ori"::Maventa, false);
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
             GlobalLanguage(Lcid);
             Clear(RequestContent);
             Clear(ResponseContent);
@@ -486,6 +361,9 @@ codeunit 99609 "Mav M4 Tests ori"
             Response.GetArray('result').Get(0, Entry);
             Entry.AsObject().GetArray('parameters').Get(0, Entry);
             Assert.AreEqual('Enabled current-company customer connection whose receiving owner is Maventa, 1-20 characters.', Entry.AsObject().GetText('description'), 'English chapter.');
+            Assert.IsTrue(Serialized.Contains('Received invoices are tracked in Business Central. Nothing is changed at Maventa'), 'Tracking statement in the help.');
+            Assert.IsTrue(Serialized.Contains('A company made with Copy Company'), 'First run statement in the help.');
+            Assert.IsFalse(Serialized.Contains('openAcknowledgments') or Serialized.Contains('pendingAcknowledgments'), 'Removed answer fields are not in the contract.');
             Assert.AreEqual(0, Calls, 'Help has no provider calls.');
             Cleanup();
         end;
@@ -552,7 +430,7 @@ codeunit 99609 "Mav M4 Tests ori"
         Attachment: Record "Incoming Document Attachment";
     begin
         foreach Lcid in Languages() do begin
-            Initialize(Enum::"Maventa Receive Owner ori"::Maventa, false);
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
             HasAttachment := true;
             RunApproved();
             FindAttachment(Attachment, true);
@@ -570,7 +448,7 @@ codeunit 99609 "Mav M4 Tests ori"
         Attachment: Record "Incoming Document Attachment";
     begin
         foreach Lcid in Languages() do begin
-            Initialize(Enum::"Maventa Receive Owner ori"::Maventa, false);
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
             HasAttachment := true;
             RunApproved();
             FindAttachment(Attachment, false);
@@ -755,17 +633,17 @@ codeunit 99609 "Mav M4 Tests ori"
         end;
     end;
 
-    /// <summary>Issue #50 AC21: a refused document sends no HANDLED.</summary>
+    /// <summary>Issue #50 AC21: a refused document makes no changing call.</summary>
     [Test]
     [HandlerFunctions('ConfirmPerson')]
-    procedure Scenario_AC21_RefusedNoAck()
+    procedure Scenario_AC21_RefusedNoChange()
     begin
         foreach Lcid in Languages() do begin
-            Initialize(Enum::"Maventa Receive Owner ori"::Maventa, true);
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
             DocStatus := 400;
             PrepareAndApprove();
             Refused(Request);
-            Assert.AreEqual(0, Patches, 'No acknowledgment.');
+            Assert.AreEqual(0, Changes, 'No changing call.');
             Cleanup();
         end;
     end;
@@ -780,7 +658,7 @@ codeunit 99609 "Mav M4 Tests ori"
     begin
         Evaluate(Before, '2026-11-30T00:00:00Z', 9);
         foreach Lcid in Languages() do begin
-            Initialize(Enum::"Maventa Receive Owner ori"::Maventa, false);
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
             PermissionsMock.Stop();
             Cursor.Init();
             Cursor."Connection Code" := ConnectionCode;
@@ -806,7 +684,7 @@ codeunit 99609 "Mav M4 Tests ori"
     procedure Scenario_AC23_RefusedNoFileRead()
     begin
         foreach Lcid in Languages() do begin
-            Initialize(Enum::"Maventa Receive Owner ori"::Maventa, false);
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
             HasAttachment := true;
             DocStatus := 400;
             PrepareAndApprove();
@@ -822,7 +700,7 @@ codeunit 99609 "Mav M4 Tests ori"
     procedure Scenario_AC24_SizeAtLimit()
     begin
         foreach Lcid in Languages() do begin
-            Initialize(Enum::"Maventa Receive Owner ori"::Maventa, false);
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
             SetMaxFileBytes(ByteLength(DocBody));
             RunApproved();
             Assert.AreEqual(1, Documents(), 'Imported at the limit.');
@@ -840,7 +718,7 @@ codeunit 99609 "Mav M4 Tests ori"
         Limit: Integer;
     begin
         foreach Lcid in Languages() do begin
-            Initialize(Enum::"Maventa Receive Owner ori"::Maventa, false);
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
             Limit := ByteLength(DocBody) - 1;
             SetMaxFileBytes(Limit);
             PrepareAndApprove();
@@ -885,16 +763,16 @@ codeunit 99609 "Mav M4 Tests ori"
         end;
     end;
 
-    /// <summary>Issue #50 AC28: receive plus replay send one HANDLED.</summary>
+    /// <summary>Issue #50 AC28: receive plus replay make no changing call.</summary>
     [Test]
     [HandlerFunctions('ConfirmPerson')]
-    procedure Scenario_AC28_AcknowledgedOnce()
+    procedure Scenario_AC28_ReplayOnlyReads()
     begin
         foreach Lcid in Languages() do begin
-            Initialize(Enum::"Maventa Receive Owner ori"::Maventa, true);
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
             RunApproved();
             Replay();
-            Assert.AreEqual(1, Patches, 'One HANDLED.');
+            Assert.AreEqual(0, Changes, 'No changing call.');
             Cleanup();
         end;
     end;
@@ -918,7 +796,7 @@ codeunit 99609 "Mav M4 Tests ori"
         Serialized: Text;
     begin
         foreach Lcid in Languages() do begin
-            Initialize(Enum::"Maventa Receive Owner ori"::Maventa, false);
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
             DocStatus := 503;
             DocRetryAfter := '61';
             DocType := 'text/html';
@@ -940,9 +818,160 @@ codeunit 99609 "Mav M4 Tests ori"
         end;
     end;
 
+    /// <summary>#54 AC1: a receive run creates the Incoming Document and, apart from the token request, makes only reading calls.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Scenario_54_AC1_ReceiveOnlyReads()
+    var
+        Response: JsonObject;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
+            HasAttachment := true;
+            Response := RunApproved();
+            Assert.AreEqual(1, Response.GetArray('imported').Count(), 'One imported.');
+            Assert.AreEqual(1, Documents(), 'One Incoming Document.');
+            AssertReceivedClaim();
+            AssertOnlyReads();
+            Assert.IsFalse(Response.Contains('pendingAcknowledgments') or Response.Contains('openAcknowledgments'), 'Removed answer fields.');
+            Assert.AreEqual(OpenDocumentsStep(), Response.GetText('nextStep'), 'Next step.');
+            AssertDeclared(Response);
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>#54 AC2: two overlapping windows return the same invoice: one Incoming Document, one claim, only reading calls.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Scenario_54_AC2_OverlapOneDocument()
+    var
+        Response: JsonObject;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
+            RunApproved();
+            Clear(Request);
+            Request.Add('connectionCode', ConnectionCode);
+            Clear(CallLog);
+            Response := RunApproved();
+            Assert.AreEqual('2026-12-01T23:59:00Z', Response.GetText('from'), 'The second window overlaps the first.');
+            Assert.AreEqual(0, Response.GetArray('imported').Count(), 'Nothing new.');
+            Assert.AreEqual(1, Response.GetArray('duplicates').Count(), 'The same invoice is a duplicate.');
+            Assert.AreEqual(1, Documents(), 'One Incoming Document.');
+            AssertReceivedClaim();
+            AssertOnlyReads();
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>Repeating a completed approval makes zero HTTP calls and lists what it imported.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Scenario_54_CompletedReplayNoHttp()
+    var
+        Response: JsonObject;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
+            PrepareAndApprove();
+            Success(Dispatch(Request));
+            Calls := 0;
+            Response := Dispatch(Request);
+            Success(Response);
+            Assert.AreEqual('Completed', Response.GetText('state'), 'Completed.');
+            Assert.AreEqual(0, Calls, 'A completed approval makes zero HTTP calls.');
+            Assert.AreEqual(1, Response.GetArray('imported').Count(), 'The imported row is listed.');
+            Assert.AreEqual(OpenDocumentsStep(), Response.GetText('nextStep'), 'Next step.');
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>The claim keeps the approval that imported it when a later approval sees the same invoice.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Scenario_54_ClaimKeepsApproval()
+    var
+        Exchange: Record "Maventa Exchange Entry ori";
+        First: Guid;
+    begin
+        Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
+        RunApproved();
+        Exchange.SetRange("Connection Code", ConnectionCode);
+        Exchange.FindFirst();
+        First := Exchange."Approval Id";
+        Replay();
+        Exchange.FindFirst();
+        Assert.AreEqual(First, Exchange."Approval Id", 'Still owned by the first approval.');
+        Assert.AreEqual(1, Claims(), 'One claim.');
+        Cleanup();
+    end;
+
+    /// <summary>A role without the receive capability is refused without HTTP, also for a completed approval.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure Scenario_54_NoReceiveCapabilityRefused()
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
+            PrepareAndApprove();
+            Success(Dispatch(Request));
+            Calls := 0;
+            SetRole('BIFROST MAVRead ori');
+            Refused(Request);
+            Assert.AreEqual(0, Calls, 'Zero HTTP.');
+            SetRole('MAV Receive ori');
+            Cleanup();
+        end;
+    end;
+
+    local procedure AssertOnlyReads()
+    var
+        Entry: Text;
+        TokenRequests: Integer;
+    begin
+        foreach Entry in CallLog do
+            if Entry.StartsWith('POST ') and Entry.EndsWith('/oauth2/token') then
+                TokenRequests += 1
+            else
+                Assert.IsTrue(Entry.StartsWith('GET '), Entry);
+        Assert.IsTrue(CallLog.Count() > TokenRequests, 'Maventa was read.');
+    end;
+
+    /// <summary>Every field of the answer is declared in the response contract.</summary>
+    local procedure AssertDeclared(Response: JsonObject)
+    var
+        Impl: Codeunit "Mav Inv Receive Impl ori";
+        ContractObject: JsonObject;
+        Contract: Text;
+        FieldName: Text;
+    begin
+        Impl.GetResponse(ContractObject);
+        ContractObject.WriteTo(Contract);
+        foreach FieldName in Response.Keys() do
+            Assert.IsTrue(Contract.Contains('"name":"' + FieldName + '"'), FieldName);
+    end;
+
+    local procedure AssertReceivedClaim()
+    var
+        Exchange: Record "Maventa Exchange Entry ori";
+    begin
+        Assert.AreEqual(1, Claims(), 'One claim.');
+        Exchange.SetRange("Provider Document Id", InvoiceId);
+        Exchange.SetRange(Direction, 'RECEIVED');
+        Exchange.FindFirst();
+        Assert.AreEqual(Exchange.State::Received, Exchange.State, 'Received.');
+    end;
+
+    local procedure OpenDocumentsStep(): Text
+    begin
+        if Lcid = 1039 then
+            exit('Opnaðu innkomin skjöl til að vinna úr innfluttum skjölum.');
+        exit('Open the Incoming Documents to process the imported documents.');
+    end;
+
     local procedure ReceiveDocument(Type: Text; Body: Text)
     begin
-        Initialize(Enum::"Maventa Receive Owner ori"::Maventa, false);
+        Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
         DocType := Type;
         DocBody := Body;
         RunApproved();
@@ -971,7 +1000,7 @@ codeunit 99609 "Mav M4 Tests ori"
 
     local procedure RefusedDocumentText(Status: Integer; Type: Text; Body: Text): Text
     begin
-        Initialize(Enum::"Maventa Receive Owner ori"::Maventa, false);
+        Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
         DocStatus := Status;
         DocType := Type;
         DocBody := Body;
@@ -983,7 +1012,7 @@ codeunit 99609 "Mav M4 Tests ori"
         AssertNamed(RefusedDocumentText(Status, Type, Body), Status, ReportedType);
         Assert.AreEqual(0, Documents(), 'No Incoming Document.');
         Assert.AreEqual(0, Claims(), 'No exchange entry.');
-        Assert.AreEqual(0, Patches, 'No acknowledgment.');
+        Assert.AreEqual(0, Changes, 'No changing call.');
         Cleanup();
     end;
 
@@ -1095,7 +1124,7 @@ codeunit 99609 "Mav M4 Tests ori"
         Values.Add(1039);
     end;
 
-    local procedure Initialize(Owner: Enum "Maventa Receive Owner ori"; Acknowledge: Boolean)
+    local procedure Initialize(Owner: Enum "Maventa Receive Owner ori")
     var
         Setup: Record "Maventa Setup ori";
     begin
@@ -1114,7 +1143,6 @@ codeunit 99609 "Mav M4 Tests ori"
         Setup.Get(ConnectionCode);
         Setup.Validate(Enabled, true);
         Setup."Receiving Owner" := Owner;
-        Setup."Acknowledge Enabled" := Acknowledge;
         Setup.Modify(true);
         Commit();
         PermissionsMock.Start();
@@ -1123,8 +1151,8 @@ codeunit 99609 "Mav M4 Tests ori"
         Request.Add('connectionCode', ConnectionCode);
         Window();
         Calls := 0;
-        Patches := 0;
-        PatchStatus := 204;
+        Changes := 0;
+        Clear(CallLog);
         ListRows := 1;
         ListPages := 0;
         HasAttachment := false;
@@ -1137,7 +1165,6 @@ codeunit 99609 "Mav M4 Tests ori"
         NoReceivedAt := false;
         FileGets := 0;
         SecondCode := '';
-        HandledAction := false;
         Unexpected := false;
         ConfirmAnswer := true;
     end;
@@ -1174,7 +1201,6 @@ codeunit 99609 "Mav M4 Tests ori"
         Setup.Get(SecondCode);
         Setup.Validate(Enabled, true);
         Setup."Receiving Owner" := First."Receiving Owner";
-        Setup."Acknowledge Enabled" := First."Acknowledge Enabled";
         Setup.Modify(true);
         Commit();
         PermissionsMock.Start();
@@ -1225,6 +1251,7 @@ codeunit 99609 "Mav M4 Tests ori"
         Response := Dispatch(Request);
         Success(Response);
         Assert.AreEqual('Pending', Response.GetText('state'), 'Person approval required.');
+        AssertDeclared(Response);
         Evaluate(Id, Response.GetText('approvalId'));
         Approval.Get(Id);
         Approvals.OpenView();
@@ -1350,6 +1377,7 @@ codeunit 99609 "Mav M4 Tests ori"
         Calls += 1;
         Handled := true;
         Sent := true;
+        CallLog.Add(Method + ' ' + Url);
         StatusCode := 200;
         RetryAfter := '0';
         if Url.EndsWith('/oauth2/token') then begin
@@ -1358,21 +1386,12 @@ codeunit 99609 "Mav M4 Tests ori"
             exit;
         end;
         Unexpected := Unexpected or not Url.StartsWith('https://ax-stage.maventa.com/v1/invoices') or not HasToken;
-        if Method = 'PATCH' then begin
-            Patches += 1;
-            Unexpected := Unexpected or not Url.EndsWith('/v1/invoices/' + LowerCase(Format(InvoiceId, 0, 4)) + '/invoice_events');
-            StatusCode := PatchStatus;
-            Body := '';
-            exit;
-        end;
+        if Method <> 'GET' then
+            Changes += 1;
         Unexpected := Unexpected or (Method <> 'GET');
         if Url.Contains('/actions?') then begin
+            Unexpected := Unexpected or Url.Contains('type[]=');
             Body := '[{"type":"RECEIVED","channel":"EINVOICE","key":"action_incoming_receive","happened_at":"2026-12-01T00:00:00Z"}]';
-            if Url.EndsWith('&type[]=INFO') then
-                if HandledAction then
-                    Body := '[{"type":"INFO","channel":"EINVOICE","key":"action_marked_as_handled","happened_at":"2026-12-02T00:00:00Z"}]'
-                else
-                    Body := '[]';
             exit;
         end;
         if Url.Contains('return_format') then begin

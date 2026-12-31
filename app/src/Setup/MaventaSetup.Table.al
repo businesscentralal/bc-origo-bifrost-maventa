@@ -3,7 +3,7 @@ namespace Origo.Bifrost.Maventa;
 /// <summary>
 /// One customer Maventa connection per code, per Business Central company. The row holds only secret references
 /// (codes in Foundation's Secret Store under the C/ namespace), never a key or token value. New rows start disabled,
-/// in the Test environment, with receiving Disabled and acknowledgement off.
+/// in the Test environment, with receiving Disabled.
 /// </summary>
 table 10075925 "Maventa Setup ori"
 {
@@ -81,11 +81,6 @@ table 10075925 "Maventa Setup ori"
             Caption = 'Receiving Owner', Comment = 'is-IS=Eigandi móttöku';
             ToolTip = 'Specifies which process imports received Maventa invoices into this company. Disabled until a person selects an owner.', Comment = 'is-IS=Tilgreinir hvaða ferli flytur mótteknir Maventa-reikninga inn í þetta fyrirtæki. Óvirkt þar til einstaklingur velur eiganda.';
             InitValue = Disabled;
-        }
-        field(10077813; "Acknowledge Enabled"; Boolean)
-        {
-            Caption = 'Acknowledge Enabled', Comment = 'is-IS=Staðfesting virk';
-            ToolTip = 'Specifies whether received events are marked as handled in Maventa. The event state is shared with other integrations of the same Maventa company.', Comment = 'is-IS=Tilgreinir hvort mótteknir atburðir eru merktir sem afgreiddir í Maventa. Staða atburða er sameiginleg með öðrum tengingum sama Maventa-fyrirtækis.';
         }
         field(10077814; "Max File Bytes"; Integer)
         {

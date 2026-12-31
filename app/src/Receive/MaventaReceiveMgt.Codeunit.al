@@ -8,7 +8,8 @@ using System.Utilities;
 
 /// <summary>
 /// Receives Maventa invoices into Incoming Documents. A person-approved, frozen window or id list is read page by page; each document is
-/// imported atomically (Incoming Document, attachments and unique exchange claim in one local transaction) before the optional HANDLED acknowledgment.
+/// imported atomically (Incoming Document, attachments and unique exchange claim in one local transaction). The claim is the record of what
+/// has been received; receiving only reads from Maventa.
 /// Run as a codeunit with an exchange entry, it performs that one atomic import.
 /// </summary>
 codeunit 10075956 "Maventa Receive Mgt ori"
@@ -27,14 +28,10 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         Parts: Codeunit "Maventa Contract Parts ori";
         Tokens: Codeunit "Maventa Token ori";
         Approvals: Codeunit "Maventa Approval Mgt ori";
-        Http: Codeunit "Maventa HTTP ori";
-        Refusal: Codeunit "Maventa Refusal ori";
         WasDuplicate: Boolean;
         OperationTok: Label 'Maventa.Invoice.Receive', Locked = true;
         StreamTok: Label 'WINDOW', Locked = true;
         FieldsTok: Label '|connectionCode|from|to|invoiceIds|approvalId|', Locked = true;
-        AckUnknownTok: Label 'AckUnknown', Locked = true;
-        AckRefusedTok: Label 'AckRefused', Locked = true;
         OwnerErr: Label 'Maventa is not the receiving owner of this company. Select Maventa as Receiving Owner in Maventa Setup first. Nothing was received.', Comment = 'is-IS=Maventa er ekki eigandi móttöku í þessu fyrirtæki. Veldu Maventa sem eiganda móttöku í Maventa-uppsetningu fyrst. Engu var veitt móttaka.';
         DocExErr: Label 'Iceland DocEx is installed in this environment and owns receiving of electronic documents. Receive through it, not through Maventa. Nothing was received.', Comment = 'is-IS=Iceland DocEx er uppsett í þessu umhverfi og sér um móttöku rafrænna skjala. Notaðu það en ekki Maventa. Engu var veitt móttaka.';
         FromRequiredErr: Label 'There is no completed window for this connection yet. Provide the from field (UTC) for the first window. Nothing was received.', Comment = 'is-IS=Enginn lokinn gluggi er til fyrir þessa tengingu. Tilgreindu from (UTC) fyrir fyrsta gluggann. Engu var veitt móttaka.';
@@ -44,10 +41,9 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         StagedErr: Label 'A staged file is missing or does not match. Nothing was imported for this invoice. Repeat the request.', Comment = 'is-IS=Vistuð skrá vantar eða passar ekki. Engu var flutt inn fyrir þennan reikning. Endurtaktu beiðnina.';
         NotReceivedErr: Label 'The provider answer does not show this invoice as received (no valid received time). Nothing was imported for it. Use ids of received invoices.', Comment = 'is-IS=Svar þjónustuveitanda sýnir ekki að þessi reikningur hafi verið móttekinn (enginn gildur móttökutími). Ekkert var flutt inn fyrir hann. Notaðu auðkenni móttekinna reikninga.';
         OwnSentErr: Label 'The invoice id belongs to a document sent from this company, not to a received one. Use ids of received invoices.', Comment = 'is-IS=Reikningsauðkennið tilheyrir skjali sem var sent úr þessu fyrirtæki en ekki móttekið. Notaðu auðkenni móttekinna reikninga.';
-        SummaryLbl: Label 'Receive Maventa invoices (%1) into Incoming Documents. Provider charges may apply; nothing is posted. HANDLED is sent only when acknowledgment is enabled.', Comment = '%1 = window or id list, is-IS=Móttaka Maventa-reikninga (%1) í innkomin skjöl. Gjöld þjónustuveitanda geta átt við; ekkert er bókað. HANDLED er aðeins sent ef staðfesting er virk.';
+        SummaryLbl: Label 'Receive Maventa invoices (%1) into Incoming Documents. Provider charges may apply; nothing is posted and nothing is changed at Maventa.', Comment = '%1 = window or id list, is-IS=Móttaka Maventa-reikninga (%1) í innkomin skjöl. Gjöld þjónustuveitanda geta átt við; ekkert er bókað og engu er breytt hjá Maventa.';
         ApprovalLbl: Label 'Review the window or id list on Maventa Approvals, approve, and repeat with approvalId.', Comment = 'is-IS=Yfirfarðu gluggann eða reikningalistann í Maventa-samþykktum, samþykktu og endurtaktu með approvalId.';
-        DoneLbl: Label 'Open the Incoming Documents to process the imported documents. Repeat the same invoiceIds with a new approval to retry pending acknowledgments.', Comment = 'is-IS=Opnaðu innkomin skjöl til að vinna úr innfluttum skjölum. Endurtaktu sömu invoiceIds með nýrri samþykkt til að reyna aftur óstaðfestar staðfestingar.';
-        AckRefusedLbl: Label 'Maventa refused to mark invoices as handled (count: %1). See openAcknowledgments and Maventa Exchange Log. The documents are imported; do not import them again. When the cause is corrected, repeat the same invoiceIds with a new approval.', Comment = '%1 = number of refused acknowledgments, is-IS=Maventa hafnaði því að merkja reikninga sem afgreidda (fjöldi: %1). Sjá openAcknowledgments og Maventa-samskiptaskrá. Skjölin eru komin inn; ekki flytja þau inn aftur. Þegar orsökin hefur verið leiðrétt skaltu endurtaka sömu invoiceIds með nýrri samþykkt.';
+        DoneLbl: Label 'Open the Incoming Documents to process the imported documents.', Comment = 'is-IS=Opnaðu innkomin skjöl til að vinna úr innfluttum skjölum.';
         RunningLbl: Label 'This approval is already running or was interrupted. Wait at least two minutes, then repeat the same request with the same approvalId to resume; documents already imported are never duplicated.', Comment = 'is-IS=Þessi samþykkt er þegar í gangi eða var rofin. Bíddu í að minnsta kosti tvær mínútur og endurtaktu sömu beiðni með sama approvalId til að halda áfram; skjöl sem þegar hafa verið flutt inn tvítaka aldrei.';
         FailedLbl: Label 'This approval ended with an error. Prepare a new request for the same window or ids.', Comment = 'is-IS=Þessi samþykkt endaði með villu. Útbúðu nýja beiðni fyrir sama glugga eða auðkenni.';
 
@@ -86,11 +82,11 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         Claimed := Approvals.ConsumeOperationByApprovalId(false, OperationTok, ApprovalId, ConnectionCode, CanonicalText, Setup."Timeout Milliseconds", Approval);
         case true of
             Approval.State in [Approval.State::Completed, Approval.State::Failed]:
-                exit(ReplayResult(Setup, Approval, Canonical));
+                exit(ReplayResult(Approval, Canonical));
             Claimed or (Approval.State = Approval.State::Unknown):
                 exit(Run(Setup, Approval, Canonical));
             else
-                exit(ReplayResult(Setup, Approval, Canonical));
+                exit(ReplayResult(Approval, Canonical));
         end;
     end;
 
@@ -100,7 +96,6 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         Duplicates: JsonArray;
         Ids: JsonArray;
         Item: JsonToken;
-        Attempted: List of [Guid];
         Page: Integer;
         PageRequest: JsonObject;
         PageAnswer: JsonObject;
@@ -114,7 +109,7 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         if Canonical.GetText('mode') = 'IDS' then begin
             Ids := Canonical.GetArray('invoiceIds');
             foreach Item in Ids do
-                ImportOne(Setup, Approval, Item.AsValue().AsText(), Imported, Duplicates, Attempted);
+                ImportOne(Setup, Approval, Item.AsValue().AsText(), Imported, Duplicates);
         end else begin
             Page := 1;
             repeat
@@ -128,7 +123,7 @@ codeunit 10075956 "Maventa Receive Mgt ori"
                 PageAnswer := Parts.ListInvoicePage(PageRequest);
                 PageAnswer.Get('invoices', Token);
                 foreach Invoice in Token.AsArray() do
-                    ImportOne(Setup, Approval, Invoice.AsObject().GetText('id'), Imported, Duplicates, Attempted);
+                    ImportOne(Setup, Approval, Invoice.AsObject().GetText('id'), Imported, Duplicates);
                 HasNext := PageAnswer.Get('nextPage', Token);
                 NextPage := 0;
                 if HasNext then
@@ -144,10 +139,10 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         Result := BaseResult(Approval, Canonical);
         Result.Add('imported', Imported);
         Result.Add('duplicates', Duplicates);
-        AddOpenAcknowledgments(Setup, Approval, Canonical, Attempted, Setup."Acknowledge Enabled", Result);
+        Result.Add('nextStep', DoneLbl);
     end;
 
-    local procedure ImportOne(Setup: Record "Maventa Setup ori"; Approval: Record "Maventa Approval ori"; InvoiceText: Text; var Imported: JsonArray; var Duplicates: JsonArray; var Attempted: List of [Guid])
+    local procedure ImportOne(Setup: Record "Maventa Setup ori"; Approval: Record "Maventa Approval ori"; InvoiceText: Text; var Imported: JsonArray; var Duplicates: JsonArray)
     var
         Existing: Record "Maventa Exchange Entry ori";
         Entry: Record "Maventa Exchange Entry ori";
@@ -168,7 +163,6 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         Evaluate(InvoiceId, InvoiceText);
         if FindClaim(Setup, InvoiceId, Existing) then begin
             Duplicates.Add(InvoiceText);
-            Acknowledge(Setup, Existing, Attempted);
             exit;
         end;
         if IsOwnSent(Setup, InvoiceId) then
@@ -209,10 +203,7 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         Entry."Received At" := ReceivedAt;
         Entry."Attempted At" := CurrentDateTime();
         Entry."External Reference" := CopyStr(Payload.GetText('number'), 1, MaxStrLen(Entry."External Reference"));
-        if Setup."Acknowledge Enabled" then
-            Entry.State := Entry.State::AckPending
-        else
-            Entry.State := Entry.State::Received;
+        Entry.State := Entry.State::Received;
         Entry.Payload.CreateOutStream(OutStr, TextEncoding::UTF8);
         OutStr.WriteText(PayloadText);
         Commit(); // staged files are committed so the atomic import below is the only open transaction
@@ -225,7 +216,6 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         end;
         Entry.Get(Entry."Entry Id");
         Imported.Add(ImportedRow(Entry, InvoiceText));
-        Acknowledge(Setup, Entry, Attempted);
     end;
 
     /// <summary>True when the last atomic import found an existing claim instead of creating a document.</summary>
@@ -376,160 +366,6 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         Sent.SetRange("Provider Document Id", InvoiceId);
         Sent.SetRange(Direction, 'SENT');
         exit(not Sent.IsEmpty());
-    end;
-
-    /// <summary>Sends HANDLED once for a committed local document. An unclear or refused earlier attempt is reconciled from the invoice actions before any retry.</summary>
-    local procedure Acknowledge(Setup: Record "Maventa Setup ori"; var Entry: Record "Maventa Exchange Entry ori"; var Attempted: List of [Guid])
-    var
-        AccessToken: SecretText;
-        SentValues: JsonObject;
-        InvoiceText: Text;
-        ResponseText: Text;
-        StatusCode: Integer;
-        Handled: Boolean;
-    begin
-        if not Setup."Acknowledge Enabled" then
-            exit;
-        Entry.ReadIsolation := IsolationLevel::UpdLock;
-        Entry.Get(Entry."Entry Id");
-        if (Entry.State = Entry.State::Handled) or Entry.Acknowledged then
-            exit;
-        AccessToken := Tokens.GetCustomerScopeToken(Setup.Code, 'invoice:send invoice:receive');
-        InvoiceText := LowerCase(Format(Entry."Provider Document Id", 0, 4));
-        if Entry."Error Code" = AckUnknownTok then
-            // An attempt younger than the send timeout plus one minute may still be on its way to the provider (another connection of the same company):
-            // leave it alone, never reconcile or send beside it. Only an abandoned attempt (older, or finished without an answer) is reconciled.
-            if Entry."Attempted At" <> 0DT then // AL does not short-circuit: 0DT plus milliseconds is an invalid date
-                if CurrentDateTime() <= Entry."Attempted At" + Setup."Timeout Milliseconds" + 60000 then
-                    exit;
-        if Entry."Error Code" in [AckUnknownTok, AckRefusedTok] then begin
-            if not TryReconcile(Setup, Entry."Provider Document Id", Handled) then
-                exit; // never assume, never send again before successful reads; the claim keeps its last recorded outcome
-            if Handled then begin
-                MarkHandled(Entry, 0);
-                exit;
-            end;
-        end;
-        Entry.State := Entry.State::AckPending;
-        Entry."Error Code" := AckUnknownTok;
-        Entry."Refusal Reason" := '';
-        Entry."Last HTTP Status" := 0;
-        Entry."Attempted At" := CurrentDateTime();
-        Entry.Modify();
-        Commit(); // the attempt is recorded before the only write, so a lost answer is visible as unclear
-        Attempted.Add(Entry."Entry Id");
-        if not TryPatch(Setup, '/v1/invoices/' + InvoiceText + '/invoice_events', AccessToken, StatusCode, ResponseText) then
-            StatusCode := 0;
-        if StatusCode in [200, 204] then begin
-            MarkHandled(Entry, StatusCode);
-            exit;
-        end;
-        Entry."Attempted At" := 0DT; // the attempt has ended without a confirmed answer: a later call may reconcile it
-        Entry."Last HTTP Status" := StatusCode;
-        if StatusCode in [400, 401, 403, 404, 409, 422] then begin
-            Entry."Error Code" := AckRefusedTok;
-            SentValues.Add('invoiceId', InvoiceText);
-            Entry."Refusal Reason" := Refusal.Reason(ResponseText, StatusCode, SentValues, '', false);
-        end;
-        Entry.Modify();
-        Commit();
-    end;
-
-    local procedure MarkHandled(var Entry: Record "Maventa Exchange Entry ori"; StatusCode: Integer)
-    begin
-        Entry.State := Entry.State::Handled;
-        Entry.Acknowledged := true;
-        Entry."Error Code" := '';
-        Entry."Refusal Reason" := '';
-        Entry."Last HTTP Status" := StatusCode;
-        Entry.Modify();
-        Commit();
-    end;
-
-    [TryFunction]
-    local procedure TryPatch(Setup: Record "Maventa Setup ori"; Path: Text; AccessToken: SecretText; var StatusCode: Integer; var ResponseText: Text)
-    begin
-        Http.AcknowledgeInvoice(Setup, Path, AccessToken, StatusCode, ResponseText);
-    end;
-
-    [TryFunction]
-    local procedure TryReconcile(Setup: Record "Maventa Setup ori"; InvoiceId: Guid; var Handled: Boolean)
-    begin
-        Handled := Parts.IsMarkedHandled(Setup, InvoiceId);
-    end;
-
-    /// <summary>Adds openAcknowledgments, its row count and the next step. The rows are the current open claims, for a run and for a replay alike; nothing is written.</summary>
-    local procedure AddOpenAcknowledgments(Setup: Record "Maventa Setup ori"; Approval: Record "Maventa Approval ori"; Canonical: JsonObject; Attempted: List of [Guid]; ReadClaims: Boolean; var Result: JsonObject)
-    var
-        Entry: Record "Maventa Exchange Entry ori";
-        Rows: JsonArray;
-        Ids: List of [Guid];
-        FromAt: DateTime;
-        ToAt: DateTime;
-        RefusedCount: Integer;
-    begin
-        if ReadClaims then begin
-            ReadScope(Canonical, Ids, FromAt, ToAt);
-            Entry.ReadIsolation := IsolationLevel::ReadCommitted;
-            Entry.SetLoadFields("Provider Document Id", "Approval Id", "Received At", "Error Code", "Last HTTP Status", "Refusal Reason");
-            Entry.SetRange(Environment, Setup.Environment);
-            Entry.SetRange("Provider Company Id", Setup."Company Reference");
-            Entry.SetRange(Direction, 'RECEIVED');
-            Entry.SetRange(State, Entry.State::AckPending);
-            if Entry.FindSet() then
-                repeat
-                    if IsInScope(Entry, Approval, Ids, FromAt, ToAt) then begin
-                        Rows.Add(OpenAcknowledgmentRow(Entry, Attempted.Contains(Entry."Entry Id")));
-                        if Refusal.IsAcknowledgmentRefused(Entry) then
-                            RefusedCount += 1;
-                    end;
-                until Entry.Next() = 0;
-        end;
-        Result.Add('pendingAcknowledgments', Rows.Count());
-        Result.Add('openAcknowledgments', Rows);
-        if RefusedCount > 0 then
-            Result.Add('nextStep', StrSubstNo(AckRefusedLbl, RefusedCount))
-        else
-            Result.Add('nextStep', DoneLbl);
-    end;
-
-    /// <summary>Reads the id list or the window that the approval stored; the other one stays empty.</summary>
-    local procedure ReadScope(Canonical: JsonObject; var Ids: List of [Guid]; var FromAt: DateTime; var ToAt: DateTime)
-    var
-        Item: JsonToken;
-        Id: Guid;
-    begin
-        if Canonical.GetText('mode') = 'IDS' then begin
-            foreach Item in Canonical.GetArray('invoiceIds') do begin
-                Evaluate(Id, Item.AsValue().AsText());
-                Ids.Add(Id);
-            end;
-            exit;
-        end;
-        Evaluate(FromAt, Canonical.GetText('from'), 9);
-        Evaluate(ToAt, Canonical.GetText('to'), 9);
-    end;
-
-    /// <summary>True when this approval imported the claim, or the claim is in the approval's id list or window (both ends included).</summary>
-    local procedure IsInScope(Entry: Record "Maventa Exchange Entry ori"; Approval: Record "Maventa Approval ori"; Ids: List of [Guid]; FromAt: DateTime; ToAt: DateTime): Boolean
-    begin
-        if Entry."Approval Id" = Approval."Approval Id" then
-            exit(true);
-        if ToAt = 0DT then
-            exit(Ids.Contains(Entry."Provider Document Id"));
-        exit((Entry."Received At" >= FromAt) and (Entry."Received At" <= ToAt));
-    end;
-
-    local procedure OpenAcknowledgmentRow(Entry: Record "Maventa Exchange Entry ori"; SentNow: Boolean) Row: JsonObject
-    begin
-        Row.Add('invoiceId', LowerCase(Format(Entry."Provider Document Id", 0, 4)));
-        if Refusal.IsAcknowledgmentRefused(Entry) then
-            Row.Add('outcome', 'Refused')
-        else
-            Row.Add('outcome', 'Unclear');
-        Row.Add('httpStatus', Entry."Last HTTP Status");
-        Row.Add('reason', Refusal.AcknowledgmentReason(Entry));
-        Row.Add('attempted', SentNow);
     end;
 
     local procedure CheckOwner(Setup: Record "Maventa Setup ori")
@@ -736,12 +572,11 @@ codeunit 10075956 "Maventa Receive Mgt ori"
         Result.Add('nextStep', ApprovalLbl);
     end;
 
-    local procedure ReplayResult(Setup: Record "Maventa Setup ori"; Approval: Record "Maventa Approval ori"; Canonical: JsonObject) Result: JsonObject
+    local procedure ReplayResult(Approval: Record "Maventa Approval ori"; Canonical: JsonObject) Result: JsonObject
     var
         Entry: Record "Maventa Exchange Entry ori";
         Imported: JsonArray;
         Duplicates: JsonArray;
-        Attempted: List of [Guid];
     begin
         Result := BaseResult(Approval, Canonical);
         case Approval.State of
@@ -754,7 +589,7 @@ codeunit 10075956 "Maventa Receive Mgt ori"
                         until Entry.Next() = 0;
                     Result.Add('imported', Imported);
                     Result.Add('duplicates', Duplicates);
-                    AddOpenAcknowledgments(Setup, Approval, Canonical, Attempted, true, Result);
+                    Result.Add('nextStep', DoneLbl);
                 end;
             Approval.State::Failed:
                 Result.Add('nextStep', FailedLbl);
