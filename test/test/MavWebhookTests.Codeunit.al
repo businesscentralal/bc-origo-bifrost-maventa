@@ -463,6 +463,11 @@ codeunit 99628 "Mav Webhook Tests ori"
                 Assert.IsTrue(Contract.GetEffect(Chapter), 'Effect chapter.');
                 Assert.IsTrue(Contract.GetOverview(Overview), 'Overview chapter.');
                 Assert.IsTrue(Contract.GetNotes(Notes), 'Notes chapter.');
+                Assert.IsTrue(Contract.GetWorkflow(Chapter), 'Workflow chapter.');
+                if Operation = 2 then
+                    Assert.IsFalse(JsonText(Chapter).Contains('approvalId'), 'List workflow never asks for approvalId.')
+                else
+                    Assert.IsTrue(JsonText(Chapter).Contains('approvalId'), 'Write workflow repeats an approval.');
                 Assert.IsTrue(Notes.Contains('job queue category'), 'Concurrent receive guidance.');
                 if Operation = 1 then begin
                     Assert.IsTrue(Notes.Contains('keeps its own copy'), 'Caller storage warning.');

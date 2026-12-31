@@ -107,14 +107,14 @@ codeunit 10076424 "Mav Webhooks List Impl ori" implements "Msg Interface ori", "
     /// <summary>Returns the English errors contract chapter.</summary>
     procedure GetErrors(var Errors: JsonArray): Boolean
     begin
-        Errors.ReadFrom('[{"code":"PermissionDenied","when":"Missing customer read capability.","fix":"Assign BIFROST MAVRead ori."},{"code":"BusinessCentralError","when":"Invalid/unknown input, incomplete setup, pending/expired/changed approval, missing subscription, unreadable list, provider refusal or uncertain write. A 400 POST is an ordinary public-address error. Sign-in refusal can mean a wrong company ID/API key or missing company scopes. Provider text is omitted if it contains an address component, also when URL-encoded.","fix":"Correct the request/setup. Approve each write personally. Read the list before preparing a new approval after an uncertain outcome. Reads retry at most three times; writes never retry."}]');
+        Errors.ReadFrom('[{"code":"PermissionDenied","when":"Missing customer read capability.","fix":"Assign BIFROST MAVRead ori."},{"code":"BusinessCentralError","when":"Invalid or unknown input, incomplete setup, unreadable list or provider refusal. Sign-in refusal can mean a wrong company ID/API key or missing company settings rights.","fix":"Correct the connection or request. This read needs no approval. The API-key owner needs company settings rights at Maventa. Reads retry at most three times."}]');
         exit(true);
     end;
 
     /// <summary>Returns the English effect contract chapter.</summary>
     procedure GetEffect(var Effect: JsonObject): Boolean
     begin
-        Effect.ReadFrom('{"effect":"read","changes":"GET /v1/company/notifications; company:read.","idempotent":true,"permissionSet":"BIFROST MAVRead ori","preconditions":["Enabled complete customer connection. Company scope only; no VENDOR_WEBHOOK.","No POST/DELETE after an unreadable list. Unknown ID and provider DELETE 404 mean the subscription does not exist."]}');
+        Effect.ReadFrom('{"effect":"read","changes":"GET /v1/company/notifications; company:read.","idempotent":true,"permissionSet":"BIFROST MAVRead ori","preconditions":["Enabled complete customer connection. Company scope only; VENDOR_WEBHOOK subscriptions are excluded."]}');
         exit(true);
     end;
 
@@ -135,7 +135,7 @@ codeunit 10076424 "Mav Webhooks List Impl ori" implements "Msg Interface ori", "
     /// <summary>Returns the English workflow contract chapter.</summary>
     procedure GetWorkflow(var Workflow: JsonObject): Boolean
     begin
-        Workflow.ReadFrom('{"text":"Prepare, approve on Maventa Approvals, repeat with approvalId and identical fields. Trigger ordinary receive steps in a job queue with a job queue category to prevent concurrent runs. Events may be repeated; several arriving documents each produce an event. Keep a scheduled fetch a couple of times a day as a safety net."}');
+        Workflow.ReadFrom('{"text":"Supply connectionCode to read IDs, hosts and provider event names; this read needs no approval. Use Register or Delete for personally approved changes. Start ordinary receiving in a job queue with a job queue category, prevent concurrent runs and keep a scheduled fetch a couple of times a day."}');
         exit(true);
     end;
 
