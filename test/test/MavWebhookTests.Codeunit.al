@@ -491,6 +491,13 @@ codeunit 99628 "Mav Webhook Tests ori"
         GlobalLanguage(OriginalLanguage);
     end;
 
+    local procedure ProviderRefusalStatuses() Values: List of [Integer]
+    begin
+        Values.Add(400);
+        Values.Add(401);
+        Values.Add(403);
+    end;
+
     local procedure AssertApprovalState(ApprovalId: Guid; ExpectedState: Enum "Maventa Approval State ori")
     var
         Approval: Record "Maventa Approval ori";
@@ -584,17 +591,19 @@ codeunit 99628 "Mav Webhook Tests ori"
     var
         ApprovalId: Guid;
         ResponseText: Text;
+        HttpStatus: Integer;
     begin
-        foreach Lcid in Languages() do begin
+        foreach Lcid in Languages() do
+            foreach HttpStatus in ProviderRefusalStatuses() do begin
             Initialize();
             ApprovalId := Prepare(1);
             ApproveOnPage(ApprovalId);
-            PostStatus := 400;
+            PostStatus := HttpStatus;
             ProviderErrorBody := '{"code":"invalid_parameters","message":"Destination must be publicly reachable"}';
             ResponseText := Dispatch(1, BuildRequest(1, ApprovalId));
             Assert.IsTrue(ResponseText.Contains('invalid_parameters'), 'Provider webhook code retained.');
             Assert.IsTrue(ResponseText.Contains('Destination must be publicly reachable'), 'Safe ordinary prose retained.');
-            Assert.IsTrue(ResponseText.Contains('400'), 'HTTP status retained.');
+            Assert.IsTrue(ResponseText.Contains(Format(HttpStatus)), 'HTTP status retained.');
             AssertNoSecret(ResponseText);
             Cleanup();
         end;

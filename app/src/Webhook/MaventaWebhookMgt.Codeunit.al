@@ -34,7 +34,7 @@ codeunit 10075972 "Maventa Webhook Mgt ori"
         EventsErr: Label 'Use an array of uppercase event names separated by dots. A wildcard must occupy a whole part. Missing or empty events default to DOCUMENTS.*.RECEIVED.', Comment = 'is-IS=Notaðu fylki atburðaheita með hástöfum og punktum á milli hluta. Algildistákn verður að vera heill hluti. Ef events vantar eða er tómt er DOCUMENTS.*.RECEIVED notað.';
         IdErr: Label 'webhookId and approvalId must be nonempty UUIDs when supplied. Use an ID returned by this operation.', Comment = 'is-IS=webhookId og approvalId verða að vera gild UUID ef þau eru gefin. Notaðu auðkenni sem þessi aðgerð skilar.';
         AnswerErr: Label 'Maventa returned an invalid webhook list or subscription. No write was sent after an unreadable list. Try reading the list again.', Comment = 'is-IS=Maventa skilaði ógildum lista eða ógildri áskrift fyrir vefkrók. Engin skrif voru send eftir ólæsilegan lista. Reyndu að lesa listann aftur.';
-        RefusedErr: Label 'Maventa refused the webhook operation (HTTP %1, code %2). Check the company ID and API key. The user who owns the API key needs the right to read and change company settings at Maventa (company:read and company:write).', Comment = '%1 = HTTP status, %2 = safe provider code, is-IS=Maventa hafnaði aðgerð fyrir vefkrók (HTTP %1, kóði %2). Athugaðu fyrirtækisauðkenni og API-lykil. Notandinn sem á API-lykilinn þarf heimild til að lesa og breyta fyrirtækisstillingum hjá Maventa (company:read og company:write).';
+        RefusedErr: Label 'Maventa refused the webhook operation (HTTP %1, code %2). %3 Check the company ID and API key. The user who owns the API key needs the right to read and change company settings at Maventa (company:read and company:write).', Comment = '%1 = HTTP status, %2 = safe provider code, %3 = safe provider text, is-IS=Maventa hafnaði aðgerð fyrir vefkrók (HTTP %1, kóði %2). %3 Athugaðu fyrirtækisauðkenni og API-lykil. Notandinn sem á API-lykilinn þarf heimild til að lesa og breyta fyrirtækisstillingum hjá Maventa (company:read og company:write).';
         ProviderErr: Label 'The Maventa webhook operation failed (HTTP %1, code %2). %3 Check the public HTTPS address and connection, then read the list before preparing another write.', Comment = '%1 = HTTP status, %2 = safe provider code, %3 = safe provider text, is-IS=Aðgerð Maventa fyrir vefkrók mistókst (HTTP %1, kóði %2). %3 Athugaðu opinbera HTTPS-slóð og tengingu og lestu síðan listann áður en þú undirbýrð önnur skrif.';
         MissingErr: Label 'The webhook subscription does not exist in this company. No further DELETE was sent. Read Maventa.Webhooks.List for current IDs.', Comment = 'is-IS=Áskrift vefkróks er ekki til í þessu fyrirtæki. Engin frekari DELETE-beiðni var send. Lestu Maventa.Webhooks.List fyrir núverandi auðkenni.';
         ApprovalSummaryLbl: Label 'Review the webhook host, events and address digest, or the subscription ID, then approve this company webhook change.', Comment = 'is-IS=Yfirfarðu hýsil vefkróks, atburði og hakkgildi slóðar eða auðkenni áskriftar og samþykktu síðan breytinguna fyrir þetta fyrirtæki.';
@@ -522,7 +522,7 @@ codeunit 10075972 "Maventa Webhook Mgt ori"
                 ProviderText := Refusal.Reason(Body, Status, Request, '', false);
         end;
         if Status in [401, 403] then
-            Error(RefusedErr, Status, ProviderCode);
+            Error(RefusedErr, Status, ProviderCode, ProviderText);
         Error(ProviderErr, Status, ProviderCode, ProviderText);
     end;
 
