@@ -356,7 +356,7 @@ codeunit 10075972 "Maventa Webhook Mgt ori"
     end;
 
     [NonDebuggable]
-    local procedure GetAccessToken(ConnectionCode: Code[20]; WriteAccess: Boolean) AccessToken: SecretText
+    local procedure GetAccessToken(ConnectionCode: Code[20]; WriteAccess: Boolean): SecretText
     begin
         // Token acquisition stores secrets and cache metadata, so it must never run inside a TryFunction.
         if WriteAccess then
