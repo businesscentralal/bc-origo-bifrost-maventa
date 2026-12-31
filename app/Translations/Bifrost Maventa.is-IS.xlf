@@ -2861,8 +2861,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 660946367 - NamedType 2892539539" size-unit="char" translate="yes" xml:space="preserve">
           <source>Maventa returned an invalid webhook list or subscription. No write was sent after an unreadable list. Try reading the list again.</source>
-          <target>Maventa skilaði ógildum lista eða áskrift fyrir vefkrók. Engin skrif voru send eftir ólæsilegan lista. Reyndu að lesa listann aftur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Maventa skilaði ógildum lista eða áskrift fyrir vefkrók. Engin skrif voru send eftir ólæsilegan lista. Reyndu að lesa listann aftur.</note>
+          <target>Maventa skilaði ógildum lista eða ógildri áskrift fyrir vefkrók. Engin skrif voru send eftir ólæsilegan lista. Reyndu að lesa listann aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Maventa skilaði ógildum lista eða ógildri áskrift fyrir vefkrók. Engin skrif voru send eftir ólæsilegan lista. Reyndu að lesa listann aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Webhook Mgt ori - NamedType AnswerErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 660946367 - NamedType 1034880635" size-unit="char" translate="yes" xml:space="preserve">
