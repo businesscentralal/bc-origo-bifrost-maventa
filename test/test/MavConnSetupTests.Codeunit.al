@@ -42,6 +42,8 @@ codeunit 99625 "Mav Conn Setup Tests ori"
         RefusedTok: Label '{"error":"invalid_client","error_description":"bift-created-user-key"}', Locked = true;
         FreeTok: Label '[{"company_bid":"X-BID","company_status":"FREE"}]', Locked = true;
         CompanyIdTok: Label '11111111-2222-3333-4444-555555555555', Locked = true;
+        CreatedCompanyTok: Label '{"id":"%1"}', Locked = true;
+        CompanyStateTok: Label '{"company_state":"%1"}', Locked = true;
         OtherCompanyIdTok: Label '99999999-2222-3333-4444-555555555555', Locked = true;
         CurrentTok: Label '{"company":{"id":"%1"},"scopes":["company:read"]}', Locked = true;
 
@@ -401,9 +403,9 @@ codeunit 99625 "Mav Conn Setup Tests ori"
         Request.Add('approvalId', LowerCase(Format(ApprovalId, 0, 4)));
         ResetCalls();
         EnqueuePreflight();
-        Enqueue(201, StrSubstNo('{"id":"%1"}', CompanyIdTok));
+        Enqueue(201, StrSubstNo(CreatedCompanyTok, CompanyIdTok));
         Enqueue(200, TokenTok); // The created company status signs in with its own user.
-        Enqueue(200, StrSubstNo('{"company_state":"%1"}', State));
+        Enqueue(200, StrSubstNo(CompanyStateTok, State));
         Response := PartnerMgt.Execute(2, Request);
         Evaluate(LinkText, Response.GetText('linkId'));
         LinkId := LinkText;
