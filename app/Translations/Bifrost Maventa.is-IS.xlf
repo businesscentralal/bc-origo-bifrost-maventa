@@ -1805,8 +1805,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 3232060292 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
           <source>Prepare a person-approved removal of a company webhook subscription.</source>
-          <target>Undirbúa eyðingu áskriftar að vefkrók fyrirtækis til samþykktar.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Undirbúa eyðingu áskriftar að vefkrók fyrirtækis til samþykktar.</note>
+          <target>Undirbúa eyðingu áskriftar að vefkróki fyrirtækis til samþykktar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Undirbúa eyðingu áskriftar að vefkróki fyrirtækis til samþykktar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Webhook Del Impl ori - NamedType DescriptionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 3232060292 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
@@ -2859,6 +2859,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Hugbúnaðarlykill Maventa (API)</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Token ori - NamedType VendorKeyDescTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1247802493 - NamedType 3232161734" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa refused the sign-in of connection %1 (HTTP %2, code %3). Check the company ID and API keys. The user who owns the API key needs the right to read and change company settings at Maventa (company:read and company:write).</source>
+          <target>Maventa hafnaði innskráningu tengingarinnar %1 (HTTP %2, kóði %3). Athugaðu fyrirtækisauðkenni og API-lykla. Notandinn sem á API-lykilinn þarf heimild til að lesa og breyta fyrirtækisstillingum hjá Maventa (company:read og company:write).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = connection code, %2 = HTTP status, %3 = safe provider code, is-IS=Maventa hafnaði innskráningu tengingarinnar %1 (HTTP %2, kóði %3). Athugaðu fyrirtækisauðkenni og API-lykla. Notandinn sem á API-lykilinn þarf heimild til að lesa og breyta fyrirtækisstillingum hjá Maventa (company:read og company:write).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Token ori - NamedType WebhookSignInErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 660946367 - NamedType 3819591733" size-unit="char" translate="yes" xml:space="preserve">
           <source>Use a nonempty HTTPS webhook address without a user name, password, fragment or whitespace. The address is never stored.</source>
           <target>Notaðu HTTPS-slóð fyrir vefkrók án notandanafns, lykilorðs, brots eða bilstafa. Slóðin er aldrei vistuð.</target>
@@ -2877,11 +2883,23 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Yfirfarðu hýsil vefkróks, atburði og hakkgildi slóðar eða auðkenni áskriftar og samþykktu síðan breytinguna fyrir þetta fyrirtæki.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Webhook Mgt ori - NamedType ApprovalSummaryLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 660946367 - NamedType 2520856667" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maventa created the subscription but returned no usable ID. Read Maventa.Webhooks.List to find its ID. This approval sends no further write.</source>
+          <target>Maventa stofnaði áskriftina en skilaði engu nothæfu auðkenni. Lestu Maventa.Webhooks.List til að finna auðkennið. Þessi samþykkt sendir ekki önnur skrif.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Maventa stofnaði áskriftina en skilaði engu nothæfu auðkenni. Lestu Maventa.Webhooks.List til að finna auðkennið. Þessi samþykkt sendir ekki önnur skrif.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Webhook Mgt ori - NamedType CreatedNoIdErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 660946367 - NamedType 4204141326" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Use an array of uppercase event names separated by dots. A wildcard must occupy a whole part. Missing or empty events defaults to DOCUMENTS.*.RECEIVED.</source>
+          <source>Use an array of uppercase event names separated by dots. A wildcard must occupy a whole part. Missing or empty events default to DOCUMENTS.*.RECEIVED.</source>
           <target>Notaðu fylki atburðaheita með hástöfum og punktum á milli hluta. Algildistákn verður að vera heill hluti. Ef events vantar eða er tómt er DOCUMENTS.*.RECEIVED notað.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Notaðu fylki atburðaheita með hástöfum og punktum á milli hluta. Algildistákn verður að vera heill hluti. Ef events vantar eða er tómt er DOCUMENTS.*.RECEIVED notað.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Webhook Mgt ori - NamedType EventsErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 660946367 - NamedType 2603443735" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The approved webhook attempt failed or was refused. No further write can use this approval. Correct the cause and prepare a new approval if needed.</source>
+          <target>Samþykkt tilraun fyrir vefkrók mistókst eða henni var hafnað. Ekki er hægt að nota þessa samþykkt fyrir frekari skrif. Leiðréttu orsökina og undirbúðu nýja samþykkt ef þörf er á.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Samþykkt tilraun fyrir vefkrók mistókst eða henni var hafnað. Ekki er hægt að nota þessa samþykkt fyrir frekari skrif. Leiðréttu orsökina og undirbúðu nýja samþykkt ef þörf er á.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Webhook Mgt ori - NamedType FailedReplayErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 660946367 - NamedType 321589460" size-unit="char" translate="yes" xml:space="preserve">
           <source>webhookId and approvalId must be nonempty UUIDs when supplied. Use an ID returned by this operation.</source>
@@ -2902,15 +2920,15 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Webhook Mgt ori - NamedType MissingErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 660946367 - NamedType 2586478584" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The Maventa webhook operation failed (HTTP %1, code %2). Check the public HTTPS address and connection, then read the list before preparing another write.</source>
-          <target>Aðgerð Maventa fyrir vefkrók mistókst (HTTP %1, kóði %2). Athugaðu opinbera HTTPS-slóð og tengingu og lestu síðan listann áður en þú undirbýrð önnur skrif.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = HTTP status, %2 = safe provider code, is-IS=Aðgerð Maventa fyrir vefkrók mistókst (HTTP %1, kóði %2). Athugaðu opinbera HTTPS-slóð og tengingu og lestu síðan listann áður en þú undirbýrð önnur skrif.</note>
+          <source>The Maventa webhook operation failed (HTTP %1, code %2). %3 Check the public HTTPS address and connection, then read the list before preparing another write.</source>
+          <target>Aðgerð Maventa fyrir vefkrók mistókst (HTTP %1, kóði %2). %3 Athugaðu opinbera HTTPS-slóð og tengingu og lestu síðan listann áður en þú undirbýrð önnur skrif.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = HTTP status, %2 = safe provider code, %3 = safe provider text, is-IS=Aðgerð Maventa fyrir vefkrók mistókst (HTTP %1, kóði %2). %3 Athugaðu opinbera HTTPS-slóð og tengingu og lestu síðan listann áður en þú undirbýrð önnur skrif.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Webhook Mgt ori - NamedType ProviderErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 660946367 - NamedType 1603624325" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Maventa refused the webhook operation (HTTP %1, code %2). Check the company ID, API key and the required company:read or company:write scopes.</source>
-          <target>Maventa hafnaði aðgerð fyrir vefkrók (HTTP %1, kóði %2). Athugaðu fyrirtækisauðkenni, API-lykil og nauðsynlegar heimildir company:read eða company:write.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = HTTP status, %2 = safe provider code, is-IS=Maventa hafnaði aðgerð fyrir vefkrók (HTTP %1, kóði %2). Athugaðu fyrirtækisauðkenni, API-lykil og nauðsynlegar heimildir company:read eða company:write.</note>
+          <source>Maventa refused the webhook operation (HTTP %1, code %2). Check the company ID and API key. The user who owns the API key needs the right to read and change company settings at Maventa (company:read and company:write).</source>
+          <target>Maventa hafnaði aðgerð fyrir vefkrók (HTTP %1, kóði %2). Athugaðu fyrirtækisauðkenni og API-lykil. Notandinn sem á API-lykilinn þarf heimild til að lesa og breyta fyrirtækisstillingum hjá Maventa (company:read og company:write).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = HTTP status, %2 = safe provider code, is-IS=Maventa hafnaði aðgerð fyrir vefkrók (HTTP %1, kóði %2). Athugaðu fyrirtækisauðkenni og API-lykil. Notandinn sem á API-lykilinn þarf heimild til að lesa og breyta fyrirtækisstillingum hjá Maventa (company:read og company:write).</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Webhook Mgt ori - NamedType RefusedErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 660946367 - NamedType 60510276" size-unit="char" translate="yes" xml:space="preserve">

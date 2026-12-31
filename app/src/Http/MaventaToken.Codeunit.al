@@ -39,6 +39,7 @@ codeunit 10075952 "Maventa Token ori"
         NoCustomerCapabilityErr: Label 'You need the permission set MAV Admin ori to manage customer Maventa connections.', Comment = 'is-IS=Þú þarft heimildasafnið MAV Admin ori til að sýsla með Maventa-tengingar viðskiptavina.';
         NoPartnerCapabilityErr: Label 'You need the permission set MAV PtnrAdmin ori to manage Maventa partner connections. It is assigned explicitly and is not part of any customer role.', Comment = 'is-IS=Þú þarft heimildasafnið MAV PtnrAdmin ori til að sýsla með Maventa-tengingar samstarfsaðila. Því er úthlutað sérstaklega og það er ekki hluti af hlutverki viðskiptavinar.';
         NotTestEnvironmentErr: Label 'Connection %1 is not in the Test environment. Test Connection runs only against the Maventa test server.', Comment = '%1 = connection code, is-IS=Tengingin %1 er ekki í Prófunarumhverfi. Prófun tengingar keyrir aðeins á prófunarþjóni Maventa.';
+        WebhookSignInErr: Label 'Maventa refused the sign-in of connection %1 (HTTP %2, code %3). Check the company ID and API keys. The user who owns the API key needs the right to read and change company settings at Maventa (company:read and company:write).', Comment = '%1 = connection code, %2 = HTTP status, %3 = safe provider code, is-IS=Maventa hafnaði innskráningu tengingarinnar %1 (HTTP %2, kóði %3). Athugaðu fyrirtækisauðkenni og API-lykla. Notandinn sem á API-lykilinn þarf heimild til að lesa og breyta fyrirtækisstillingum hjá Maventa (company:read og company:write).';
         TokenRefusedErr: Label 'Maventa refused the sign-in of connection %1 (HTTP %2, code %3). Check the company reference and both keys, then try again.', Comment = '%1 = connection code, %2 = HTTP status, %3 = sanitized provider code, is-IS=Maventa hafnaði innskráningu tengingarinnar %1 (HTTP %2, kóði %3). Athugaðu tilvísun fyrirtækis og báða lyklana og reyndu svo aftur.';
         TokenInvalidErr: Label 'Maventa returned a sign-in answer without a valid bearer token for connection %1. Nothing was stored. Try again later.', Comment = '%1 = connection code, is-IS=Maventa skilaði innskráningarsvari án gilds aðgangstóka fyrir tenginguna %1. Ekkert var vistað. Reyndu aftur síðar.';
         ScopeMissingErr: Label 'Maventa did not grant the requested scope %1 for connection %2. Nothing was stored. Ask the Maventa account owner to grant the scope to the user key.', Comment = '%1 = scope names, %2 = connection code, is-IS=Maventa veitti ekki umbeðnu heimildina %1 fyrir tenginguna %2. Ekkert var vistað. Biddu eiganda Maventa-reikningsins að veita notandalyklinum heimildina.';
@@ -521,8 +522,11 @@ codeunit 10075952 "Maventa Token ori"
         OnBeforeTokenRequest(CompanyReference, KeyCode(Partner, ConnectionCode, false), RequestedSet);
         Body := SecretStrSubstNo(TokenBodyTok, Format(CompanyReference, 0, 4).ToLower(), UserKey, RequestedSet.Replace(' ', '+'), VendorKey);
         MaventaHttp.Send(Environment, 'POST', TokenPathTok, Body, true, EmptyToken, false, GetTimeout(Partner, ConnectionCode), true, StrSubstNo(PublicTokenBodyTok, RequestedSet.Replace(' ', '+')), StatusCode, ResponseText);
-        if (StatusCode < 200) or (StatusCode > 299) then
+        if (StatusCode < 200) or (StatusCode > 299) then begin
+            if not Partner and (Scopes in ['company:read', 'company:read company:write']) and (StatusCode in [401, 403]) then
+                Error(WebhookSignInErr, ConnectionCode, StatusCode, SanitizedCode(ResponseText));
             Error(TokenRefusedErr, ConnectionCode, StatusCode, SanitizedCode(ResponseText));
+        end;
         if not ParseToken(ResponseText, RequestedSet, ConnectionCode, Token, ExpiresIn) then
             Error(TokenInvalidErr, ConnectionCode);
         ResponseText := '';

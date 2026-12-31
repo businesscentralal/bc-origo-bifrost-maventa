@@ -8,21 +8,38 @@ codeunit 10075972 "Maventa Webhook Mgt ori"
 {
     Access = Internal;
 
+    trigger OnRun()
+    begin
+        // Codeunit.Run provides an isolated error boundary. Token cache writes cannot run in a TryFunction.
+        ReaderToken := GetAccessToken(ReaderSetup.Code, true);
+        Commit();
+        ReaderMatch := FindSubscription(ReadRaw(ReaderSetup, ReaderToken), ReaderOperation, ReaderAddress, ReaderEvents, ReaderWebhookId);
+    end;
+
     var
+        ReaderSetup: Record "Maventa Setup ori";
         Parts: Codeunit "Maventa Contract Parts ori";
         TokenMgt: Codeunit "Maventa Token ori";
         ApprovalMgt: Codeunit "Maventa Approval Mgt ori";
         Http: Codeunit "Maventa HTTP ori";
         UriHelper: Codeunit Uri;
+        ReaderToken: SecretText;
+        ReaderOperation: Integer;
+        ReaderAddress: Text;
+        ReaderEvents: JsonArray;
+        ReaderWebhookId: Text;
+        ReaderMatch: Text;
         InputErr: Label 'The webhook request contains an invalid or unknown field. Use the documented fields and a connectionCode of 1 to 20 characters.', Comment = 'is-IS=Beiðnin um vefkrók inniheldur ógildan eða óþekktan reit. Notaðu skjalfesta reiti og connectionCode sem er 1 til 20 stafir.';
         AddressErr: Label 'Use a nonempty HTTPS webhook address without a user name, password, fragment or whitespace. The address is never stored.', Comment = 'is-IS=Notaðu HTTPS-slóð fyrir vefkrók án notandanafns, lykilorðs, brots eða bilstafa. Slóðin er aldrei vistuð.';
-        EventsErr: Label 'Use an array of uppercase event names separated by dots. A wildcard must occupy a whole part. Missing or empty events defaults to DOCUMENTS.*.RECEIVED.', Comment = 'is-IS=Notaðu fylki atburðaheita með hástöfum og punktum á milli hluta. Algildistákn verður að vera heill hluti. Ef events vantar eða er tómt er DOCUMENTS.*.RECEIVED notað.';
+        EventsErr: Label 'Use an array of uppercase event names separated by dots. A wildcard must occupy a whole part. Missing or empty events default to DOCUMENTS.*.RECEIVED.', Comment = 'is-IS=Notaðu fylki atburðaheita með hástöfum og punktum á milli hluta. Algildistákn verður að vera heill hluti. Ef events vantar eða er tómt er DOCUMENTS.*.RECEIVED notað.';
         IdErr: Label 'webhookId and approvalId must be nonempty UUIDs when supplied. Use an ID returned by this operation.', Comment = 'is-IS=webhookId og approvalId verða að vera gild UUID ef þau eru gefin. Notaðu auðkenni sem þessi aðgerð skilar.';
         AnswerErr: Label 'Maventa returned an invalid webhook list or subscription. No write was sent after an unreadable list. Try reading the list again.', Comment = 'is-IS=Maventa skilaði ógildum lista eða ógildri áskrift fyrir vefkrók. Engin skrif voru send eftir ólæsilegan lista. Reyndu að lesa listann aftur.';
-        RefusedErr: Label 'Maventa refused the webhook operation (HTTP %1, code %2). Check the company ID, API key and the required company:read or company:write scopes.', Comment = '%1 = HTTP status, %2 = safe provider code, is-IS=Maventa hafnaði aðgerð fyrir vefkrók (HTTP %1, kóði %2). Athugaðu fyrirtækisauðkenni, API-lykil og nauðsynlegar heimildir company:read eða company:write.';
-        ProviderErr: Label 'The Maventa webhook operation failed (HTTP %1, code %2). Check the public HTTPS address and connection, then read the list before preparing another write.', Comment = '%1 = HTTP status, %2 = safe provider code, is-IS=Aðgerð Maventa fyrir vefkrók mistókst (HTTP %1, kóði %2). Athugaðu opinbera HTTPS-slóð og tengingu og lestu síðan listann áður en þú undirbýrð önnur skrif.';
+        RefusedErr: Label 'Maventa refused the webhook operation (HTTP %1, code %2). Check the company ID and API key. The user who owns the API key needs the right to read and change company settings at Maventa (company:read and company:write).', Comment = '%1 = HTTP status, %2 = safe provider code, is-IS=Maventa hafnaði aðgerð fyrir vefkrók (HTTP %1, kóði %2). Athugaðu fyrirtækisauðkenni og API-lykil. Notandinn sem á API-lykilinn þarf heimild til að lesa og breyta fyrirtækisstillingum hjá Maventa (company:read og company:write).';
+        ProviderErr: Label 'The Maventa webhook operation failed (HTTP %1, code %2). %3 Check the public HTTPS address and connection, then read the list before preparing another write.', Comment = '%1 = HTTP status, %2 = safe provider code, %3 = safe provider text, is-IS=Aðgerð Maventa fyrir vefkrók mistókst (HTTP %1, kóði %2). %3 Athugaðu opinbera HTTPS-slóð og tengingu og lestu síðan listann áður en þú undirbýrð önnur skrif.';
         MissingErr: Label 'The webhook subscription does not exist in this company. No further DELETE was sent. Read Maventa.Webhooks.List for current IDs.', Comment = 'is-IS=Áskrift vefkróks er ekki til í þessu fyrirtæki. Engin frekari DELETE-beiðni var send. Lestu Maventa.Webhooks.List fyrir núverandi auðkenni.';
         ApprovalSummaryLbl: Label 'Review the webhook host, events and address digest, or the subscription ID, then approve this company webhook change.', Comment = 'is-IS=Yfirfarðu hýsil vefkróks, atburði og hakkgildi slóðar eða auðkenni áskriftar og samþykktu síðan breytinguna fyrir þetta fyrirtæki.';
+        CreatedNoIdErr: Label 'Maventa created the subscription but returned no usable ID. Read Maventa.Webhooks.List to find its ID. This approval sends no further write.', Comment = 'is-IS=Maventa stofnaði áskriftina en skilaði engu nothæfu auðkenni. Lestu Maventa.Webhooks.List til að finna auðkennið. Þessi samþykkt sendir ekki önnur skrif.';
+        FailedReplayErr: Label 'The approved webhook attempt failed or was refused. No further write can use this approval. Correct the cause and prepare a new approval if needed.', Comment = 'is-IS=Samþykkt tilraun fyrir vefkrók mistókst eða henni var hafnað. Ekki er hægt að nota þessa samþykkt fyrir frekari skrif. Leiðréttu orsökina og undirbúðu nýja samþykkt ef þörf er á.';
         UncertainErr: Label 'The approved webhook write is already claimed or its outcome is uncertain. Read Maventa.Webhooks.List and reconcile before preparing another approval. This approval sends no further write.', Comment = 'is-IS=Samþykkt skrif fyrir vefkrók eru þegar tekin til vinnslu eða niðurstaðan er óviss. Lestu Maventa.Webhooks.List og samræmdu áður en þú undirbýrð aðra samþykkt. Þessi samþykkt sendir ekki önnur skrif.';
 
     /// <summary>Validates every field before acquiring a token; the address remains in memory only.</summary>
@@ -85,11 +102,12 @@ codeunit 10075972 "Maventa Webhook Mgt ori"
             end;
             if (LowerCase(CopyStr(Address, 1, 8)) <> 'https://') or HasUserInfo(Address) or (StrPos(Address, '#') > 0) or (StrPos(Address, '\') > 0) or ContainsWhitespace(Address) then
                 Error(AddressErr);
-            if Request.Get('events', Value) then begin
-                if not Value.IsArray() then
-                    Error(EventsErr);
-                Events := NormalizeEvents(Value.AsArray());
-            end;
+            if Request.Get('events', Value) then
+                if not IsNullToken(Value) then begin
+                    if not Value.IsArray() then
+                        Error(EventsErr);
+                    Events := NormalizeEvents(Value.AsArray());
+                end;
             if Events.Count() = 0 then
                 Events.Add('DOCUMENTS.*.RECEIVED');
         end;
@@ -194,12 +212,9 @@ codeunit 10075972 "Maventa Webhook Mgt ori"
         Status: Integer;
         EmptyBody: SecretText;
     begin
-        if not TrySend(Setup, 'GET', '/v1/company/notifications', EmptyBody, false, AccessToken, '', Status, Body) then begin
-            ClearLastError();
-            Fail(Status, '');
-        end;
+        Http.SendWebhook(Setup.Environment, 'GET', '/v1/company/notifications', EmptyBody, false, AccessToken, Setup."Timeout Milliseconds", '', Status, Body);
         if Status <> 200 then
-            Fail(Status, Body);
+            Fail(Status, Body, '');
         if not Rows.ReadFrom(Body) then
             Error(AnswerErr);
     end;
@@ -242,16 +257,105 @@ codeunit 10075972 "Maventa Webhook Mgt ori"
             Error(AnswerErr);
         if not Value.IsArray() then
             Error(AnswerErr);
-        exit(NormalizeEvents(Value.AsArray()));
+        exit(Value.AsArray());
+    end;
+
+    local procedure IsNullToken(Value: JsonToken): Boolean
+    begin
+        if Value.IsValue() then
+            exit(Value.AsValue().IsNull());
+        exit(false);
+    end;
+
+    /// <summary>Sets the in-memory context of an isolated pre-write read; no address is persisted.</summary>
+    [NonDebuggable]
+    internal procedure SetReadContext(Setup: Record "Maventa Setup ori"; Operation: Integer; Address: Text; Events: JsonArray; WebhookId: Text)
+    begin
+        ReaderSetup := Setup;
+        ReaderOperation := Operation;
+        ReaderAddress := Address;
+        ReaderEvents := Events;
+        ReaderWebhookId := WebhookId;
+    end;
+
+    /// <summary>Returns the token and matching ID from the isolated read, in memory only.</summary>
+    [NonDebuggable]
+    internal procedure ReadResult(var AccessToken: SecretText): Text
+    begin
+        AccessToken := ReaderToken;
+        exit(ReaderMatch);
+    end;
+
+    [NonDebuggable]
+    local procedure FindSubscription(Rows: JsonArray; Operation: Integer; Address: Text; Events: JsonArray; WebhookId: Text): Text
+    var
+        Value: JsonToken;
+        Row: JsonObject;
+        ExistingId: Text;
+    begin
+        foreach Value in Rows do begin
+            if not Value.IsObject() then
+                Error(AnswerErr);
+            Row := Value.AsObject();
+            if Parts.TextProperty(Row, 'destination_type') = 'WEBHOOK' then begin
+                ExistingId := NormalizeId(Parts.TextProperty(Row, 'id'));
+                if Operation = 1 then begin
+                    if SameAddress(Parts.TextProperty(Row, 'destination'), Address) and SameEvents(RowEvents(Row), Events) then
+                        exit(ExistingId);
+                end else
+                    if ExistingId = WebhookId then
+                        exit(ExistingId);
+            end;
+        end;
+        exit('');
+    end;
+
+    local procedure SameEvents(Left: JsonArray; Right: JsonArray): Boolean
+    var
+        Value: JsonToken;
+        Name: Text;
+        LeftSet: List of [Text];
+        RightSet: List of [Text];
+    begin
+        foreach Value in Left do begin
+            if not Parts.IsTextToken(Value) then
+                Error(AnswerErr);
+            Name := Value.AsValue().AsText();
+            if not LeftSet.Contains(Name) then
+                LeftSet.Add(Name);
+        end;
+        foreach Value in Right do begin
+            Name := Value.AsValue().AsText();
+            if not RightSet.Contains(Name) then
+                RightSet.Add(Name);
+            if not LeftSet.Contains(Name) then
+                exit(false);
+        end;
+        exit(LeftSet.Count() = RightSet.Count());
+    end;
+
+    [NonDebuggable]
+    local procedure SameAddress(Left: Text; Right: Text): Boolean
+    begin
+        // Both are HTTPS. Preserve every byte after the authority, including path/query case and escaping.
+        exit(AddressForComparison(Left) = AddressForComparison(Right));
+    end;
+
+    local procedure AddressForComparison(Address: Text): Text
+    var
+        Index: Integer;
+    begin
+        for Index := 9 to StrLen(Address) do
+            if CopyStr(Address, Index, 1) in ['/', '?', '#'] then
+                exit(LowerCase(CopyStr(Address, 1, Index - 1)) + CopyStr(Address, Index));
+        exit(LowerCase(Address));
     end;
 
     [NonDebuggable]
     local procedure Write(RequestId: Guid; Setup: Record "Maventa Setup ori"; Operation: Integer; Canonical: JsonObject; Address: Text; Events: JsonArray; WebhookId: Text; ApprovalId: Guid) Result: JsonObject
     var
         Approval: Record "Maventa Approval ori";
-        Rows: JsonArray;
-        Value: JsonToken;
-        Row: JsonObject;
+        Reader: Codeunit "Maventa Webhook Mgt ori";
         Payload: JsonObject;
         Answer: JsonObject;
         CanonicalText: Text;
@@ -261,62 +365,77 @@ codeunit 10075972 "Maventa Webhook Mgt ori"
         Method: Text;
         Path: Text;
         ExistingId: Text;
-        RowEventsText: Text;
-        EventsText: Text;
+        FailureText: Text;
         Status: Integer;
-        Found: Boolean;
+        SendWrite: Boolean;
         AccessToken: SecretText;
         SecretBody: SecretText;
+        Value: JsonToken;
+        CreatedId: Guid;
     begin
         if Operation = 1 then
             OperationName := 'Maventa.Webhook.Register'
         else
             OperationName := 'Maventa.Webhook.Delete';
         Canonical.WriteTo(CanonicalText);
+        if not IsNullGuid(ApprovalId) then begin
+            SendWrite := ApprovalMgt.ConsumeOperationByApprovalId(false, OperationName, ApprovalId, Setup.Code, CanonicalText, Setup."Timeout Milliseconds", Approval);
+            if not SendWrite then begin
+                if Approval.State = Approval.State::Completed then begin
+                    Result.Add('completed', true);
+                    Result.Add('alreadyProcessed', true);
+                    exit;
+                end;
+                if Approval.State = Approval.State::Failed then
+                    Error(FailedReplayErr);
+                if Approval.State <> Approval.State::Unknown then
+                    Error(UncertainErr);
+            end;
+        end;
+        Reader.SetReadContext(Setup, Operation, Address, Events, WebhookId);
+        Commit();
+        if not Reader.Run() then begin
+            // Only our token/adapter/validation errors cross this boundary; provider prose is handled by Fail.
+            FailureText := GetLastErrorText();
+            ClearLastError();
+            if SendWrite then
+                ApprovalMgt.RecordOperationOutcome(false, OperationName, ApprovalId, Approval.State::Failed, 0, Approval);
+            Error('%1', FailureText);
+        end;
+        ExistingId := Reader.ReadResult(AccessToken);
+        if not IsNullGuid(ApprovalId) and not SendWrite then begin
+            Result.Add('reconciled', true);
+            Result.Add('writeOutcomeUnknown', true);
+            Result.Add('subscriptionExists', ExistingId <> '');
+            if ExistingId <> '' then
+                Result.Add('webhookId', ExistingId);
+            exit;
+        end;
+        if (Operation = 1) and (ExistingId <> '') then begin
+            Result.Add('alreadyRegistered', true);
+            Result.Add('webhookId', ExistingId);
+            if SendWrite then
+                ApprovalMgt.RecordOperationOutcome(false, OperationName, ApprovalId, Approval.State::Completed, 200, Approval);
+            exit;
+        end;
+        if (Operation = 3) and (ExistingId = '') then begin
+            if SendWrite then
+                ApprovalMgt.RecordOperationOutcome(false, OperationName, ApprovalId, Approval.State::Failed, 404, Approval);
+            Error(MissingErr);
+        end;
         if IsNullGuid(ApprovalId) then begin
             ApprovalId := ApprovalMgt.CreatePending(false, Setup.Code, OperationName, RequestId, ApprovalSummaryLbl, CanonicalText);
+            Approval.SetRange("Approval Id", ApprovalId);
             Result.Add('approvalRequired', true);
             Result.Add('approvalId', LowerCase(Format(ApprovalId, 0, 4)));
+            Result.Add('pageReference', GetUrl(ClientType::Web, CompanyName(), ObjectType::Page, Page::"Maventa Approvals ori", Approval, true));
             Result.Add('nextStep', ApprovalSummaryLbl);
             exit;
         end;
-        if not ApprovalMgt.ConsumeOperationByApprovalId(false, OperationName, ApprovalId, Setup.Code, CanonicalText, Setup."Timeout Milliseconds", Approval) then begin
-            if Approval.State = Approval.State::Completed then begin
-                Result.Add('completed', true);
-                Result.Add('alreadyProcessed', true);
-                exit;
-            end;
+        if not ApprovalMgt.ConnectionMatches(Approval) or (Approval."Credential Revision" <> TokenMgt.GetCredentialRevision(false, Setup.Code)) then begin
+            ApprovalMgt.RecordOperationOutcome(false, OperationName, ApprovalId, Approval.State::Failed, 0, Approval);
             Error(UncertainErr);
         end;
-        AccessToken := GetAccessToken(Setup.Code, true);
-        Commit();
-        Rows := ReadRaw(Setup, AccessToken);
-        Events.WriteTo(EventsText);
-        foreach Value in Rows do begin
-            if not Value.IsObject() then
-                Error(AnswerErr);
-            Row := Value.AsObject();
-            if Parts.TextProperty(Row, 'destination_type') = 'WEBHOOK' then begin
-                ExistingId := NormalizeId(Parts.TextProperty(Row, 'id'));
-                if Operation = 1 then begin
-                    RowEvents(Row).WriteTo(RowEventsText);
-                    if (Parts.TextProperty(Row, 'destination') = Address) and (RowEventsText = EventsText) then begin
-                        Result.Add('alreadyRegistered', true);
-                        Result.Add('webhookId', ExistingId);
-                        ApprovalMgt.RecordOperationOutcome(false, OperationName, ApprovalId, Approval.State::Completed, 200, Approval);
-                        exit;
-                    end;
-                end else
-                    if ExistingId = WebhookId then
-                        Found := true;
-            end;
-        end;
-        if (Operation = 3) and not Found then begin
-            ApprovalMgt.RecordOperationOutcome(false, OperationName, ApprovalId, Approval.State::Failed, 404, Approval);
-            Error(MissingErr);
-        end;
-        if not ApprovalMgt.ConnectionMatches(Approval) or (Approval."Credential Revision" <> TokenMgt.GetCredentialRevision(false, Setup.Code)) then
-            Error(UncertainErr);
         Path := '/v1/company/notifications';
         if Operation = 1 then begin
             Method := 'POST';
@@ -334,16 +453,26 @@ codeunit 10075972 "Maventa Webhook Mgt ori"
             Path += '/' + WebhookId;
         end;
         if not TrySend(Setup, Method, Path, SecretBody, Operation = 1, AccessToken, PublicBody, Status, Body) then begin
+            FailureText := GetLastErrorText();
             ClearLastError();
-            ApprovalMgt.RecordOperationOutcome(false, OperationName, ApprovalId, Approval.State::Unknown, Status, Approval);
-            Error(UncertainErr);
+            if Http.WebhookRequestMayHaveLeft() then
+                ApprovalMgt.RecordOperationOutcome(false, OperationName, ApprovalId, Approval.State::Unknown, Status, Approval)
+            else
+                ApprovalMgt.RecordOperationOutcome(false, OperationName, ApprovalId, Approval.State::Failed, Status, Approval);
+            Error('%1', FailureText);
         end;
         if ((Operation = 1) and (Status = 201)) or ((Operation = 3) and (Status in [200, 204])) then begin
             ApprovalMgt.RecordOperationOutcome(false, OperationName, ApprovalId, Approval.State::Completed, Status, Approval);
             if Operation = 1 then begin
                 if not Answer.ReadFrom(Body) then
-                    Error(AnswerErr);
-                Result.Add('webhookId', NormalizeId(Parts.TextProperty(Answer, 'id')));
+                    Error(CreatedNoIdErr);
+                if not Answer.Get('id', Value) then
+                    Error(CreatedNoIdErr);
+                if not Parts.IsTextToken(Value) then
+                    Error(CreatedNoIdErr);
+                if not Evaluate(CreatedId, Value.AsValue().AsText()) or IsNullGuid(CreatedId) then
+                    Error(CreatedNoIdErr);
+                Result.Add('webhookId', LowerCase(Format(CreatedId, 0, 4)));
                 Result.Add('alreadyRegistered', false);
             end else
                 Result.Add('deleted', true);
@@ -352,7 +481,7 @@ codeunit 10075972 "Maventa Webhook Mgt ori"
         ApprovalMgt.RecordOperationOutcome(false, OperationName, ApprovalId, Approval.State::Failed, Status, Approval);
         if (Operation = 3) and (Status = 404) then
             Error(MissingErr);
-        Fail(Status, Body);
+        Fail(Status, Body, Address);
     end;
 
     [NonDebuggable]
@@ -372,13 +501,56 @@ codeunit 10075972 "Maventa Webhook Mgt ori"
     end;
 
     [NonDebuggable]
-    local procedure Fail(Status: Integer; Body: Text)
+    local procedure Fail(Status: Integer; Body: Text; Address: Text)
+    var
+        Refusal: Codeunit "Maventa Refusal ori";
+        Answer: JsonObject;
+        Request: JsonObject;
+        ProviderCode: Text;
+        ProviderText: Text;
     begin
-        // Provider prose is deliberately omitted: it can echo any path/query component or encoded secret.
+        if Answer.ReadFrom(Body) then begin
+            ProviderCode := Parts.TextProperty(Answer, 'code');
+            if ProviderCode = '' then
+                ProviderCode := Parts.TextProperty(Answer, 'error');
+            if (StrLen(ProviderCode) > 100) or (DelChr(ProviderCode, '=', 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-') <> '') then
+                ProviderCode := '';
+            if (Address <> '') and ContainsAddressPart(ProviderCode, Address) then
+                ProviderCode := '';
+            // Omit all prose when it can contain an address component, including encoded echoes.
+            if (Address <> '') and not ContainsAddressPart(Body, Address) then
+                ProviderText := Refusal.Reason(Body, Status, Request, '', false);
+        end;
         if Status in [401, 403] then
-            Error(RefusedErr, Status, TokenMgt.SanitizedCode(Body));
-        Error(ProviderErr, Status, TokenMgt.SanitizedCode(Body));
+            Error(RefusedErr, Status, ProviderCode);
+        Error(ProviderErr, Status, ProviderCode, ProviderText);
     end;
+
+    [NonDebuggable]
+    local procedure ContainsAddressPart(Body: Text; Address: Text): Boolean
+    var
+        Index: Integer;
+        Segment: Text;
+        Tail: Text;
+        Part: Text;
+    begin
+        for Index := 9 to StrLen(Address) do
+            if CopyStr(Address, Index, 1) in ['/', '?'] then begin
+                Tail := CopyStr(Address, Index);
+                break;
+            end;
+        // Decode before comparison so mixed escaping of reserved and unreserved characters is covered.
+        Body := LowerCase(UriHelper.UnescapeDataString(UriHelper.UnescapeDataString(Body)));
+        Tail := UriHelper.UnescapeDataString(Tail);
+        foreach Segment in Tail.Split('/', '?', '&', '=', '%') do
+            if Segment <> '' then begin
+                Part := LowerCase(Segment);
+                if LowerCase(Body).Contains(Part) or LowerCase(Body).Contains(LowerCase(UriHelper.EscapeDataString(Segment))) then
+                    exit(true);
+            end;
+        exit(false);
+    end;
+
     /// <summary>Test-only observation of the actual JSON before it becomes a secret HTTP body. Never logged.</summary>
     [InternalEvent(false)]
     local procedure OnInspectWebhookBody(Payload: JsonObject)

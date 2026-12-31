@@ -22,6 +22,7 @@ codeunit 10075951 "Maventa HTTP ori"
     Permissions = tabledata "NAV App Setting" = R;
 
     var
+        WebhookMayHaveLeft: Boolean;
         TestHostTok: Label 'https://ax-stage.maventa.com', Locked = true;
         ProductionHostTok: Label 'https://ax.maventa.com', Locked = true;
         UnknownTypeTxt: Label 'unknown', Comment = 'is-IS=óþekkt';
@@ -51,6 +52,7 @@ codeunit 10075951 "Maventa HTTP ori"
     begin
         if not ((Method = 'GET') and (Path = '/v1/company/notifications')) and not ((Method = 'POST') and (Path = '/v1/company/notifications')) and not ((Method = 'DELETE') and Path.StartsWith('/v1/company/notifications/')) then
             Error(HostNotAllowedErr);
+        WebhookMayHaveLeft := false;
         exit(SendTyped(BaseUrl(Environment), Method, Path, Body, HasBody, AccessToken, true, TimeoutMs, Method = 'GET', PublicBodyPart, 'application/json', StatusCode, ResponseText));
     end;
 
@@ -438,11 +440,14 @@ codeunit 10075951 "Maventa HTTP ori"
             MockContentType := '';
             SendStart := CurrentDateTime();
             OnBeforeSendRequest(Method, Url, PublicBodyPart, HasToken, Sent, StatusCode, MockBody, MockRetryAfter, MockContentType, Handled);
+            WebhookMayHaveLeft := true;
             if not Handled then begin
                 Sent := Client.Send(Request, Response);
                 if Sent then begin
-                    if Response.IsBlockedByEnvironment() then
+                    if Response.IsBlockedByEnvironment() then begin
+                        WebhookMayHaveLeft := false;
                         Error(BlockedErr);
+                    end;
                     StatusCode := Response.HttpStatusCode();
                 end;
             end;
@@ -479,8 +484,10 @@ codeunit 10075951 "Maventa HTTP ori"
                 OnTransportFailure(TimeoutMs, ElapsedMs, HttpAllowed, FailureHandled);
                 if (not FailureHandled) and (not Handled) then
                     HttpAllowed := IsHttpAllowed();
-                if not HttpAllowed then
+                if not HttpAllowed then begin
+                    WebhookMayHaveLeft := false;
                     Error(BlockedErr);
+                end;
                 LastAnswer := TransportFailureAnswer(ElapsedMs, TimeoutMs);
                 RetryAfterSeconds := -1;
                 if not Retryable then
@@ -496,6 +503,12 @@ codeunit 10075951 "Maventa HTTP ori"
         if ReturnFinalAnswer and Sent then
             exit(Requests);
         Error(UnavailableErr, MaxAttempts(), LastAnswer);
+    end;
+
+    /// <summary>True when the last webhook request may have left BC; a blocked request is known not to have left.</summary>
+    internal procedure WebhookRequestMayHaveLeft(): Boolean
+    begin
+        exit(WebhookMayHaveLeft);
     end;
 
     /// <summary>

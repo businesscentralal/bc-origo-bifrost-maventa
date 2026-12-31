@@ -35,6 +35,10 @@ codeunit 99628 "Mav Webhook Tests ori"
         UseExternal: Boolean;
         TransportFailure: Boolean;
         SubscriptionExists: Boolean;
+        UnusualEvents: Boolean;
+        BlockWrite: Boolean;
+        RedirectWrite: Boolean;
+        MissingCreatedId: Boolean;
         ProviderErrorBody: Text;
         TokenScope: Text;
         LastMessageId: Guid;
@@ -54,7 +58,7 @@ codeunit 99628 "Mav Webhook Tests ori"
         foreach Lcid in Languages() do begin
             Initialize();
             ApprovalId := Prepare(1);
-            Assert.AreEqual(0, Calls, 'Preparing never calls Maventa.');
+            Assert.AreEqual(1, Gets, 'Preparation reads the company list.');
             AssertSafeApproval(ApprovalId);
             ApproveOnPage(ApprovalId);
             Result := Success(1, BuildRequest(1, ApprovalId));
@@ -67,9 +71,8 @@ codeunit 99628 "Mav Webhook Tests ori"
             Result := Success(1, BuildRequest(1, ApprovalId));
             Assert.IsTrue(Result.GetBoolean('alreadyProcessed'), 'Same approval replays.');
             Assert.AreEqual(1, Posts, 'Approval replay makes no POST.');
-            ApprovalId := Prepare(1);
-            ApproveOnPage(ApprovalId);
-            Result := Success(1, BuildRequest(1, ApprovalId));
+            Result := Success(1, BuildRequest(1, EmptyGuid()));
+            Assert.IsFalse(Result.Contains('approvalRequired'), 'Existing subscription needs no approval.');
             Assert.IsTrue(Result.GetBoolean('alreadyRegistered'), 'Same address/events reused.');
             Assert.AreEqual(IdTok, Result.GetText('webhookId'), 'Existing ID returned.');
             Assert.AreEqual(1, Posts, 'Repeated registration creates one subscription.');
@@ -116,11 +119,11 @@ codeunit 99628 "Mav Webhook Tests ori"
             Initialize();
             SubscriptionExists := true;
             ApprovalId := Prepare(3);
-            Assert.AreEqual(0, Calls, 'Delete preparation makes no calls.');
+            Assert.AreEqual(1, Gets, 'Delete preparation reads membership.');
             ApproveOnPage(ApprovalId);
             Result := Success(3, BuildRequest(3, ApprovalId));
             Assert.IsTrue(Result.GetBoolean('deleted'), 'Provider confirmed removal.');
-            Assert.AreEqual(1, Gets, 'Read company list before delete.');
+            Assert.AreEqual(2, Gets, 'Read list at preparation and before delete.');
             Assert.AreEqual(1, Deletes, 'Only one DELETE.');
             Result := Success(3, BuildRequest(3, ApprovalId));
             Assert.IsTrue(Result.GetBoolean('alreadyProcessed'), 'Completed deletion replay.');
@@ -162,7 +165,7 @@ codeunit 99628 "Mav Webhook Tests ori"
             Input.Replace('address', 'https://example.invalid/hook@route?key=X-SECRET');
             Result := Success(1, JsonText(Input));
             Assert.IsTrue(Result.GetBoolean('approvalRequired'), 'At sign outside authority is allowed.');
-            Assert.AreEqual(0, Calls, 'Preparation calls no provider.');
+            Assert.AreEqual(1, Gets, 'Preparation reads provider list.');
             AssertSafeQueuedRequest();
             Cleanup();
         end;
@@ -178,10 +181,11 @@ codeunit 99628 "Mav Webhook Tests ori"
             InitializeConnection('X');
             Result := Success(1, BuildRequest(1, EmptyGuid()));
             Assert.IsTrue(Result.GetBoolean('approvalRequired'), 'One-character connection for Register.');
+            SubscriptionExists := true;
             Result := Success(3, BuildRequest(3, EmptyGuid()));
             Assert.IsTrue(Result.GetBoolean('approvalRequired'), 'One-character connection for Delete.');
             Result := Success(2, BuildRequest(2, EmptyGuid()));
-            Assert.AreEqual(0, Result.GetArray('webhooks').Count(), 'One-character connection for List.');
+            Assert.AreEqual(1, Result.GetArray('webhooks').Count(), 'One-character connection for List.');
             Cleanup();
         end;
     end;
@@ -267,7 +271,7 @@ codeunit 99628 "Mav Webhook Tests ori"
                     if Variant.Contains('DOCUMENTS') then
                         Assert.IsTrue(Canonical.Contains('"events":["DOCUMENTS.*.RECEIVED","UNACKNOWLEDGED_WEBHOOKS"]'), 'Events sorted and duplicates removed.');
                 end;
-                Assert.AreEqual(0, Calls, 'Events preparation uses no HTTP.');
+                Assert.IsTrue(Gets > 0, 'Events preparation reads the list.');
             end;
             foreach Variant in InvalidEvents() do begin
                 Input.ReadFrom(BuildRequest(1, EmptyGuid()));
@@ -293,7 +297,7 @@ codeunit 99628 "Mav Webhook Tests ori"
             Input.ReadFrom(BuildRequest(1, ApprovalId));
             Input.Replace('address', 'https://example.invalid/hook/X-OTHER-SECRET');
             ErrorResponse(1, JsonText(Input));
-            Assert.AreEqual(0, Calls, 'Changed digest cannot use approval.');
+            Assert.AreEqual(1, Gets, 'Changed digest makes no further call.');
             AssertSafeQueuedRequest();
             Cleanup();
         end;
@@ -319,6 +323,8 @@ codeunit 99628 "Mav Webhook Tests ori"
                 Assert.IsTrue(ResponseText.Contains('"Error"'), 'Provider refusal.');
                 Assert.IsTrue(ResponseText.Contains('400'), 'HTTP preserved.');
                 AssertNoSecret(ResponseText);
+                if ErrorBody.Contains('invalid_parameters') then
+                    Assert.IsTrue(ResponseText.Contains('invalid_parameters'), 'Code retained even when prose is omitted.');
                 Assert.IsFalse(ResponseText.Contains('reflected'), 'Provider prose entirely omitted.');
                 AssertSafeApproval(ApprovalId);
                 AssertSafeQueuedRequest();
@@ -338,9 +344,10 @@ codeunit 99628 "Mav Webhook Tests ori"
         foreach Lcid in Languages() do
             foreach Exists in Booleans() do begin
                 Initialize();
-                SubscriptionExists := Exists;
+                SubscriptionExists := true;
                 DeleteStatus := 404;
                 ApprovalId := Prepare(3);
+                SubscriptionExists := Exists;
                 ApproveOnPage(ApprovalId);
                 ErrorResponse(3, BuildRequest(3, ApprovalId));
                 if Exists then
@@ -364,6 +371,7 @@ codeunit 99628 "Mav Webhook Tests ori"
             foreach Operation in WriteOperations() do
                 foreach Malformed in Booleans() do begin
                     Initialize();
+                    SubscriptionExists := Operation = 3;
                     ApprovalId := Prepare(Operation);
                     ApproveOnPage(ApprovalId);
                     MalformedList := Malformed;
@@ -371,6 +379,7 @@ codeunit 99628 "Mav Webhook Tests ori"
                         ListStatus := 403;
                     ErrorResponse(Operation, BuildRequest(Operation, ApprovalId));
                     Assert.AreEqual(0, Posts + Deletes, 'Unreadable list prevents every write.');
+                    AssertApprovalState(ApprovalId, Enum::"Maventa Approval State ori"::Failed);
                     Cleanup();
                 end;
     end;
@@ -391,7 +400,8 @@ codeunit 99628 "Mav Webhook Tests ori"
                 ApproveOnPage(ApprovalId);
                 TransportFailure := true;
                 ErrorResponse(Operation, BuildRequest(Operation, ApprovalId));
-                ErrorResponse(Operation, BuildRequest(Operation, ApprovalId));
+                TransportFailure := false;
+                AssertReconciled(Operation, ApprovalId);
                 Assert.AreEqual(1, Posts + Deletes, 'No retry or replay of uncertain write.');
                 AssertSafeApproval(ApprovalId);
                 Cleanup();
@@ -400,7 +410,6 @@ codeunit 99628 "Mav Webhook Tests ori"
 
     /// <summary>AC1/6: a reader cannot prepare either write; pending approvals cannot send; refused sign-in cannot write.</summary>
     [Test]
-    [HandlerFunctions('ConfirmPerson')]
     procedure AC1_CapabilitiesAndSignIn()
     var
         ApprovalId: Guid;
@@ -413,12 +422,15 @@ codeunit 99628 "Mav Webhook Tests ori"
                 ErrorResponse(Operation, BuildRequest(Operation, EmptyGuid()));
                 Assert.AreEqual(0, Calls, 'Reader denied before HTTP.');
                 SetRole('MAV Admin ori');
+                SubscriptionExists := Operation = 3;
                 ApprovalId := Prepare(Operation);
+                Calls := 0;
                 ErrorResponse(Operation, BuildRequest(Operation, ApprovalId));
                 Assert.AreEqual(0, Calls, 'Pending approval cannot call.');
-                ApproveOnPage(ApprovalId);
+                Cleanup();
+                Initialize();
                 TokenStatus := 401;
-                ErrorResponse(Operation, BuildRequest(Operation, ApprovalId));
+                AssertRightsRefusal(Operation, BuildRequest(Operation, EmptyGuid()));
                 Assert.AreEqual(0, Posts + Deletes, 'Failed sign-in sends no write.');
                 Cleanup();
             end;
@@ -452,6 +464,12 @@ codeunit 99628 "Mav Webhook Tests ori"
                 Assert.IsTrue(Contract.GetOverview(Overview), 'Overview chapter.');
                 Assert.IsTrue(Contract.GetNotes(Notes), 'Notes chapter.');
                 Assert.IsTrue(Notes.Contains('job queue category'), 'Concurrent receive guidance.');
+                if Operation = 1 then begin
+                    Assert.IsTrue(Notes.Contains('keeps its own copy'), 'Caller storage warning.');
+                    Assert.IsTrue(Notes.Contains('Maventa does not check event names'), 'Provider validation warning.');
+                    Assert.IsTrue(Notes.Contains('same event twice'), 'Overlapping subscriptions warning.');
+                end else
+                    Assert.IsFalse(Notes.Contains('Supply the address again'), 'Only Register takes an address.');
                 Assert.IsTrue(Notes.Contains('30 days'), 'Provider expiry.');
                 Assert.IsTrue(Notes.Contains('couple of times a day'), 'Safety fetch.');
                 Assert.IsTrue(Overview.Contains('company'), 'English overview in both locales.');
@@ -471,6 +489,222 @@ codeunit 99628 "Mav Webhook Tests ori"
             end;
         end;
         GlobalLanguage(OriginalLanguage);
+    end;
+
+    local procedure AssertApprovalState(ApprovalId: Guid; ExpectedState: Enum "Maventa Approval State ori")
+    var
+        Approval: Record "Maventa Approval ori";
+    begin
+        Approval.Get(ApprovalId);
+        Assert.AreEqual(ExpectedState, Approval.State, 'Durable approval outcome.');
+    end;
+
+    local procedure AssertReconciled(Operation: Integer; ApprovalId: Guid)
+    var
+        Result: JsonObject;
+        PriorGets: Integer;
+    begin
+        PriorGets := Gets;
+        Result := Success(Operation, BuildRequest(Operation, ApprovalId));
+        Assert.IsTrue(Result.GetBoolean('reconciled'), 'Unknown approval reconciles with read.');
+        Assert.IsTrue(Result.GetBoolean('writeOutcomeUnknown'), 'Read does not prove original write.');
+        Assert.AreEqual(Operation = 1, Result.GetBoolean('subscriptionExists'), 'Provider current state reported.');
+        Assert.AreEqual(PriorGets + 1, Gets, 'Repeat reads company list.');
+    end;
+
+    local procedure AssertRightsRefusal(Operation: Integer; Request: Text)
+    var
+        ResponseText: Text;
+    begin
+        ResponseText := Dispatch(Operation, Request);
+        Assert.IsTrue(ResponseText.Contains('company:read'), 'Rights named at sign-in.');
+        Assert.IsTrue(ResponseText.Contains('company:write'), 'Write rights named at sign-in.');
+        if Lcid = 1039 then
+            Assert.IsTrue(ResponseText.Contains('fyrirtækisstillingum'), 'Icelandic rights guidance.')
+        else
+            Assert.IsTrue(ResponseText.Contains('company settings'), 'English rights guidance.');
+        AssertNoSecret(ResponseText);
+    end;
+
+    /// <summary>AC2/5: the initial read avoids unnecessary approvals and compares only scheme/host without case.</summary>
+    [Test]
+    procedure AC2_AC5_FirstReadAndCase()
+    var
+        Approval: Record "Maventa Approval ori";
+        Input: JsonObject;
+        Result: JsonObject;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            ErrorResponse(3, BuildRequest(3, EmptyGuid()));
+            Approval.SetRange("Connection Code", ConnectionCode);
+            Assert.IsTrue(Approval.IsEmpty(), 'Unknown Delete creates no approval.');
+            SubscriptionExists := true;
+            Input.ReadFrom(BuildRequest(1, EmptyGuid()));
+            Input.Replace('address', 'HTTPS://EXAMPLE.invalid/hook/X-SECRET?key=X-SECRET');
+            Input.Add('events', ReadToken('null'));
+            Result := Success(1, JsonText(Input));
+            Assert.IsTrue(Result.GetBoolean('alreadyRegistered'), 'Scheme/host case and null default match existing.');
+            Assert.AreEqual(IdTok, Result.GetText('webhookId'), 'Existing ID.');
+            Assert.IsFalse(Result.Contains('approvalRequired'), 'No needless approval.');
+            Input.Replace('address', 'https://example.invalid/HOOK/X-SECRET?key=X-SECRET');
+            Result := Success(1, JsonText(Input));
+            Assert.IsTrue(Result.GetBoolean('approvalRequired'), 'Path case remains significant.');
+            Assert.AreEqual(0, Posts + Deletes, 'First calls only read.');
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>AC1/2/4: provider event names are projected as returned and do not prevent new registration.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure AC2_UnusualProviderEvents()
+    var
+        Result: JsonObject;
+        ApprovalId: Guid;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            SubscriptionExists := true;
+            UnusualEvents := true;
+            Result := Success(2, BuildRequest(2, EmptyGuid()));
+            Assert.IsTrue(JsonText(Result).Contains('documents.invoice.received'), 'Unusual provider spelling preserved.');
+            ApprovalId := Prepare(1);
+            ApproveOnPage(ApprovalId);
+            Result := Success(1, BuildRequest(1, ApprovalId));
+            Assert.AreEqual(1, Posts, 'Unusual unrelated provider event does not block Register.');
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>AC4/6: safe provider codes and ordinary public-address prose survive, address echoes do not.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure AC4_OrdinaryProviderError()
+    var
+        ApprovalId: Guid;
+        ResponseText: Text;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            ApprovalId := Prepare(1);
+            ApproveOnPage(ApprovalId);
+            PostStatus := 400;
+            ProviderErrorBody := '{"code":"invalid_parameters","message":"Destination must be publicly reachable"}';
+            ResponseText := Dispatch(1, BuildRequest(1, ApprovalId));
+            Assert.IsTrue(ResponseText.Contains('invalid_parameters'), 'Provider webhook code retained.');
+            Assert.IsTrue(ResponseText.Contains('Destination must be publicly reachable'), 'Safe ordinary prose retained.');
+            Assert.IsTrue(ResponseText.Contains('400'), 'HTTP status retained.');
+            AssertNoSecret(ResponseText);
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>AC1/4: transport errors retain BC guidance; blocked writes fail, redirect outcomes remain unknown.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure AC1_AdapterFailureOutcomes()
+    var
+        ApprovalId: Guid;
+        ResponseText: Text;
+        Blocked: Boolean;
+    begin
+        foreach Lcid in Languages() do
+            foreach Blocked in Booleans() do begin
+                Initialize();
+                ApprovalId := Prepare(1);
+                ApproveOnPage(ApprovalId);
+                BlockWrite := Blocked;
+                RedirectWrite := not Blocked;
+                ResponseText := Dispatch(1, BuildRequest(1, ApprovalId));
+                Assert.IsTrue(ResponseText.Contains('"Error"'), 'Adapter refused.');
+                if Blocked then begin
+                    AssertApprovalState(ApprovalId, Enum::"Maventa Approval State ori"::Failed);
+                    if Lcid = 1039 then
+                        Assert.IsTrue(ResponseText.Contains('Viðbótastjórnun'), 'BC setting guidance retained.')
+                    else
+                        Assert.IsTrue(ResponseText.Contains('Extension Management'), 'BC setting guidance retained.');
+                end else begin
+                    AssertApprovalState(ApprovalId, Enum::"Maventa Approval State ori"::Unknown);
+                    Assert.IsTrue(ResponseText.Contains('302'), 'Redirect status retained.');
+                end;
+                Assert.AreEqual(1, Posts, 'Write never retried.');
+                Cleanup();
+            end;
+    end;
+
+    /// <summary>AC1: a created subscription with an unusable response ID directs the caller to List, without a second write.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure AC1_CreatedWithoutId()
+    var
+        ApprovalId: Guid;
+        ResponseText: Text;
+        Result: JsonObject;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            ApprovalId := Prepare(1);
+            ApproveOnPage(ApprovalId);
+            MissingCreatedId := true;
+            ResponseText := Dispatch(1, BuildRequest(1, ApprovalId));
+            Assert.IsTrue(ResponseText.Contains('Maventa.Webhooks.List'), 'Created response points to List.');
+            AssertApprovalState(ApprovalId, Enum::"Maventa Approval State ori"::Completed);
+            Result := Success(1, BuildRequest(1, ApprovalId));
+            Assert.IsTrue(Result.GetBoolean('alreadyProcessed'), 'Created operation stays completed.');
+            Assert.AreEqual(1, Posts, 'Never creates again.');
+            Cleanup();
+        end;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Maventa HTTP ori", OnTransportFailure, '', false, false)]
+    local procedure MockTransport(TimeoutMs: Integer; ElapsedMs: BigInteger; var HttpAllowed: Boolean; var Handled: Boolean)
+    begin
+        Handled := true;
+        HttpAllowed := not BlockWrite;
+    end;
+
+    /// <summary>AC1/6: sign-in can fail after an approved claim; no write is sent and the durable outcome is Failed.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure AC1_SignInAfterClaimFails()
+    var
+        Setup: Record "Maventa Setup ori";
+        ApprovalId: Guid;
+        Operation: Integer;
+    begin
+        foreach Lcid in Languages() do
+            foreach Operation in WriteOperations() do begin
+                Initialize();
+                SubscriptionExists := Operation = 3;
+                ApprovalId := Prepare(Operation);
+                ApproveOnPage(ApprovalId);
+                Setup.Get(ConnectionCode);
+                Setup.ClearTokenCache();
+                Setup."Token Expires At" := 0DT;
+                Setup.Modify(true);
+                Commit();
+                TokenStatus := 403;
+                AssertRightsRefusal(Operation, BuildRequest(Operation, ApprovalId));
+                AssertApprovalState(ApprovalId, Enum::"Maventa Approval State ori"::Failed);
+                Assert.AreEqual(0, Posts + Deletes, 'Sign-in refusal sends nothing.');
+                Cleanup();
+            end;
+    end;
+
+    /// <summary>AC6: all three types explain rights and company/key causes at sign-in in both languages.</summary>
+    [Test]
+    procedure AC6_AllSignInRefusals()
+    var
+        Operation: Integer;
+    begin
+        foreach Lcid in Languages() do
+            foreach Operation in Operations() do begin
+                Initialize();
+                TokenStatus := 401;
+                AssertRightsRefusal(Operation, BuildRequest(Operation, EmptyGuid()));
+                Cleanup();
+            end;
     end;
 
     local procedure Initialize()
@@ -498,6 +732,10 @@ codeunit 99628 "Mav Webhook Tests ori"
         SubscriptionExists := false;
         UseExternal := false;
         TransportFailure := false;
+        UnusualEvents := false;
+        BlockWrite := false;
+        RedirectWrite := false;
+        MissingCreatedId := false;
         ProviderErrorBody := '{"code":"invalid_parameters","message":"reflected"}';
         TokenScope := '';
         ConnectionCode := RequestedCode;
@@ -559,6 +797,7 @@ codeunit 99628 "Mav Webhook Tests ori"
     begin
         Result := Success(Operation, BuildRequest(Operation, EmptyGuid()));
         Assert.IsTrue(Result.GetBoolean('approvalRequired'), 'Person approval required.');
+        Assert.IsTrue(Result.GetText('pageReference').Contains('page=10075937'), 'Approval page link returned.');
         Evaluate(ApprovalId, Result.GetText('approvalId'));
     end;
 
@@ -745,7 +984,6 @@ codeunit 99628 "Mav Webhook Tests ori"
 
     local procedure InvalidEvents() Values: List of [Text]
     begin
-        Values.Add('null');
         Values.Add('"DOCUMENTS.*.RECEIVED"');
         Values.Add('[""]');
         Values.Add('[1]');
@@ -759,6 +997,7 @@ codeunit 99628 "Mav Webhook Tests ori"
         Values.Add('{"code":"invalid_parameters","message":"reflected /hook/X-SECRET?key=X-SECRET"}');
         Values.Add('{"code":"invalid_parameters","message":"reflected %2Fhook%2FX%2DSECRET%3Fkey%3DX%2DSECRET"}');
         Values.Add('{"code":"invalid_parameters","details":["reflected key=X-SECRET"]}');
+        Values.Add('{"code":"X-SECRET","message":"reflected secret as code"}');
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Maventa Webhook Mgt ori", OnInspectWebhookBody, '', false, false)]
@@ -806,7 +1045,10 @@ codeunit 99628 "Mav Webhook Tests ori"
                     Row.Add('destination', 'https://external-user:external-password@example.invalid/hook/X-SECRET?key=X-SECRET')
                 else
                     Row.Add('destination', AddressTok);
-                Events.Add('DOCUMENTS.*.RECEIVED');
+                if UnusualEvents then
+                    Events.Add('documents.invoice.received')
+                else
+                    Events.Add('DOCUMENTS.*.RECEIVED');
                 Row.Add('events', Events);
                 Rows.Add(Row);
             end;
@@ -824,15 +1066,19 @@ codeunit 99628 "Mav Webhook Tests ori"
         end else begin
             Assert.AreEqual('DELETE', Method, 'Delete method.');
             Assert.IsTrue(Url.EndsWith('/v1/company/notifications/' + IdTok), 'Exact delete path.');
-            Assert.AreEqual(1, Gets, 'Membership read precedes DELETE.');
+            Assert.AreEqual(2, Gets, 'Two membership reads precede DELETE.');
             Deletes += 1;
             StatusCode := DeleteStatus;
             SubscriptionExists := false;
             Body := '';
         end;
+        if MissingCreatedId and (Method = 'POST') then
+            Body := '{}';
+        if RedirectWrite then
+            StatusCode := 302;
         if StatusCode >= 400 then
             Body := ProviderErrorBody;
-        if TransportFailure then begin
+        if TransportFailure or BlockWrite then begin
             Sent := false;
             StatusCode := 0;
         end;
