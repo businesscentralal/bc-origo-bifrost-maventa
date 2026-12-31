@@ -2,7 +2,7 @@ namespace Origo.Bifrost.Maventa;
 
 using Origo.Bifrost;
 
-/// <summary>Public, chargeable customer message contracts. No message can unlink or delete data.</summary>
+/// <summary>Public, chargeable customer message contracts. Webhook.Delete removes only an approved provider subscription, never BC data or documents.</summary>
 enumextension 10075950 "Maventa Message Types ori" extends "Message Type ori"
 {
     /// <summary>Maventa.Connection.Get uses the customer connection only.</summary>
@@ -122,5 +122,23 @@ enumextension 10075950 "Maventa Message Types ori" extends "Message Type ori"
         Implementation = "Msg Interface ori" = "Mav Inv Receive Impl ori",
                          "Msg Discovery ori" = "Mav Inv Receive Impl ori",
                          "Msg Contract ori" = "Mav Inv Receive Impl ori";
+    }
+    /// <summary>Prepare a person-approved company webhook registration.</summary>
+    value(10076423; "Maventa.Webhook.Register")
+    {
+        Caption = 'Maventa.Webhook.Register', Locked = true;
+        Implementation = "Msg Interface ori" = "Mav Webhook Reg Impl ori", "Msg Discovery ori" = "Mav Webhook Reg Impl ori", "Msg Contract ori" = "Mav Webhook Reg Impl ori";
+    }
+    /// <summary>List company webhooks as IDs, host names and events.</summary>
+    value(10076424; "Maventa.Webhooks.List")
+    {
+        Caption = 'Maventa.Webhooks.List', Locked = true;
+        Implementation = "Msg Interface ori" = "Mav Webhooks List Impl ori", "Msg Discovery ori" = "Mav Webhooks List Impl ori", "Msg Contract ori" = "Mav Webhooks List Impl ori";
+    }
+    /// <summary>Prepare a person-approved removal of a company webhook subscription.</summary>
+    value(10076425; "Maventa.Webhook.Delete")
+    {
+        Caption = 'Maventa.Webhook.Delete', Locked = true;
+        Implementation = "Msg Interface ori" = "Mav Webhook Del Impl ori", "Msg Discovery ori" = "Mav Webhook Del Impl ori", "Msg Contract ori" = "Mav Webhook Del Impl ori";
     }
 }

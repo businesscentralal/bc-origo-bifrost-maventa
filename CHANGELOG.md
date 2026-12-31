@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Company webhook subscriptions
+- Prepare and approve a company webhook registration or removal, and list its subscriptions without exposing the secret address. Repeated registration reuses an identical subscription. Keep scheduled receiving as a safety net and use a job queue category to avoid concurrent receiving runs.
+- New codeunits/enum values 10076423–10076425, shared codeunit 10075972 and test codeunit 99628.
+
 - #54: received invoices are tracked in Business Central and `Maventa.Invoice.Receive` only reads from Maventa; the invoice keeps its status in Maventa's own screens. The call that marked an invoice, **Acknowledge Enabled** in Maventa Setup, the states **Acknowledgment Pending** and **Handled**, the fields 10077813, 10077823 and 10077829 and the answer fields `openAcknowledgments` and `pendingAcknowledgments` are removed (the app has not been released, so without obsoletion or upgrade code). A new installation or a new company has no list of earlier invoices, so the first run needs `from`. The response contract now also declares `mode`, `from`, `to` and `httpStatus`. Test codeunit 99627 is removed; the checks that still apply are in 99609.
 
 - Fix #50: `Maventa.Invoice.Receive` reads the invoice document with `return_format=PEPPOLBIS30` and imports it as the main attachment; the listed files follow as attachments and an empty list is no longer an error. An answer that is not an XML invoice or credit note is refused with the invoice id, HTTP status and content type before anything is imported. `Maventa.Invoice.Get` help says that `files` holds attachments only. No new objects.

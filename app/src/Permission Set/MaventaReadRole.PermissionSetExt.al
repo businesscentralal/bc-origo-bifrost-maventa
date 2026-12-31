@@ -21,6 +21,8 @@ permissionsetextension 10075924 "Maventa Read Role ori" extends "BIFROST Read or
         codeunit "Mav Doc Validate Impl ori" = X,
         codeunit "Maventa Contract Parts ori" = X,
         codeunit "Maventa HTTP ori" = X,
+        codeunit "Maventa Webhook Mgt ori" = X,
+        codeunit "Mav Webhooks List Impl ori" = X,
         codeunit "Maventa Refusal ori" = X,
         codeunit "Maventa Token ori" = X;
 }

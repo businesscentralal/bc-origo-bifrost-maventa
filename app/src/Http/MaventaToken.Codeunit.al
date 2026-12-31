@@ -369,7 +369,7 @@ codeunit 10075952 "Maventa Token ori"
     begin
         if not Setup.ReadPermission() then
             Error(NoCustomerCapabilityErr);
-        if not (Scope in ['lookup', 'validate', 'invoice:send invoice:receive']) then
+        if not (Scope in ['lookup', 'validate', 'invoice:send invoice:receive', 'company:read']) then
             Error(NoCustomerCapabilityErr);
         exit(AcquireToken(false, ConnectionCode, Scope));
     end;

@@ -45,6 +45,15 @@ codeunit 10075951 "Maventa HTTP ori"
         NoConnectionTxt: Label 'no connection', Comment = 'is-IS=engin tenging';
         RetryAfterTooLongErr: Label 'Maventa asked to wait %1 seconds before the next attempt, which is longer than the limit of %2 seconds. Try again later.', Comment = '%1 = seconds asked, %2 = limit in seconds, is-IS=Maventa bað um %1 sekúndna bið fyrir næstu tilraun, sem er lengra en mörkin %2 sekúndur. Reyndu aftur síðar.';
 
+    /// <summary>Sends company webhook JSON reads or writes to the fixed host; writes are never retried.</summary>
+    [NonDebuggable]
+    internal procedure SendWebhook(Environment: Enum "Maventa Environment ori"; Method: Text; Path: Text; Body: SecretText; HasBody: Boolean; AccessToken: SecretText; TimeoutMs: Integer; PublicBodyPart: Text; var StatusCode: Integer; var ResponseText: Text): Integer
+    begin
+        if not ((Method = 'GET') and (Path = '/v1/company/notifications')) and not ((Method = 'POST') and (Path = '/v1/company/notifications')) and not ((Method = 'DELETE') and Path.StartsWith('/v1/company/notifications/')) then
+            Error(HostNotAllowedErr);
+        exit(SendTyped(BaseUrl(Environment), Method, Path, Body, HasBody, AccessToken, true, TimeoutMs, Method = 'GET', PublicBodyPart, 'application/json', StatusCode, ResponseText));
+    end;
+
     /// <summary>The default and upper limit of the HTTP timeout: 30,000 milliseconds.</summary>
     /// <returns>Integer. 30000.</returns>
     procedure DefaultTimeout(): Integer
