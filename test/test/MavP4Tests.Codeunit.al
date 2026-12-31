@@ -33,6 +33,7 @@ codeunit 99619 "Mav P4 Tests ori"
         AvailableTok: Label '{"latest_available_month":"%1"}', Locked = true;
         RowTok: Label '{"company_id":"%1","company_name":"bift-test-name","company_bid":"bift-test-bid","software_name":"x","action_name":"%2","licensing_system":"x","license_key":"bift-test-license","license_meta":"x","action_count":%3}', Locked = true;
         ReportPathTok: Label 'https://bling-stage.maventa.com/api/billing/v2/reports/billing_company_transactions', Locked = true;
+        RequestTok: Label '{"partnerCode":"%1","year":%2,"month":%3}', Locked = true;
 
     /// <summary>AC1/AC2: provisional newer month, linked rows by link id, unlinked sum 3+7+5, other-partner and other-environment links count as unlinked.</summary>
     [Test]
@@ -553,7 +554,7 @@ codeunit 99619 "Mav P4 Tests ori"
 
     local procedure Request(Partner: Code[20]; Year: Integer; Month: Integer): Text
     begin
-        exit(StrSubstNo('{"partnerCode":"%1","year":%2,"month":%3}', Partner, Format(Year, 0, 9), Format(Month, 0, 9)));
+        exit(StrSubstNo(RequestTok, Partner, Format(Year, 0, 9), Format(Month, 0, 9)));
     end;
 
     local procedure Dispatch(Payload: Text): JsonObject

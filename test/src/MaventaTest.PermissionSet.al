@@ -37,29 +37,3 @@ permissionset 99601 "Maventa Test ori"
         codeunit "Library - Lower Permissions" = X,
         codeunit "Permissions Mock" = X;
 }
-
-/// <summary>
-/// Restricted tests of issue #13 without any read on NAV App Setting: the codeunit X lines the test needs and Setup ori R, no included sets.
-/// Product rights must come from the real product roles.
-/// </summary>
-permissionset 99603 "Maventa NoAppSet ori"
-{
-    Assignable = true;
-    Caption = 'Maventa test without app setting', Locked = true;
-    Permissions =
-        tabledata "Setup ori" = R,
-        codeunit "Mav HttpBlock Tests ori" = X,
-        codeunit "Library Assert" = X,
-        codeunit "Library - Lower Permissions" = X,
-        codeunit "Permissions Mock" = X;
-}
-
-/// <summary>Fixture rights for the P4 tests: partner setup and company links are written only while creating or removing test data.</summary>
-permissionset 99602 "Maventa Fixture ori"
-{
-    Assignable = true;
-    Caption = 'Maventa test data', Locked = true;
-    Permissions =
-        tabledata "Maventa Company Link ori" = RIMD,
-        tabledata "Maventa Partner Setup ori" = RIMD;
-}
