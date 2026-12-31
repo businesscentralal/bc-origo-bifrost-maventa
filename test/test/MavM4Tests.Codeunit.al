@@ -835,6 +835,7 @@ codeunit 99609 "Mav M4 Tests ori"
             AssertOnlyReads();
             Assert.IsFalse(Response.Contains('pendingAcknowledgments') or Response.Contains('openAcknowledgments'), 'Removed answer fields.');
             Assert.AreEqual(OpenDocumentsStep(), Response.GetText('nextStep'), 'Next step.');
+            AssertDeclared(Response);
             Cleanup();
         end;
     end;
@@ -934,6 +935,20 @@ codeunit 99609 "Mav M4 Tests ori"
             else
                 Assert.IsTrue(Entry.StartsWith('GET '), Entry);
         Assert.IsTrue(CallLog.Count() > TokenRequests, 'Maventa was read.');
+    end;
+
+    /// <summary>Every field of the answer is declared in the response contract.</summary>
+    local procedure AssertDeclared(Response: JsonObject)
+    var
+        Impl: Codeunit "Mav Inv Receive Impl ori";
+        ContractObject: JsonObject;
+        Contract: Text;
+        FieldName: Text;
+    begin
+        Impl.GetResponse(ContractObject);
+        ContractObject.WriteTo(Contract);
+        foreach FieldName in Response.Keys() do
+            Assert.IsTrue(Contract.Contains('"name":"' + FieldName + '"'), FieldName);
     end;
 
     local procedure AssertReceivedClaim()
@@ -1236,6 +1251,7 @@ codeunit 99609 "Mav M4 Tests ori"
         Response := Dispatch(Request);
         Success(Response);
         Assert.AreEqual('Pending', Response.GetText('state'), 'Person approval required.');
+        AssertDeclared(Response);
         Evaluate(Id, Response.GetText('approvalId'));
         Approval.Get(Id);
         Approvals.OpenView();
