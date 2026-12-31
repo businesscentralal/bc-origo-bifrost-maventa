@@ -13,6 +13,14 @@
   ],
   "bcptTestFolders": [],
   "doNotRunTests": false,
+  "enableCodeCop": true,
+  "enableUICop": true,
+  "enableCodeAnalyzersOnTestApps": true,
+  "alpaca": {
+    "enableCodeCopForTestApps": true,
+    "enableUICopForTestApps": true,
+    "enableAppSourceCopForTestApps": false
+  },
   "appDependencyProbingPaths": [
     {
       "repo": "https://github.com/OrigoSoftwareSolutions/bc-origo-bifrost-core",
