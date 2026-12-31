@@ -359,9 +359,9 @@ codeunit 10075952 "Maventa Token ori"
         exit(AcquireToken(false, ConnectionCode, 'invoice:send'));
     end;
 
-    /// <summary>Acquires a fixed read scope of the M2 lookups and validation (lookup or validate), after checking the customer read capability.</summary>
+    /// <summary>Acquires a fixed customer read scope after checking the actual customer read capability.</summary>
     /// <param name="ConnectionCode">The customer connection code.</param>
-    /// <param name="Scope">Exactly lookup or validate.</param>
+    /// <param name="Scope">lookup, validate, invoice:send invoice:receive, or company:read.</param>
     /// <returns>SecretText. The bearer token.</returns>
     internal procedure GetCustomerScopeToken(ConnectionCode: Code[20]; Scope: Text): SecretText
     var
