@@ -63,7 +63,7 @@ codeunit 99628 "Mav Webhook Tests ori"
             Assert.IsFalse(Result.GetBoolean('alreadyRegistered'), 'First registration creates.');
             Assert.AreEqual(1, Posts, 'Exactly one POST.');
             Assert.AreEqual(1, BodyChecks, 'Actual outgoing JSON inspected once.');
-            Assert.AreEqual('grant_type=client_credentials&scope=company%3Aread%20company%3Awrite', TokenScope, 'Exact customer write scopes.');
+            Assert.AreEqual('grant_type=client_credentials&scope=company:read+company:write', TokenScope, 'Exact customer write scopes.');
             AssertSafeQueuedRequest();
             Result := Success(1, BuildRequest(1, ApprovalId));
             Assert.IsTrue(Result.GetBoolean('alreadyProcessed'), 'Same approval replays.');
@@ -99,7 +99,7 @@ codeunit 99628 "Mav Webhook Tests ori"
             Assert.IsFalse(TextResult.Contains('external-password'), 'No external password.');
             Assert.IsFalse(TextResult.Contains('/hook/'), 'No path.');
             Assert.IsFalse(TextResult.Contains('key='), 'No query.');
-            Assert.AreEqual('grant_type=client_credentials&scope=company%3Aread', TokenScope, 'Only company:read.');
+            Assert.AreEqual('grant_type=client_credentials&scope=company:read', TokenScope, 'Only company:read.');
             SetRole('MAV Admin ori');
             Cleanup();
         end;
