@@ -1373,6 +1373,11 @@ codeunit 99609 "Mav M4 Tests ori"
         if Method <> 'GET' then
             Changes += 1;
         Unexpected := Unexpected or (Method <> 'GET');
+        if Url.Contains('/actions?') then begin
+            Unexpected := Unexpected or Url.Contains('type[]=');
+            Body := '[{"type":"RECEIVED","channel":"EINVOICE","key":"action_incoming_receive","happened_at":"2026-12-01T00:00:00Z"}]';
+            exit;
+        end;
         if Url.Contains('return_format') then begin
             DocReads += 1;
             DocUrl := Url;
