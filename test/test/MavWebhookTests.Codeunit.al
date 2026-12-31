@@ -150,6 +150,43 @@ codeunit 99628 "Mav Webhook Tests ori"
         end;
     end;
 
+    /// <summary>AC3: an at sign in a path or query is not user information and remains a valid HTTPS address.</summary>
+    [Test]
+    procedure AC3_AtSignOutsideAuthority()
+    var
+        Input: JsonObject;
+        Result: JsonObject;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            Input.ReadFrom(BuildRequest(1, EmptyGuid()));
+            Input.Replace('address', 'https://example.invalid/hook@route?key=X-SECRET');
+            Result := Success(1, JsonText(Input));
+            Assert.IsTrue(Result.GetBoolean('approvalRequired'), 'At sign outside authority is allowed.');
+            Assert.AreEqual(0, Calls, 'Preparation calls no provider.');
+            AssertSafeQueuedRequest();
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>AC3/6: the minimum connection length is accepted by all three types; the ordinary fixture covers length 20.</summary>
+    [Test]
+    procedure AC3_ConnectionLengthOne()
+    var
+        Result: JsonObject;
+    begin
+        foreach Lcid in Languages() do begin
+            InitializeConnection('X');
+            Result := Success(1, BuildRequest(1, EmptyGuid()));
+            Assert.IsTrue(Result.GetBoolean('approvalRequired'), 'One-character connection for Register.');
+            Result := Success(3, BuildRequest(3, EmptyGuid()));
+            Assert.IsTrue(Result.GetBoolean('approvalRequired'), 'One-character connection for Delete.');
+            Result := Success(2, BuildRequest(2, EmptyGuid()));
+            Assert.AreEqual(0, Result.GetArray('webhooks').Count(), 'One-character connection for List.');
+            Cleanup();
+        end;
+    end;
+
     /// <summary>AC3/6: invalid fields, types, UUIDs and connection lengths fail before HTTP in both languages.</summary>
     [Test]
     procedure AC3_InvalidRequestBoundaries()
@@ -438,6 +475,11 @@ codeunit 99628 "Mav Webhook Tests ori"
     end;
 
     local procedure Initialize()
+    begin
+        InitializeConnection('');
+    end;
+
+    local procedure InitializeConnection(RequestedCode: Code[20])
     var
         Setup: Record "Maventa Setup ori";
     begin
@@ -459,7 +501,9 @@ codeunit 99628 "Mav Webhook Tests ori"
         TransportFailure := false;
         ProviderErrorBody := '{"code":"invalid_parameters","message":"reflected"}';
         TokenScope := '';
-        ConnectionCode := CopyStr('X' + DelChr(Format(CreateGuid(), 0, 4), '=', '-'), 1, 20);
+        ConnectionCode := RequestedCode;
+        if ConnectionCode = '' then
+            ConnectionCode := CopyStr('X' + DelChr(Format(CreateGuid(), 0, 4), '=', '-'), 1, 20);
         Setup.Init();
         Setup.Code := ConnectionCode;
         Setup.Insert(true);

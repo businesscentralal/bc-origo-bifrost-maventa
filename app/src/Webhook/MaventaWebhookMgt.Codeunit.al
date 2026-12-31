@@ -83,7 +83,7 @@ codeunit 10075972 "Maventa Webhook Mgt ori"
                 ClearLastError();
                 Error(AddressErr);
             end;
-            if (LowerCase(CopyStr(Address, 1, 8)) <> 'https://') or (StrPos(Address, '@') > 0) or (StrPos(Address, '#') > 0) or (StrPos(Address, '\') > 0) or ContainsWhitespace(Address) then
+            if (LowerCase(CopyStr(Address, 1, 8)) <> 'https://') or HasUserInfo(Address) or (StrPos(Address, '#') > 0) or (StrPos(Address, '\') > 0) or ContainsWhitespace(Address) then
                 Error(AddressErr);
             if Request.Get('events', Value) then begin
                 if not Value.IsArray() then
@@ -115,6 +115,14 @@ codeunit 10075972 "Maventa Webhook Mgt ori"
         if not Evaluate(Id, Value) or IsNullGuid(Id) then
             Error(IdErr);
         exit(LowerCase(Format(Id, 0, 4)));
+    end;
+
+    local procedure HasUserInfo(Address: Text): Boolean
+    var
+        Authority: Text;
+    begin
+        Authority := CopyStr(Address, 9).Split('/').Get(1).Split('?').Get(1).Split('#').Get(1);
+        exit(Authority.Contains('@'));
     end;
 
     local procedure ContainsWhitespace(Value: Text): Boolean
