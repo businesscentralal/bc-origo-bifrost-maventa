@@ -4,7 +4,6 @@ using Origo.Bifrost;
 using Origo.Bifrost.Maventa;
 using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
-using System.Utilities;
 
 /// <summary>Issue 59: dispatcher, person approval and company webhook transport contracts, mocked in both locales.</summary>
 codeunit 99628 "Mav Webhook Tests ori"
@@ -637,25 +636,18 @@ codeunit 99628 "Mav Webhook Tests ori"
 
     local procedure AssertSafeQueuedRequest()
     var
-        TempBlob: Codeunit "Temp Blob";
-        Message: RecordRef;
-        RequestField: FieldRef;
-        Stream: InStream;
+        Messages: TestPage "Messages ori";
         StoredText: Text;
     begin
-        // Read our synthetic message through AL record metadata: Foundation keeps the typed table internal.
-        SetRole('SUPER'); // Observe only our own synthetic queue row; operation dispatches remain restricted.
-        Message.Open(10077897);
-        Message.Field(1).SetRange(LastMessageId);
-        Assert.IsTrue(Message.FindFirst(), 'Our queued message exists.');
-        RequestField := Message.Field(8);
-        RequestField.CalcField();
-        TempBlob.FromFieldRef(RequestField);
-        TempBlob.CreateInStream(Stream, TextEncoding::UTF8);
-        Stream.Read(StoredText);
+        // Inspect the persisted request through Foundation's public Messages page and request factbox.
+        SetRole('BIFROST Full ori');
+        Messages.OpenView();
+        Messages.Filter.SetFilter(Id, Format(LastMessageId, 0, 4));
+        Assert.IsTrue(Messages.First(), 'Our queued message is visible on the public page.');
+        StoredText := Messages.RequestData."Request Data".Value;
         AssertNoSecret(StoredText);
         Assert.IsFalse(StoredText.Contains('https://'), 'Complete request address redacted.');
-        Message.Close();
+        Messages.Close();
         SetRole('MAV Admin ori');
     end;
 
