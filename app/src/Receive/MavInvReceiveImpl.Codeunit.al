@@ -20,6 +20,7 @@ codeunit 10076422 "Mav Inv Receive Impl ori" implements "Msg Interface ori", "Ms
 
     var
         DescriptionLbl: Label 'Import received Maventa invoices as Incoming Documents after person approval.', Comment = 'is-IS=Flytja móttekna Maventa-reikninga inn sem innkomin skjöl eftir samþykkt einstaklings.';
+        SelectionDescriptionLbl: Label 'Import received Maventa invoices as Incoming Documents after person approval. When fetched on a schedule, a couple of times a day is enough.', Comment = 'is-IS=Flytja móttekna Maventa-reikninga inn sem innkomin skjöl eftir samþykkt einstaklings. Þegar sótt er samkvæmt áætlun nægir að gera það tvisvar til þrisvar á dag.';
         KeywordsLbl: Label 'Maventa invoices, receive, incoming documents, approval', Comment = 'is-IS=Maventa-reikningar, móttaka, innkomin skjöl, samþykkt';
         NextStepLbl: Label 'Assign the Maventa receive capability, select Maventa as receiving owner and correct the request.', Comment = 'is-IS=Úthlutaðu Maventa-móttökuheimild, veldu Maventa sem eiganda móttöku og leiðréttu beiðnina.';
         EnvelopeLbl: Label '{"subject":{"use":"notUsed","forms":[],"description":"Use data.connectionCode."},"dataRequired":true,"version":"1.0","contentType":"text/json"}', Locked = true;
@@ -36,7 +37,7 @@ codeunit 10076422 "Mav Inv Receive Impl ori" implements "Msg Interface ori", "Ms
         WorkflowLbl: Label '{"text":"Prepare, let a person approve on Maventa Approvals, then repeat with approvalId. Each invoice document is imported as Peppol BIS 3.0 XML, as the main attachment, and the attachments of the invoice follow. Each document is imported atomically. Its exchange claim in Business Central is the record that it was received: a repeated run finds the claim and creates no second Incoming Document."}', Locked = true;
         ExamplesLbl: Label '[{"title":"Prepare the first window. A new installation or company has no list of earlier invoices, so from is required.","request":{"type":"Maventa.Invoice.Receive","data":{"connectionCode":"XTEST","from":"2026-12-01T00:00:00Z","to":"2026-12-02T00:00:00Z"}}}]', Locked = true;
         OverviewLbl: Label 'Import received Maventa invoices into Incoming Documents without duplicates, after person approval. Received invoices are tracked in Business Central. Nothing is changed at Maventa: the invoice keeps its status in Maventa''s own screens.', Locked = true;
-        NotesLbl: Label 'Reads retry only 429/500/503/timeouts, at most three attempts. Windows are paged without a whole-workload cap. The window start uses a 60-second overlap; duplicates are recognized by the unique claim. Received invoices are tracked in Business Central. Nothing is changed at Maventa: the invoice keeps its status in Maventa''s own screens. A new installation or a new company has no list of earlier invoices, so the first run needs a start date (from). A company made with Copy Company has the list only up to the time of the copy; invoices that the original company receives later are not in it. Let only one of the two companies receive.', Locked = true;
+        NotesLbl: Label 'Reads retry only 429/500/503/timeouts, at most three attempts. Windows are paged without a whole-workload cap. The window start uses a 60-second overlap; duplicates are recognized by the unique claim. Received invoices are tracked in Business Central. Nothing is changed at Maventa: the invoice keeps its status in Maventa''s own screens. A new installation or a new company has no list of earlier invoices, so the first run needs a start date (from). A company made with Copy Company has the list only up to the time of the copy; invoices that the original company receives later are not in it. Let only one of the two companies receive. When received invoices are fetched on a schedule, a couple of times a day is enough. The app starts no schedule itself. Every run still needs approval by a person: the request must be approved and the approved run started within 15 minutes after it is prepared, so plan the runs for when someone can approve.', Locked = true;
 
     /// <summary>Checks the actual capability before any provider request.</summary>
     procedure IsEnabled(): Boolean
@@ -67,7 +68,7 @@ codeunit 10076422 "Mav Inv Receive Impl ori" implements "Msg Interface ori", "Ms
     /// <summary>Returns localized selection guidance.</summary>
     procedure GetSelectionDescription(): Text
     begin
-        exit(DescriptionLbl);
+        exit(SelectionDescriptionLbl);
     end;
 
     /// <summary>Declares the business direction.</summary>

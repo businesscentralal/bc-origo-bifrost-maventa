@@ -1,7 +1,7 @@
 # Inspect delivery and retrieve invoice files
 
 1. Select an enabled customer connection in the current company. Reading needs **Bifrost Maventa Read**; rerouting needs **Maventa Send**.
-2. List sent or received invoices within a fixed UTC time window. Keep both timestamps and all filters unchanged while paging. Persist every successful page before advancing the window, and deduplicate by invoice ID. Received polling should overlap the preceding window by about a minute.
+2. List sent or received invoices within a fixed UTC time window. Keep both timestamps and all filters unchanged while paging. Persist every successful page before advancing the window, and deduplicate by invoice ID. Received polling should overlap the preceding window by about a minute. A couple of times a day is enough.
 3. Open the invoice detail to inspect its status, actions and available files. An unavailable optional delivered document does not mean that sending failed. An access refusal remains an error.
 The listed files are the invoice's attachments. The list can be empty although the invoice has a document, because the document itself is not listed.
 4. Retrieve only a file listed on that invoice. The original bytes are staged for the current caller and company with a file name, MIME type, byte count and SHA256. Provider download links are never followed. The first download of received content can incur a Maventa receive charge, separately from Foundation charges.
