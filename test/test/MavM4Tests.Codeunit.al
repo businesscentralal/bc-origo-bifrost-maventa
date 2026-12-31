@@ -335,6 +335,7 @@ codeunit 99609 "Mav M4 Tests ori"
     procedure Scenario_Help_English_Both()
     var
         Dispatcher: Codeunit "Dispatcher ori";
+        Receive: Codeunit "Mav Inv Receive Impl ori";
         RequestContent: BigText;
         ResponseContent: BigText;
         Serialized: Text;
@@ -350,6 +351,10 @@ codeunit 99609 "Mav M4 Tests ori"
         foreach Lcid in Languages() do begin
             Initialize(Enum::"Maventa Receive Owner ori"::Maventa);
             GlobalLanguage(Lcid);
+            if Lcid = 1039 then
+                Assert.AreEqual('Flytja móttekna Maventa-reikninga inn sem innkomin skjöl eftir samþykkt einstaklings. Þegar sótt er samkvæmt áætlun nægir að gera það tvisvar til þrisvar á dag.', Receive.GetSelectionDescription(), 'Icelandic selection text.')
+            else
+                Assert.AreEqual('Import received Maventa invoices as Incoming Documents after person approval. When fetched on a schedule, a couple of times a day is enough.', Receive.GetSelectionDescription(), 'English selection text.');
             Clear(RequestContent);
             Clear(ResponseContent);
             RequestContent.AddText('{"detail":"full"}');
@@ -363,6 +368,7 @@ codeunit 99609 "Mav M4 Tests ori"
             Assert.AreEqual('Enabled current-company customer connection whose receiving owner is Maventa, 1-20 characters.', Entry.AsObject().GetText('description'), 'English chapter.');
             Assert.IsTrue(Serialized.Contains('Received invoices are tracked in Business Central. Nothing is changed at Maventa'), 'Tracking statement in the help.');
             Assert.IsTrue(Serialized.Contains('A company made with Copy Company'), 'First run statement in the help.');
+            Assert.IsTrue(Serialized.Contains('When received invoices are fetched on a schedule, a couple of times a day is enough. The app starts no schedule itself. Every run still needs approval by a person: the request must be approved and the approved run started within 15 minutes after it is prepared, so plan the runs for when someone can approve.'), 'Fetch frequency statement in the help.');
             Assert.IsFalse(Serialized.Contains('openAcknowledgments') or Serialized.Contains('pendingAcknowledgments'), 'Removed answer fields are not in the contract.');
             Assert.AreEqual(0, Calls, 'Help has no provider calls.');
             Cleanup();

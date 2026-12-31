@@ -1539,6 +1539,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Úthlutaðu Maventa-móttökuheimild, veldu Maventa sem eiganda móttöku og leiðréttu beiðnina.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Receive Impl ori - NamedType NextStepLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1925375576 - NamedType 3491368912" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Import received Maventa invoices as Incoming Documents after person approval. When fetched on a schedule, a couple of times a day is enough.</source>
+          <target>Flytja móttekna Maventa-reikninga inn sem innkomin skjöl eftir samþykkt einstaklings. Þegar sótt er samkvæmt áætlun nægir að gera það tvisvar til þrisvar á dag.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Flytja móttekna Maventa-reikninga inn sem innkomin skjöl eftir samþykkt einstaklings. Þegar sótt er samkvæmt áætlun nægir að gera það tvisvar til þrisvar á dag.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Inv Receive Impl ori - NamedType SelectionDescriptionLbl</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1803754027 - NamedType 3569966352" size-unit="char" translate="yes" xml:space="preserve">
           <source>Reroute an invoice after person approval and fresh status checks.</source>
           <target>Endurbeina reikningi eftir samþykki einstaklings og nýja stöðuathugun.</target>
