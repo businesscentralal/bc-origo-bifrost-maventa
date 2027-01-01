@@ -15,8 +15,8 @@ codeunit 10075972 "Maventa Webhook Mgt ori"
     trigger OnRun()
     begin
         // Codeunit.Run is the error boundary of a read after a write. Sign-in stores the token, so a TryFunction cannot be used.
-        ReaderRows := ReadRaw(ReaderSetup, GetAccessToken(ReaderSetup.Code, ReaderWriteAccess));
-        FillRows(ReaderRows, TempReaderWebhook);
+        // A trigger cannot be NonDebuggable, so it only calls a procedure that is.
+        ReadForReader();
     end;
 
     var
@@ -25,6 +25,7 @@ codeunit 10075972 "Maventa Webhook Mgt ori"
         Parts: Codeunit "Maventa Contract Parts ori";
         TokenMgt: Codeunit "Maventa Token ori";
         Http: Codeunit "Maventa HTTP ori";
+        [NonDebuggable]
         ReaderRows: JsonArray;
         ReaderWriteAccess: Boolean;
         PathTok: Label '/v1/company/notifications', Locked = true;
@@ -258,6 +259,7 @@ codeunit 10075972 "Maventa Webhook Mgt ori"
 
     /// <summary>Replaces the rows with the rows of the isolated read.</summary>
     /// <param name="TempWebhook">Receives the rows without secrets.</param>
+    [NonDebuggable]
     procedure GetReadRows(var TempWebhook: Record "Maventa Webhook ori" temporary)
     begin
         TempWebhook.Reset();
@@ -277,6 +279,14 @@ codeunit 10075972 "Maventa Webhook Mgt ori"
         exit(ReaderRows);
     end;
 
+    [NonDebuggable]
+    local procedure ReadForReader()
+    begin
+        ReaderRows := ReadRaw(ReaderSetup, GetAccessToken(ReaderSetup.Code, ReaderWriteAccess));
+        FillRows(ReaderRows, TempReaderWebhook);
+    end;
+
+    [NonDebuggable]
     local procedure TryReadAgain(var Reader: Codeunit "Maventa Webhook Mgt ori"; Setup: Record "Maventa Setup ori"; WriteAccess: Boolean): Boolean
     begin
         Reader.SetReadContext(Setup, WriteAccess);

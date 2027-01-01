@@ -50,7 +50,10 @@ page 10075940 "Maventa Webhook Register ori"
     var
         WebhookMgt: Codeunit "Maventa Webhook Mgt ori";
         PasswordValue: SecretText;
+        // A trigger cannot be NonDebuggable, so the variables with typed values have the attribute.
+        [NonDebuggable]
         AddressValue: Text[2048];
+        [NonDebuggable]
         MaskedValue: Text;
         EnteredMarkTok: Label '********', Locked = true;
 
