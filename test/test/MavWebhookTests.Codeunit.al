@@ -4,6 +4,7 @@ using Origo.Bifrost;
 using Origo.Bifrost.Maventa;
 using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
+using System.Utilities;
 
 /// <summary>Issue 59: dispatcher, person approval and company webhook transport contracts, mocked in both locales.</summary>
 codeunit 99628 "Mav Webhook Tests ori"
@@ -416,6 +417,7 @@ codeunit 99628 "Mav Webhook Tests ori"
                     Assert.IsTrue(ResponseText.Contains('invalid_parameters'), 'Safe provider code retained.');
                     Assert.IsFalse(LowerCase(ResponseText).Contains('ab+cd'), 'No decoded key fragment survives masking or truncation.');
                     Assert.IsFalse(LowerCase(ResponseText).Contains('abcd+'), 'No decoded key fragment survives digit masking.');
+                    Assert.IsFalse(LowerCase(ResponseText).Contains('zz9+cd'), 'No decoded fragment of an unrelated key prefix survives.');
                     Assert.IsFalse(LowerCase(ResponseText).Contains('%2b'), 'URL-encoded key omitted.');
                     Assert.IsFalse(ResponseText.Contains('reflected'), 'All provider prose omitted.');
                     AssertSafeApproval(ApprovalId);
@@ -431,6 +433,55 @@ codeunit 99628 "Mav Webhook Tests ori"
         Values.Add('ab+cd1234');
         Values.Add('AbCd+12345');
         Values.Add('ab+cdxyz');
+        Values.Add('zz9+cdxyz');
+    end;
+
+    /// <summary>AC4: a double-encoded leading character cannot hide a full address echo at any decoding level.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure AC4_DoubleEncodedEchoSuppressed()
+    var
+        UriHelper: Codeunit "Uri";
+        ApprovalId: Guid;
+        AddressKey: Text;
+        AddressKeys: List of [Text];
+        Echo: Text;
+        ErrorBody: JsonObject;
+        ResponseText: Text;
+        DecodeLevel: Integer;
+    begin
+        AddressKeys.Add('%252Bsecret');
+        AddressKeys.Add('%2525secret');
+        AddressKeys.Add('%2541secret');
+        foreach Lcid in Languages() do
+            foreach AddressKey in AddressKeys do
+                for DecodeLevel := 0 to 2 do begin
+                    Initialize();
+                    WebhookAddress := 'https://example.invalid/' + AddressKey;
+                    ApprovalId := Prepare(1);
+                    ApproveOnPage(ApprovalId);
+                    Echo := WebhookAddress;
+                    if DecodeLevel >= 1 then
+                        Echo := UriHelper.UnescapeDataString(Echo);
+                    if DecodeLevel >= 2 then
+                        Echo := UriHelper.UnescapeDataString(Echo);
+                    Clear(ErrorBody);
+                    ErrorBody.Add('code', 'invalid_parameters');
+                    ErrorBody.Add('message', 'reflected ' + Echo);
+                    PostStatus := 400;
+                    ProviderErrorBody := JsonText(ErrorBody);
+                    ResponseText := Dispatch(1, BuildRequest(1, ApprovalId));
+                    Assert.IsTrue(ResponseText.Contains('"Error"'), 'Provider refusal.');
+                    Assert.IsTrue(ResponseText.Contains('400'), 'HTTP status retained.');
+                    Assert.IsTrue(ResponseText.Contains('invalid_parameters'), 'Safe provider code retained.');
+                    Assert.IsFalse(LowerCase(ResponseText).Contains('secret'), 'No key at any encoding level.');
+                    Assert.IsFalse(ResponseText.Contains('example.invalid'), 'No reflected address.');
+                    Assert.IsFalse(ResponseText.Contains('reflected'), 'All provider prose omitted.');
+                    AssertSafeApproval(ApprovalId);
+                    AssertSafeQueuedRequest();
+                    Assert.AreEqual(1, Posts, 'Refused POST is not retried.');
+                    Cleanup();
+                end;
     end;
 
     local procedure JsonEscapedEchoBodies(AddressKey: Text) Values: List of [Text]

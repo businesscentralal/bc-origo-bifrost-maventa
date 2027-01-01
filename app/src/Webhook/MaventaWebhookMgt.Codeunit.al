@@ -559,24 +559,30 @@ codeunit 10075972 "Maventa Webhook Mgt ori"
     local procedure ContainsAddressPart(Body: Text; Address: Text): Boolean
     var
         Index: Integer;
+        DecodeLevel: Integer;
         Segment: Text;
         Tail: Text;
-        Part: Text;
+        BodyVariant: Text;
+        BodyVariants: List of [Text];
     begin
         for Index := 9 to StrLen(Address) do
             if CopyStr(Address, Index, 1) in ['/', '?'] then begin
                 Tail := CopyStr(Address, Index);
                 break;
             end;
-        // Decode before comparison so mixed escaping of reserved and unreserved characters is covered.
-        Body := LowerCase(UriHelper.UnescapeDataString(UriHelper.UnescapeDataString(Body)));
-        Tail := UriHelper.UnescapeDataString(Tail);
-        foreach Segment in Tail.Split('/', '?', '&', '=', '%') do
-            if Segment <> '' then begin
-                Part := LowerCase(Segment);
-                if LowerCase(Body).Contains(Part) or LowerCase(Body).Contains(LowerCase(UriHelper.EscapeDataString(Segment))) then
-                    exit(true);
-            end;
+        // Keep both sides at raw, once-decoded and twice-decoded levels, including mixed echoes.
+        for DecodeLevel := 0 to 2 do begin
+            BodyVariants.Add(LowerCase(Body));
+            Body := UriHelper.UnescapeDataString(Body);
+        end;
+        for DecodeLevel := 0 to 2 do begin
+            foreach Segment in Tail.Split('/', '?', '&', '=', '%') do
+                if Segment <> '' then
+                    foreach BodyVariant in BodyVariants do
+                        if BodyVariant.Contains(LowerCase(Segment)) or BodyVariant.Contains(LowerCase(UriHelper.EscapeDataString(Segment))) then
+                            exit(true);
+            Tail := UriHelper.UnescapeDataString(Tail);
+        end;
         exit(false);
     end;
 
