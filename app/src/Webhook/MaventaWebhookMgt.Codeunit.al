@@ -522,8 +522,11 @@ codeunit 10075972 "Maventa Webhook Mgt ori"
             if (Address <> '') and ContainsAddressPart(ProviderCode, Address) then
                 ProviderCode := '';
             // Omit all prose when it can contain an address component, including encoded echoes.
-            if (Address <> '') and not ContainsAddressPart(Body, Address) then
+            if (Address <> '') and not ContainsAddressPart(Body, Address) then begin
                 ProviderText := Refusal.Reason(Body, Status, Request, '', false);
+                if ContainsAddressPart(ProviderText, Address) then
+                    ProviderText := '';
+            end;
         end;
         if Status in [401, 403] then
             Error(RefusedErr, Status, ProviderCode, ProviderText);

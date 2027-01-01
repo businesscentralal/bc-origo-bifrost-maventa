@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Webhook errors also hide address keys escaped in Maventa’s JSON reply. Sign-in refusals with HTTP 400 now explain the required company rights as well as the company ID and API keys.
+
 - Webhook writes with an uncertain HTTP response, including 5xx, remain Unknown. Repeating the same approval checks the current subscription list without sending another registration or removal.
 
 - Webhook registration redacts and commits the queued request before parsing or other checks, including invalid arrays and approval resubmissions. Invalid request shapes return a structured error without retaining the address.

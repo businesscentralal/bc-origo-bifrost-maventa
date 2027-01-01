@@ -41,6 +41,8 @@ codeunit 99628 "Mav Webhook Tests ori"
         MissingCreatedId: Boolean;
         ProviderErrorBody: Text;
         TokenScope: Text;
+        TokenErrorBody: Text;
+        WebhookAddress: Text;
         LastMessageId: Guid;
         AddressTok: Label 'https://example.invalid/hook/X-SECRET?key=X-SECRET', Locked = true;
         IdTok: Label '00000000-0000-0000-0000-000000000059', Locked = true;
@@ -136,14 +138,14 @@ codeunit 99628 "Mav Webhook Tests ori"
     [Test]
     procedure AC3_InvalidAddresses()
     var
-        Address: Text;
+        InvalidAddress: Text;
         Input: JsonObject;
     begin
         foreach Lcid in Languages() do begin
             Initialize();
-            foreach Address in InvalidAddresses() do begin
+            foreach InvalidAddress in InvalidAddresses() do begin
                 Input.ReadFrom(BuildRequest(1, EmptyGuid()));
-                Input.Replace('address', Address);
+                Input.Replace('address', InvalidAddress);
                 ErrorResponse(1, JsonText(Input));
                 Assert.AreEqual(0, Calls, 'Invalid address makes no call.');
                 AssertSafeQueuedRequest();
@@ -210,7 +212,7 @@ codeunit 99628 "Mav Webhook Tests ori"
                 Clear(Inputs);
                 Inputs.Add('[' + JsonText(Input) + ']');
                 Inputs.Add('[[' + JsonText(Input) + ']]');
-                Inputs.Add('"' + AddressTok + '"');
+                Inputs.Add('"' + WebhookAddress + '"');
                 Inputs.Add('true');
                 Inputs.Add('59');
                 Inputs.Add('null');
@@ -387,6 +389,45 @@ codeunit 99628 "Mav Webhook Tests ori"
                 Assert.AreEqual(1, Posts, '400 not retried.');
                 Cleanup();
             end;
+    end;
+
+    /// <summary>AC4: JSON decoding cannot expose short address parts in provider messages or details.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure AC4_JsonEscapedEchoSuppressed()
+    var
+        ApprovalId: Guid;
+        ErrorBody: Text;
+        ResponseText: Text;
+    begin
+        foreach Lcid in Languages() do
+            foreach ErrorBody in JsonEscapedEchoBodies() do begin
+                Initialize();
+                WebhookAddress := 'https://example.invalid/hook?key=ab+cd9';
+                ApprovalId := Prepare(1);
+                ApproveOnPage(ApprovalId);
+                PostStatus := 400;
+                ProviderErrorBody := ErrorBody;
+                ResponseText := Dispatch(1, BuildRequest(1, ApprovalId));
+                Assert.IsTrue(ResponseText.Contains('"Error"'), 'Provider refusal.');
+                Assert.IsTrue(ResponseText.Contains('400'), 'HTTP status retained.');
+                Assert.IsTrue(ResponseText.Contains('invalid_parameters'), 'Safe provider code retained.');
+                Assert.IsFalse(ResponseText.Contains('ab+cd9'), 'Decoded key omitted.');
+                Assert.IsFalse(ResponseText.Contains('ab%2Bcd9'), 'URL-encoded key omitted.');
+                Assert.IsFalse(ResponseText.Contains('reflected'), 'All provider prose omitted.');
+                AssertSafeApproval(ApprovalId);
+                AssertSafeQueuedRequest();
+                Assert.AreEqual(1, Posts, 'Refused POST is not retried.');
+                Cleanup();
+            end;
+    end;
+
+    local procedure JsonEscapedEchoBodies() Values: List of [Text]
+    begin
+        Values.Add('{"code":"invalid_parameters","message":"reflected ab\u002Bcd9"}');
+        Values.Add('{"code":"invalid_parameters","error_description":"reflected ab\u002bcd9"}');
+        Values.Add('{"code":"invalid_parameters","message":"reflected safe prose","details":["reflected ab\u002Bcd9"]}');
+        Values.Add('{"code":"invalid_parameters","message":"reflected ab\u00252Bcd9"}');
     end;
 
     /// <summary>AC5: missing membership and provider DELETE 404 both refuse without retry.</summary>
@@ -671,9 +712,7 @@ codeunit 99628 "Mav Webhook Tests ori"
         Assert.AreEqual(PriorGets + 1, Gets, 'Repeat reads company list.');
     end;
 
-    local procedure AssertRightsRefusal(Operation: Integer; Request: Text)
-    var
-        ResponseText: Text;
+    local procedure AssertRightsRefusal(Operation: Integer; Request: Text) ResponseText: Text
     begin
         ResponseText := Dispatch(Operation, Request);
         Assert.IsTrue(ResponseText.Contains('company:read'), 'Rights named at sign-in.');
@@ -858,14 +897,44 @@ codeunit 99628 "Mav Webhook Tests ori"
     procedure AC6_AllSignInRefusals()
     var
         Operation: Integer;
+        Status: Integer;
+        ErrorCode: Text;
+        ResponseText: Text;
     begin
         foreach Lcid in Languages() do
-            foreach Operation in Operations() do begin
-                Initialize();
-                TokenStatus := 401;
-                AssertRightsRefusal(Operation, BuildRequest(Operation, EmptyGuid()));
-                Cleanup();
-            end;
+            foreach Operation in Operations() do
+                foreach Status in SignInStatuses() do
+                    foreach ErrorCode in SignInErrors() do begin
+                        Initialize();
+                        TokenStatus := Status;
+                        TokenErrorBody := '{"error":"' + ErrorCode + '"}';
+                        ResponseText := AssertRightsRefusal(Operation, BuildRequest(Operation, EmptyGuid()));
+                        Assert.IsTrue(ResponseText.Contains(Format(Status, 0, 9)), 'HTTP status retained.');
+                        Assert.IsTrue(ResponseText.Contains(ErrorCode), 'Safe OAuth code retained.');
+                        if Lcid = 1039 then begin
+                            Assert.IsTrue(ResponseText.Contains('fyrirtækisauðkenni'), 'Company ID cause named in Icelandic.');
+                            Assert.IsTrue(ResponseText.Contains('API-lykla'), 'API key cause named in Icelandic.');
+                        end else begin
+                            Assert.IsTrue(ResponseText.Contains('company ID'), 'Company ID cause named in English.');
+                            Assert.IsTrue(ResponseText.Contains('API keys'), 'API key cause named in English.');
+                        end;
+                        Assert.AreEqual(0, Gets + Posts + Deletes, 'Sign-in refusal prevents every company call.');
+                        AssertNoApproval();
+                        Cleanup();
+                    end;
+    end;
+
+    local procedure SignInStatuses() Values: List of [Integer]
+    begin
+        Values.Add(400);
+        Values.Add(401);
+        Values.Add(403);
+    end;
+
+    local procedure SignInErrors() Values: List of [Text]
+    begin
+        Values.Add('invalid_scope');
+        Values.Add('invalid_grant');
     end;
 
     local procedure Initialize()
@@ -889,6 +958,8 @@ codeunit 99628 "Mav Webhook Tests ori"
         PostStatus := 201;
         DeleteStatus := 204;
         TokenStatus := 200;
+        TokenErrorBody := '';
+        WebhookAddress := AddressTok;
         MalformedList := false;
         SubscriptionExists := false;
         UseExternal := false;
@@ -944,7 +1015,7 @@ codeunit 99628 "Mav Webhook Tests ori"
     begin
         Input.Add('connectionCode', ConnectionCode);
         if Operation = 1 then
-            Input.Add('address', AddressTok);
+            Input.Add('address', WebhookAddress);
         if Operation = 3 then
             Input.Add('webhookId', IdTok);
         if not IsNullGuid(ApprovalId) then
@@ -1026,6 +1097,8 @@ codeunit 99628 "Mav Webhook Tests ori"
     local procedure AssertNoSecret(Value: Text)
     begin
         Assert.IsFalse(Value.Contains('X-SECRET'), 'No webhook key.');
+        Assert.IsFalse(Value.Contains('ab+cd9'), 'No short webhook key.');
+        Assert.IsFalse(Value.Contains('ab%2Bcd9'), 'No encoded short webhook key.');
         Assert.IsFalse(Value.Contains('X-OTHER-SECRET'), 'No changed webhook key.');
         Assert.IsFalse(Value.Contains('X-MOCK-TOKEN'), 'No bearer token.');
         Assert.IsFalse(Value.Contains('X-MOCK-USER-KEY'), 'No user key.');
@@ -1081,7 +1154,7 @@ codeunit 99628 "Mav Webhook Tests ori"
         Assert.IsTrue(Canonical.ReadFrom(TextValue), 'Canonical JSON.');
         if Canonical.Contains('host') then begin
             Assert.AreEqual('example.invalid', Canonical.GetText('host'), 'Host only.');
-            Assert.AreEqual(ApprovalMgt.PayloadHash(AddressTok), Canonical.GetText('addressSha256'), 'Exact address digest.');
+            Assert.AreEqual(ApprovalMgt.PayloadHash(WebhookAddress), Canonical.GetText('addressSha256'), 'Exact address digest.');
         end;
     end;
 
@@ -1173,7 +1246,7 @@ codeunit 99628 "Mav Webhook Tests ori"
     begin
         BodyChecks += 1;
         Assert.AreEqual('WEBHOOK', Payload.GetText('destination_type'), 'Actual destination type.');
-        Assert.AreEqual(AddressTok, Payload.GetText('destination'), 'Actual address sent.');
+        Assert.AreEqual(WebhookAddress, Payload.GetText('destination'), 'Actual address sent.');
         Assert.AreEqual('DOCUMENTS.*.RECEIVED', Payload.GetArray('events').GetText(0), 'Default event sent.');
     end;
 
@@ -1194,6 +1267,8 @@ codeunit 99628 "Mav Webhook Tests ori"
             TokenScope := PublicBodyPart;
             StatusCode := TokenStatus;
             Body := TokenTok;
+            if TokenStatus <> 200 then
+                Body := TokenErrorBody;
             exit;
         end;
         Assert.IsTrue(HasToken, 'Every company call carries bearer token.');
@@ -1212,7 +1287,7 @@ codeunit 99628 "Mav Webhook Tests ori"
                 if UseExternal then
                     Row.Add('destination', 'https://external-user:external-password@example.invalid/hook/X-SECRET?key=X-SECRET')
                 else
-                    Row.Add('destination', AddressTok);
+                    Row.Add('destination', WebhookAddress);
                 if UnusualEvents then
                     Events.Add('documents.invoice.received')
                 else

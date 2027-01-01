@@ -523,7 +523,7 @@ codeunit 10075952 "Maventa Token ori"
         Body := SecretStrSubstNo(TokenBodyTok, Format(CompanyReference, 0, 4).ToLower(), UserKey, RequestedSet.Replace(' ', '+'), VendorKey);
         MaventaHttp.Send(Environment, 'POST', TokenPathTok, Body, true, EmptyToken, false, GetTimeout(Partner, ConnectionCode), true, StrSubstNo(PublicTokenBodyTok, RequestedSet.Replace(' ', '+')), StatusCode, ResponseText);
         if (StatusCode < 200) or (StatusCode > 299) then begin
-            if not Partner and (Scopes in ['company:read', 'company:read company:write']) and (StatusCode in [401, 403]) then
+            if not Partner and (Scopes in ['company:read', 'company:read company:write']) and (StatusCode in [400, 401, 403]) then
                 Error(WebhookSignInErr, ConnectionCode, StatusCode, SanitizedCode(ResponseText));
             Error(TokenRefusedErr, ConnectionCode, StatusCode, SanitizedCode(ResponseText));
         end;
