@@ -190,6 +190,62 @@ codeunit 99628 "Mav Webhook Tests ori"
         end;
     end;
 
+    /// <summary>AC4: non-object and malformed requests are refused without retaining their address, also on resubmission.</summary>
+    [Test]
+    procedure AC4_InvalidShapeRedacted()
+    var
+        Input: JsonObject;
+        Response: JsonObject;
+        Inputs: List of [Text];
+        Value: Text;
+        Attempt: Integer;
+    begin
+        // Story #59, AC4 | Time: no date dependency | Risk: Foundation parsing must follow durable redaction.
+        foreach Lcid in Languages() do begin
+            Initialize();
+            for Attempt := 1 to 2 do begin
+                Input.ReadFrom(BuildRequest(1, EmptyGuid()));
+                if Attempt = 2 then
+                    Input.Add('approvalId', Format(CreateGuid(), 0, 4));
+                Clear(Inputs);
+                Inputs.Add('[' + JsonText(Input) + ']');
+                Inputs.Add('[[' + JsonText(Input) + ']]');
+                Inputs.Add('"' + AddressTok + '"');
+                Inputs.Add('true');
+                Inputs.Add('59');
+                Inputs.Add('null');
+                Inputs.Add('[' + JsonText(Input));
+                foreach Value in Inputs do begin
+                    Response := ErrorResponse(1, Value);
+                    Assert.AreEqual('InvalidParameter', Response.GetText('code'), 'Unsupported shapes have a structured parameter refusal.');
+                    AssertSafeQueuedRequest();
+                end;
+            end;
+            Assert.AreEqual(0, Calls, 'Invalid shapes never reach token or provider HTTP.');
+            AssertNoApproval();
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>AC4: capability rejection cannot roll back the redacted request.</summary>
+    [Test]
+    procedure AC4_PermissionRefusalRedacted()
+    var
+        Response: JsonObject;
+    begin
+        // Story #59, AC4 | Time: no date dependency | Risk: restricted calls must keep their persisted redaction.
+        foreach Lcid in Languages() do begin
+            Initialize();
+            SetRole('BIFROST MAVRead ori');
+            Response := ErrorResponse(1, BuildRequest(1, EmptyGuid()));
+            Assert.AreEqual('PermissionDenied', Response.GetText('code'), 'A valid object reaches the capability check.');
+            AssertSafeQueuedRequest();
+            Assert.AreEqual(0, Calls, 'Capability refusal sends no HTTP.');
+            AssertNoApproval();
+            Cleanup();
+        end;
+    end;
+
     /// <summary>AC3/6: invalid fields, types, UUIDs and connection lengths fail before HTTP in both languages.</summary>
     [Test]
     procedure AC3_InvalidRequestBoundaries()
@@ -444,6 +500,8 @@ codeunit 99628 "Mav Webhook Tests ori"
         Discovery: Interface "Msg Discovery ori";
         MessageType: Enum "Message Type ori";
         Parameters: JsonArray;
+        Errors: JsonArray;
+        ErrorsText: Text;
         Chapter: JsonObject;
         Notes: Text;
         Overview: Text;
@@ -470,6 +528,9 @@ codeunit 99628 "Mav Webhook Tests ori"
                     Assert.IsTrue(JsonText(Chapter).Contains('approvalId'), 'Write workflow repeats an approval.');
                 Assert.IsTrue(Notes.Contains('job queue category'), 'Concurrent receive guidance.');
                 if Operation = 1 then begin
+                    Assert.IsTrue(Contract.GetErrors(Errors), 'Errors chapter.');
+                    Errors.WriteTo(ErrorsText);
+                    Assert.IsTrue(ErrorsText.Contains('InvalidParameter'), 'Non-object data refusal is documented.');
                     Assert.IsTrue(Notes.Contains('keeps its own copy'), 'Caller storage warning.');
                     Assert.IsTrue(Notes.Contains('Maventa does not check event names'), 'Provider validation warning.');
                     Assert.IsTrue(Notes.Contains('same event twice'), 'Overlapping subscriptions warning.');
@@ -839,9 +900,8 @@ codeunit 99628 "Mav Webhook Tests ori"
         exit(Response.GetObject('result'));
     end;
 
-    local procedure ErrorResponse(Operation: Integer; Input: Text)
+    local procedure ErrorResponse(Operation: Integer; Input: Text) Response: JsonObject
     var
-        Response: JsonObject;
         TextResponse: Text;
     begin
         TextResponse := Dispatch(Operation, Input);
@@ -903,6 +963,14 @@ codeunit 99628 "Mav Webhook Tests ori"
         Assert.IsFalse(StoredText.Contains('https://'), 'Complete request address redacted.');
         Messages.Close();
         SetRole('MAV Admin ori');
+    end;
+
+    local procedure AssertNoApproval()
+    var
+        Approval: Record "Maventa Approval ori";
+    begin
+        Approval.SetRange("Connection Code", ConnectionCode);
+        Assert.IsTrue(Approval.IsEmpty(), 'Invalid requests create no approval.');
     end;
 
     local procedure ApprovalText(ApprovalId: Guid) Canonical: Text

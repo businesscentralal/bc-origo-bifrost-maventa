@@ -20,6 +20,7 @@ codeunit 10076423 "Mav Webhook Reg Impl ori" implements "Msg Interface ori", "Ms
         DescriptionLbl: Label 'Prepare a person-approved company webhook registration.', Comment = 'is-IS=Undirbúa skráningu vefkróks fyrirtækis til samþykktar.';
         KeywordsLbl: Label 'Maventa webhook, notification, subscription, events', Comment = 'is-IS=Maventa-vefkrókur, tilkynning, áskrift, atburðir';
         CapabilityLbl: Label 'Assign the customer capability required by this webhook operation.', Comment = 'is-IS=Úthlutaðu viðskiptavinaheimild sem þessi aðgerð fyrir vefkrók krefst.';
+        RequestObjectErr: Label 'Webhook registration data must be a JSON object. Supply connectionCode and address in that object.', Comment = 'is-IS=Gögn fyrir skráningu vefkróks verða að vera JSON-hlutur. Gefðu upp connectionCode og address í þeim hlut.';
         NotesLbl: Label 'The complete address is never stored, returned or logged by this operation. A playbook or job that contains the address keeps its own copy. Approval stores only host, normalized events and SHA-256 of the exact address. Supply the address again with approvalId. The first call reads the company list before preparing approval; an existing subscription returns alreadyRegistered and its ID without approval. The approved call reads the list again. Equality ignores scheme and host case only; path/query are exact and events form a set. Missing, null or empty events use DOCUMENTS.*.RECEIVED. Another address or other events make a new subscription and can give the same event twice. A repeat after an unknown write reads the list, reports its current state and never repeats the write. Sequential requests are covered; simultaneous registrations are not. Documented event patterns: DOCUMENTS.*.DELIVERED, DOCUMENTS.*.DELIVERY_CONFIRMED, DOCUMENTS.*.FAILED, DOCUMENTS.*.RECEIVED, DOCUMENTS.INVOICE.TAX_REPORTING, NETWORKS.* and UNACKNOWLEDGED_WEBHOOKS. For invoices, use DOCUMENTS.INVOICE.RECEIVED, DOCUMENTS.INVOICE.DELIVERED, DOCUMENTS.INVOICE.DELIVERY_CONFIRMED or DOCUMENTS.INVOICE.FAILED. Maventa does not check event names; a misspelt name never matches. See the provider event-types reference for the full list. Webhooks may repeat. Use the ordinary receive steps in a job queue with a job queue category; never run the receiving playbook concurrently. Keep a scheduled fetch a couple of times a day: Maventa removes subscriptions after 30 days of delivery failure without notice. Company level only; VENDOR_WEBHOOK is excluded.', Locked = true;
 
     /// <summary>Checks the actual capability before secrets or HTTP.</summary>
@@ -64,11 +65,22 @@ codeunit 10076423 "Mav Webhook Reg Impl ori" implements "Msg Interface ori", "Ms
     [NonDebuggable]
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     var
+        TempRequestArgument: Record "Message Argument ori";
         Runner: Codeunit "Mav Webhook Reg Impl ori";
         Input: JsonObject;
     begin
-        Input := Argument.GetRequestJson();
+        // Share the existing temporary table so GetRequestJson can calculate its request BLOB.
+        TempRequestArgument.Copy(Argument, true);
         Argument.RedactRequestData();
+        // A later parse, licence or version error must not restore the queued address.
+        Commit();
+        if not TryReadRequest(TempRequestArgument, Input) then begin
+            Clear(TempRequestArgument);
+            ClearLastError();
+            Argument.RespondWithError("Bifrost Error Code ori"::InvalidParameter, RequestObjectErr, 'data', '', '', '');
+            exit;
+        end;
+        Clear(TempRequestArgument);
         Argument.AssertIsLicensed();
         Argument.AssertVersion1();
         if not IsEnabled() then begin
@@ -80,6 +92,13 @@ codeunit 10076423 "Mav Webhook Reg Impl ori" implements "Msg Interface ori", "Ms
         if not Runner.Run(Argument) then
             Argument.RespondWithLastError();
         Clear(Runner);
+    end;
+
+    [TryFunction]
+    [NonDebuggable]
+    local procedure TryReadRequest(var Argument: Record "Message Argument ori"; var Input: JsonObject)
+    begin
+        Input := Argument.GetRequestJson();
     end;
 
     /// <summary>Supplies the request to this transient runner; never persists it on the argument.</summary>
@@ -119,7 +138,7 @@ codeunit 10076423 "Mav Webhook Reg Impl ori" implements "Msg Interface ori", "Ms
     /// <summary>Returns the English errors contract chapter.</summary>
     procedure GetErrors(var Errors: JsonArray): Boolean
     begin
-        Errors.ReadFrom('[{"code":"PermissionDenied","when":"Missing customer administration capability.","fix":"Assign MAV Admin ori."},{"code":"BusinessCentralError","when":"Invalid/unknown input, incomplete setup, pending/expired/changed approval, missing subscription, unreadable list, provider refusal or uncertain write. A 400 POST is an ordinary public-address error. Sign-in refusal can mean a wrong company ID/API key or missing company scopes. Provider text is omitted if it contains an address component, also when URL-encoded.","fix":"Correct the request/setup. Approve each write personally. Read the list before preparing a new approval after an uncertain outcome. Reads retry at most three times; writes never retry."}]');
+        Errors.ReadFrom('[{"code":"InvalidParameter","when":"Registration data is not a JSON object, including malformed JSON.","fix":"Supply connectionCode and address in a JSON object. The refused request is redacted."},{"code":"PermissionDenied","when":"Missing customer administration capability.","fix":"Assign MAV Admin ori."},{"code":"BusinessCentralError","when":"Invalid/unknown input, incomplete setup, pending/expired/changed approval, missing subscription, unreadable list, provider refusal or uncertain write. A 400 POST is an ordinary public-address error. Sign-in refusal can mean a wrong company ID/API key or missing company scopes. Provider text is omitted if it contains an address component, also when URL-encoded.","fix":"Correct the request/setup. Approve each write personally. Read the list before preparing a new approval after an uncertain outcome. Reads retry at most three times; writes never retry."}]');
         exit(true);
     end;
 

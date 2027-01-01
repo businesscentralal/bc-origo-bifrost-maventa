@@ -1833,6 +1833,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Maventa-vefkrókur, tilkynning, áskrift, atburðir</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Webhook Reg Impl ori - NamedType KeywordsLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3932054759 - NamedType 403194803" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Webhook registration data must be a JSON object. Supply connectionCode and address in that object.</source>
+          <target>Gögn fyrir skráningu vefkróks verða að vera JSON-hlutur. Gefðu upp connectionCode og address í þeim hlut.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Gögn fyrir skráningu vefkróks verða að vera JSON-hlutur. Gefðu upp connectionCode og address í þeim hlut.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Mav Webhook Reg Impl ori - NamedType RequestObjectErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1710959392 - NamedType 3668736966" size-unit="char" translate="yes" xml:space="preserve">
           <source>Assign the customer capability required by this webhook operation.</source>
           <target>Úthlutaðu viðskiptavinaheimild sem þessi aðgerð fyrir vefkrók krefst.</target>
@@ -2902,9 +2908,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Webhook Mgt ori - NamedType FailedReplayErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 660946367 - NamedType 321589460" size-unit="char" translate="yes" xml:space="preserve">
-          <source>webhookId and approvalId must be nonempty UUIDs when supplied. Use an ID returned by this operation.</source>
-          <target>webhookId og approvalId verða að vera gild UUID ef þau eru gefin. Notaðu auðkenni sem þessi aðgerð skilar.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=webhookId og approvalId verða að vera gild UUID ef þau eru gefin. Notaðu auðkenni sem þessi aðgerð skilar.</note>
+          <source>webhookId and approvalId must be nonempty UUIDs when supplied. Use a webhookId from Maventa.Webhooks.List and an approvalId from the approval preparation.</source>
+          <target>webhookId og approvalId verða að vera gild UUID ef þau eru gefin. Notaðu webhookId úr Maventa.Webhooks.List og approvalId úr undirbúningi samþykktar.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=webhookId og approvalId verða að vera gild UUID ef þau eru gefin. Notaðu webhookId úr Maventa.Webhooks.List og approvalId úr undirbúningi samþykktar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Webhook Mgt ori - NamedType IdErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 660946367 - NamedType 1277429285" size-unit="char" translate="yes" xml:space="preserve">
@@ -2914,9 +2920,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Webhook Mgt ori - NamedType InputErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 660946367 - NamedType 1830439019" size-unit="char" translate="yes" xml:space="preserve">
-          <source>The webhook subscription does not exist in this company. No further DELETE was sent. Read Maventa.Webhooks.List for current IDs.</source>
-          <target>Áskrift vefkróks er ekki til í þessu fyrirtæki. Engin frekari DELETE-beiðni var send. Lestu Maventa.Webhooks.List fyrir núverandi auðkenni.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Áskrift vefkróks er ekki til í þessu fyrirtæki. Engin frekari DELETE-beiðni var send. Lestu Maventa.Webhooks.List fyrir núverandi auðkenni.</note>
+          <source>The webhook subscription does not exist in this company. Read Maventa.Webhooks.List for current IDs.</source>
+          <target>Áskrift vefkróks er ekki til í þessu fyrirtæki. Lestu Maventa.Webhooks.List fyrir núverandi auðkenni.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Áskrift vefkróks er ekki til í þessu fyrirtæki. Lestu Maventa.Webhooks.List fyrir núverandi auðkenni.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Webhook Mgt ori - NamedType MissingErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 660946367 - NamedType 2586478584" size-unit="char" translate="yes" xml:space="preserve">
