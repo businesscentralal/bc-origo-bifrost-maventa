@@ -136,6 +136,7 @@ page 10075933 "Maventa Setup ori"
             actionref(TestConnection_Promoted; TestConnection) { }
             actionref(SetUserKey_Promoted; SetUserKey) { }
             actionref(SetVendorKey_Promoted; SetVendorKey) { }
+            actionref(Webhook_Promoted; Webhook) { }
         }
     }
 

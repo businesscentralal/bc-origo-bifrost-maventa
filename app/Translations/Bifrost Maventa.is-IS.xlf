@@ -2951,8 +2951,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 660946367 - NamedType 4100557856" size-unit="char" translate="yes" xml:space="preserve">
           <source>Maventa refused to register the webhook (%1). Nothing was changed. Check that the address is correct and open to the internet, then try again.</source>
-          <target>Maventa hafnaði skráningu vefkróksins (%1). Engu var breytt. Athugaðu hvort vefslóðin er rétt og opin á netinu og reyndu svo aftur.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = HTTP status and known provider code, is-IS=Maventa hafnaði skráningu vefkróksins (%1). Engu var breytt. Athugaðu hvort vefslóðin er rétt og opin á netinu og reyndu svo aftur.</note>
+          <target>Maventa hafnaði skráningu vefkróksins (%1). Engu var breytt. Athugaðu hvort vefslóðin sé rétt og opin á netinu og reyndu svo aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = HTTP status and known provider code, is-IS=Maventa hafnaði skráningu vefkróksins (%1). Engu var breytt. Athugaðu hvort vefslóðin sé rétt og opin á netinu og reyndu svo aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Maventa Webhook Mgt ori - NamedType RegisterErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 660946367 - NamedType 1035661073" size-unit="char" translate="yes" xml:space="preserve">
