@@ -478,6 +478,10 @@ codeunit 10075972 "Maventa Webhook Mgt ori"
                 Result.Add('deleted', true);
             exit;
         end;
+        if not (Status in [400, 401, 403, 404, 409, 422]) then begin
+            ApprovalMgt.RecordOperationOutcome(false, OperationName, ApprovalId, Approval.State::Unknown, Status, Approval);
+            Error(UncertainErr);
+        end;
         ApprovalMgt.RecordOperationOutcome(false, OperationName, ApprovalId, Approval.State::Failed, Status, Approval);
         if (Operation = 3) and (Status = 404) then
             Error(MissingErr);

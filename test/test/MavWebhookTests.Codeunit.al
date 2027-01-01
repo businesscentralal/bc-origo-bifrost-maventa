@@ -464,6 +464,69 @@ codeunit 99628 "Mav Webhook Tests ori"
             end;
     end;
 
+    /// <summary>AC1: unlisted write responses retain Unknown and reconcile current membership without repeating a write.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure AC1_UncertainStatusNoRetry()
+    var
+        ApprovalId: Guid;
+        Operation: Integer;
+        HttpStatus: Integer;
+        ResponseText: Text;
+    begin
+        foreach Lcid in Languages() do
+            foreach Operation in WriteOperations() do
+                foreach HttpStatus in UncertainWriteStatuses(Operation) do begin
+                    Initialize();
+                    SubscriptionExists := Operation = 3;
+                    ApprovalId := Prepare(Operation);
+                    ApproveOnPage(ApprovalId);
+                    PostStatus := HttpStatus;
+                    DeleteStatus := HttpStatus;
+                    ResponseText := Dispatch(Operation, BuildRequest(Operation, ApprovalId));
+                    Assert.IsTrue(ResponseText.Contains('"Error"'), 'Uncertain response is not reported as success.');
+                    Assert.IsTrue(ResponseText.Contains('Maventa.Webhooks.List'), 'Uncertain guidance directs the caller to reconcile.');
+                    AssertNoSecret(ResponseText);
+                    AssertApprovalState(ApprovalId, Enum::"Maventa Approval State ori"::Unknown);
+                    // The provider carried out the write despite its unreliable response.
+                    SubscriptionExists := Operation = 1;
+                    AssertReconciled(Operation, ApprovalId);
+                    AssertApprovalState(ApprovalId, Enum::"Maventa Approval State ori"::Unknown);
+                    Assert.AreEqual(1, Posts + Deletes, 'Uncertain status never retries or replays its write.');
+                    AssertSafeApproval(ApprovalId);
+                    Cleanup();
+                end;
+    end;
+
+    /// <summary>AC1/5: definite refusals remain Failed; repeating their approval makes no provider call.</summary>
+    [Test]
+    [HandlerFunctions('ConfirmPerson')]
+    procedure AC1_DefiniteWriteRefusals()
+    var
+        ApprovalId: Guid;
+        Operation: Integer;
+        HttpStatus: Integer;
+        PriorCalls: Integer;
+    begin
+        foreach Lcid in Languages() do
+            foreach Operation in WriteOperations() do
+                foreach HttpStatus in DefiniteWriteStatuses() do begin
+                    Initialize();
+                    SubscriptionExists := Operation = 3;
+                    ApprovalId := Prepare(Operation);
+                    ApproveOnPage(ApprovalId);
+                    PostStatus := HttpStatus;
+                    DeleteStatus := HttpStatus;
+                    ErrorResponse(Operation, BuildRequest(Operation, ApprovalId));
+                    AssertApprovalState(ApprovalId, Enum::"Maventa Approval State ori"::Failed);
+                    PriorCalls := Calls;
+                    ErrorResponse(Operation, BuildRequest(Operation, ApprovalId));
+                    Assert.AreEqual(PriorCalls, Calls, 'A definite refusal is final without another provider call.');
+                    Assert.AreEqual(1, Posts + Deletes, 'Definite refusals never retry or replay a write.');
+                    Cleanup();
+                end;
+    end;
+
     /// <summary>AC1/6: a reader cannot prepare either write; pending approvals cannot send; refused sign-in cannot write.</summary>
     [Test]
     procedure AC1_CapabilitiesAndSignIn()
@@ -555,6 +618,29 @@ codeunit 99628 "Mav Webhook Tests ori"
             end;
         end;
         GlobalLanguage(OriginalLanguage);
+    end;
+
+    local procedure UncertainWriteStatuses(Operation: Integer) Values: List of [Integer]
+    begin
+        if Operation = 1 then
+            Values.Add(200);
+        Values.Add(202);
+        Values.Add(418);
+        Values.Add(429);
+        Values.Add(500);
+        Values.Add(502);
+        Values.Add(503);
+        Values.Add(504);
+    end;
+
+    local procedure DefiniteWriteStatuses() Values: List of [Integer]
+    begin
+        Values.Add(400);
+        Values.Add(401);
+        Values.Add(403);
+        Values.Add(404);
+        Values.Add(409);
+        Values.Add(422);
     end;
 
     local procedure ProviderRefusalStatuses() Values: List of [Integer]
