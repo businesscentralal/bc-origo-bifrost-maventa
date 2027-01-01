@@ -87,6 +87,20 @@ page 10075933 "Maventa Setup ori"
                     VendorLink.Unlink(Rec.Code);
                 end;
             }
+            action(Webhook)
+            {
+                Caption = 'Webhook', Comment = 'is-IS=Vefkrókur';
+                ToolTip = 'Show the webhooks of the connection''s company at Maventa, and register or delete one. Maventa calls a webhook as soon as a document is received.', Comment = 'is-IS=Sýna vefkróka fyrirtækis tengingarinnar hjá Maventa og skrá eða eyða vefkrók. Maventa kallar á vefkrók um leið og skjal berst.';
+                Image = LinkWeb;
+
+                trigger OnAction()
+                var
+                    Webhooks: Page "Maventa Webhooks ori";
+                begin
+                    Webhooks.SetConnection(Rec.Code);
+                    Webhooks.Run();
+                end;
+            }
             action(TestConnection)
             {
                 Caption = 'Test Connection', Comment = 'is-IS=Prófa tengingu';

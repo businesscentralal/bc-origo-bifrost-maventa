@@ -2,1045 +2,776 @@ namespace Origo.Bifrost.Maventa.Test;
 
 using Origo.Bifrost;
 using Origo.Bifrost.Maventa;
+using System.Security.Encryption;
 using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
-using System.Utilities;
 
-/// <summary>Issue 59: dispatcher, person approval and company webhook transport contracts, mocked in both locales.</summary>
+/// <summary>Issue #62: webhooks on Maventa Setup, with mocked HTTP and made-up keys, in 1033 and 1039. No call reaches Maventa.</summary>
 codeunit 99628 "Mav Webhook Tests ori"
 {
     Subtype = Test;
     TestPermissions = Restrictive;
     TestHttpRequestPolicy = BlockOutboundRequests;
     EventSubscriberInstance = Manual;
+    InherentPermissions = X;
+    InherentEntitlements = X;
 
     var
         Assert: Codeunit "Library Assert";
         LowerPermissions: Codeunit "Library - Lower Permissions";
         PermissionsMock: Codeunit "Permissions Mock";
         TokenMgt: Codeunit "Maventa Token ori";
-        ApprovalMgt: Codeunit "Maventa Approval Mgt ori";
+        StoredRows: JsonArray;
+        Sequence: List of [Text];
+        Questions: List of [Text];
+        Messages: List of [Text];
+        Refusals: List of [Text];
+        PublicParts: List of [Text];
+        BodyHashes: List of [Text];
         ConnectionCode: Code[20];
+        DialogAddress: Text;
+        DialogPassword: Text;
+        ListBody: Text;
+        PostBody: Text;
+        ErrorBody: Text;
+        TokenErrorBody: Text;
+        TokenScope: Text;
+        OriginalLanguage: Integer;
         Lcid: Integer;
-        Calls: Integer;
-        Posts: Integer;
-        Deletes: Integer;
-        Gets: Integer;
-        BodyChecks: Integer;
+        TokenCalls: Integer;
+        MessagesBefore: Integer;
         ListStatus: Integer;
+        LaterListStatus: Integer;
         PostStatus: Integer;
         DeleteStatus: Integer;
         TokenStatus: Integer;
         Bound: Boolean;
-        MalformedList: Boolean;
-        UseExternal: Boolean;
-        TransportFailure: Boolean;
-        SubscriptionExists: Boolean;
-        UnusualEvents: Boolean;
-        BlockWrite: Boolean;
-        RedirectWrite: Boolean;
-        MissingCreatedId: Boolean;
-        ProviderErrorBody: Text;
-        TokenScope: Text;
-        TokenErrorBody: Text;
-        WebhookAddress: Text;
-        LastMessageId: Guid;
-        AddressTok: Label 'https://example.invalid/hook/X-SECRET?key=X-SECRET', Locked = true;
-        IdTok: Label '00000000-0000-0000-0000-000000000059', Locked = true;
+        ConfirmAnswer: Boolean;
+        DialogCancel: Boolean;
+        PostFails: Boolean;
+        DeleteFails: Boolean;
+        HttpBlocked: Boolean;
+        KeepNewRowHidden: Boolean;
+        AddressTok: Label 'https://hooks.example.invalid/maventa/In?code=Q%2F1', Locked = true;
+        ShownTok: Label 'https://hooks.example.invalid/maventa/In', Locked = true;
+        PasswordTok: Label 'Xtest-PASSWORD_0123456789-abcdefGHIJ', Locked = true;
+        OldPasswordTok: Label 'Xold-PASSWORD_9876543210-zyxwvuTSRQ', Locked = true;
+        ReceivedTok: Label 'DOCUMENTS.*.RECEIVED', Locked = true;
+        OldIdTok: Label '00000000-0000-0000-0000-000000000061', Locked = true;
+        NewIdTok: Label '00000000-0000-0000-0000-000000000062', Locked = true;
+        OtherIdTok: Label '00000000-0000-0000-0000-000000000063', Locked = true;
         TokenTok: Label '{"access_token":"X-MOCK-TOKEN","token_type":"bearer","expires_in":3600}', Locked = true;
 
-    /// <summary>AC1/2: person approval precedes exact JSON POST; the next registration finds the same ID without POST.</summary>
+    /// <summary>AC1: no message type for webhooks is left.</summary>
     [Test]
-    [HandlerFunctions('ConfirmPerson')]
-    procedure AC1_AC2_RegisterAndRepeat()
+    procedure AC1_NoMessageTypes()
     var
-        Result: JsonObject;
-        ApprovalId: Guid;
+        TypeName: Text;
     begin
-        // Assumption: the mock returns the company subscription created by this test.
+        foreach TypeName in Enum::"Message Type ori".Names() do
+            Assert.IsFalse(TypeName.StartsWith('Maventa.Webhook'), 'Webhooks are managed on the page only.');
+    end;
+
+    /// <summary>AC2: the action on Maventa Setup opens the page, and Register sends one POST with user name, password, address and event.</summary>
+    [Test]
+    [HandlerFunctions('FillDialog,AnswerQuestion,SeeMessage')]
+    procedure AC2_RegisterFromSetupPage()
+    var
+        Webhooks: TestPage "Maventa Webhooks ori";
+    begin
         foreach Lcid in Languages() do begin
             Initialize();
-            ApprovalId := Prepare(1);
-            Assert.AreEqual(1, Gets, 'Preparation reads the company list.');
-            AssertSafeApproval(ApprovalId);
-            ApproveOnPage(ApprovalId);
-            Result := Success(1, BuildRequest(1, ApprovalId));
-            Assert.AreEqual(IdTok, Result.GetText('webhookId'), 'Created ID.');
-            Assert.IsFalse(Result.GetBoolean('alreadyRegistered'), 'First registration creates.');
-            Assert.AreEqual(1, Posts, 'Exactly one POST.');
-            Assert.AreEqual(1, BodyChecks, 'Actual outgoing JSON inspected once.');
-            Assert.AreEqual('grant_type=client_credentials&scope=company:read+company:write', TokenScope, 'Exact customer write scopes.');
-            AssertSafeQueuedRequest();
-            Result := Success(1, BuildRequest(1, ApprovalId));
-            Assert.IsTrue(Result.GetBoolean('alreadyProcessed'), 'Same approval replays.');
-            Assert.AreEqual(1, Posts, 'Approval replay makes no POST.');
-            Result := Success(1, BuildRequest(1, EmptyGuid()));
-            Assert.IsFalse(Result.Contains('approvalRequired'), 'Existing subscription needs no approval.');
-            Assert.IsTrue(Result.GetBoolean('alreadyRegistered'), 'Same address/events reused.');
-            Assert.AreEqual(IdTok, Result.GetText('webhookId'), 'Existing ID returned.');
-            Assert.AreEqual(1, Posts, 'Repeated registration creates one subscription.');
+            OpenFromSetup(Webhooks);
+            Assert.IsFalse(Webhooks.First(), 'The company has no webhook yet.');
+            Assert.AreEqual('grant_type=client_credentials&scope=company:read', TokenScope, 'The page reads with read access only.');
+            Webhooks.RegisterWebhook.Invoke();
+            AssertSequence('GET|GET|POST|GET');
+            Assert.AreEqual(1, BodyHashes.Count(), 'One body was built.');
+            Assert.AreEqual(Hash(ExpectedBody(AddressTok, PasswordTok)), BodyHashes.Get(1), 'The body has the destination type, bifrost, the password, the address and the event.');
+            Assert.AreNotEqual(Hash(ExpectedBody(AddressTok, OldPasswordTok)), BodyHashes.Get(1), 'The hash tells passwords apart.');
+            Assert.AreEqual(1, Questions.Count(), 'One confirmation.');
+            Assert.IsTrue(Questions.Get(1).Contains('hooks.example.invalid'), 'The question shows the host name: ' + Questions.Get(1));
+            Assert.IsTrue(Questions.Get(1).Contains(CompanyProperty.DisplayName()), 'The question shows the company.');
+            Assert.IsTrue(Questions.Get(1).Contains(Format(Enum::"Maventa Environment ori"::Test)), 'The question shows the environment.');
+            Assert.IsTrue(Questions.Get(1).StartsWith(InLanguage('Do you want to register', 'Viltu skrá')), 'Question in the language of the user.');
+            Assert.AreEqual(1, Messages.Count(), 'One message.');
+            Assert.IsTrue(Messages.Get(1).Contains(NewIdTok), 'The message gives the ID.');
+            Assert.IsTrue(Messages.Get(1).StartsWith(InLanguage('The webhook is registered', 'Vefkrókurinn er skráður')), 'Message in the language of the user.');
+            Assert.IsTrue(Webhooks.First(), 'The new webhook is in the list.');
+            Assert.AreEqual(NewIdTok, Webhooks."Webhook ID".Value(), 'ID.');
+            Assert.AreEqual(ShownTok, Webhooks.Address.Value(), 'Address without user name, password and query.');
+            Assert.AreEqual(ReceivedTok, Webhooks.Events.Value(), 'Events.');
+            Webhooks.Close();
+            AssertNothingStored();
+            AssertNoPasswordSeen();
             Cleanup();
         end;
     end;
 
-    /// <summary>AC1/4: a restricted reader receives only the host, ID and events, including an external user:password address.</summary>
+    /// <summary>AC2: a percent sign or placeholder text in the address reaches Maventa unchanged.</summary>
     [Test]
-    procedure AC1_AC4_ListHostOnly()
+    [HandlerFunctions('AnswerQuestion')]
+    procedure AC2_AddressWithPercentSigns()
     var
-        Result: JsonObject;
-        TextResult: Text;
+        Address: Text;
     begin
         foreach Lcid in Languages() do begin
             Initialize();
-            SetRole('BIFROST MAVRead ori');
-            Result := Success(2, BuildRequest(2, EmptyGuid()));
-            Assert.AreEqual(0, Result.GetArray('webhooks').Count(), 'Empty company list.');
-            SubscriptionExists := true;
-            UseExternal := true;
-            Result := Success(2, BuildRequest(2, EmptyGuid()));
-            Result.WriteTo(TextResult);
-            Assert.IsTrue(TextResult.Contains('"host":"example.invalid"'), 'Host returned.');
-            Assert.IsFalse(TextResult.Contains('external-user'), 'No external username.');
-            Assert.IsFalse(TextResult.Contains('external-password'), 'No external password.');
-            Assert.IsFalse(TextResult.Contains('/hook/'), 'No path.');
-            Assert.IsFalse(TextResult.Contains('key='), 'No query.');
-            Assert.AreEqual('grant_type=client_credentials&scope=company:read', TokenScope, 'Only company:read.');
-            SetRole('MAV Admin ori');
+            Address := 'https://hooks.example.invalid/%1/%2?x=%25&y=%1';
+            Assert.IsTrue(Register(Address).Contains(NewIdTok), 'Registered.');
+            Assert.AreEqual(Hash(ExpectedBody(Address, PasswordTok)), BodyHashes.Get(1), 'Same address in the body.');
             Cleanup();
         end;
     end;
 
-    /// <summary>AC1/5: company membership is read before one approved DELETE; duplicates never repeat it.</summary>
+    /// <summary>AC3: wrong addresses are refused before any call, in the dialog and in the code behind it, without repeating the input.</summary>
     [Test]
-    [HandlerFunctions('ConfirmPerson')]
-    procedure AC1_AC5_DeleteOwned()
+    [HandlerFunctions('RefuseAddresses')]
+    procedure AC3_WrongAddress()
     var
-        ApprovalId: Guid;
-        Result: JsonObject;
+        Webhooks: TestPage "Maventa Webhooks ori";
+        Address: Text;
+        Refusal: Text;
     begin
         foreach Lcid in Languages() do begin
             Initialize();
-            SubscriptionExists := true;
-            ApprovalId := Prepare(3);
-            Assert.AreEqual(1, Gets, 'Delete preparation reads membership.');
-            ApproveOnPage(ApprovalId);
-            Result := Success(3, BuildRequest(3, ApprovalId));
-            Assert.IsTrue(Result.GetBoolean('deleted'), 'Provider confirmed removal.');
-            Assert.AreEqual(2, Gets, 'Read list at preparation and before delete.');
-            Assert.AreEqual(1, Deletes, 'Only one DELETE.');
-            Result := Success(3, BuildRequest(3, ApprovalId));
-            Assert.IsTrue(Result.GetBoolean('alreadyProcessed'), 'Completed deletion replay.');
-            Assert.AreEqual(1, Deletes, 'No repeated DELETE.');
-            Cleanup();
-        end;
-    end;
-
-    /// <summary>AC3: empty/http/userinfo/invalid addresses are rejected before any provider call and redacted.</summary>
-    [Test]
-    procedure AC3_InvalidAddresses()
-    var
-        InvalidAddress: Text;
-        Input: JsonObject;
-    begin
-        foreach Lcid in Languages() do begin
-            Initialize();
-            foreach InvalidAddress in InvalidAddresses() do begin
-                Input.ReadFrom(BuildRequest(1, EmptyGuid()));
-                Input.Replace('address', InvalidAddress);
-                ErrorResponse(1, JsonText(Input));
-                Assert.AreEqual(0, Calls, 'Invalid address makes no call.');
-                AssertSafeQueuedRequest();
+            OpenFromSetup(Webhooks);
+            ResetCalls();
+            Webhooks.RegisterWebhook.Invoke();
+            Webhooks.Close();
+            Assert.AreEqual(InvalidAddresses().Count(), Refusals.Count(), 'The dialog refuses every wrong address.');
+            foreach Address in InvalidAddresses() do begin
+                asserterror Register(Address);
+                Refusals.Add(GetLastErrorText());
             end;
-            Cleanup();
-        end;
-    end;
-
-    /// <summary>AC3: an at sign in a path or query is not user information and remains a valid HTTPS address.</summary>
-    [Test]
-    procedure AC3_AtSignOutsideAuthority()
-    var
-        Input: JsonObject;
-        Result: JsonObject;
-    begin
-        foreach Lcid in Languages() do begin
-            Initialize();
-            Input.ReadFrom(BuildRequest(1, EmptyGuid()));
-            Input.Replace('address', 'https://example.invalid/hook@route?key=X-SECRET');
-            Result := Success(1, JsonText(Input));
-            Assert.IsTrue(Result.GetBoolean('approvalRequired'), 'At sign outside authority is allowed.');
-            Assert.AreEqual(1, Gets, 'Preparation reads provider list.');
-            AssertSafeQueuedRequest();
-            Cleanup();
-        end;
-    end;
-
-    /// <summary>AC3/6: the minimum connection length is accepted by all three types; the ordinary fixture covers length 20.</summary>
-    [Test]
-    procedure AC3_ConnectionLengthOne()
-    var
-        Result: JsonObject;
-    begin
-        foreach Lcid in Languages() do begin
-            InitializeConnection('X');
-            Result := Success(1, BuildRequest(1, EmptyGuid()));
-            Assert.IsTrue(Result.GetBoolean('approvalRequired'), 'One-character connection for Register.');
-            SubscriptionExists := true;
-            Result := Success(3, BuildRequest(3, EmptyGuid()));
-            Assert.IsTrue(Result.GetBoolean('approvalRequired'), 'One-character connection for Delete.');
-            Result := Success(2, BuildRequest(2, EmptyGuid()));
-            Assert.AreEqual(1, Result.GetArray('webhooks').Count(), 'One-character connection for List.');
-            Cleanup();
-        end;
-    end;
-
-    /// <summary>AC4: non-object and malformed requests are refused without retaining their address, also on resubmission.</summary>
-    [Test]
-    procedure AC4_InvalidShapeRedacted()
-    var
-        Input: JsonObject;
-        Response: JsonObject;
-        Inputs: List of [Text];
-        Value: Text;
-        Attempt: Integer;
-    begin
-        // Story #59, AC4 | Time: no date dependency | Risk: Foundation parsing must follow durable redaction.
-        foreach Lcid in Languages() do begin
-            Initialize();
-            for Attempt := 1 to 2 do begin
-                Input.ReadFrom(BuildRequest(1, EmptyGuid()));
-                if Attempt = 2 then
-                    Input.Add('approvalId', Format(CreateGuid(), 0, 4));
-                Clear(Inputs);
-                Inputs.Add('[' + JsonText(Input) + ']');
-                Inputs.Add('[[' + JsonText(Input) + ']]');
-                Inputs.Add('"' + WebhookAddress + '"');
-                Inputs.Add('true');
-                Inputs.Add('59');
-                Inputs.Add('null');
-                Inputs.Add('[' + JsonText(Input));
-                foreach Value in Inputs do begin
-                    Response := ErrorResponse(1, Value);
-                    Assert.AreEqual('InvalidParameter', Response.GetText('code'), 'Unsupported shapes have a structured parameter refusal.');
-                    AssertSafeQueuedRequest();
-                end;
+            foreach Refusal in Refusals do begin
+                Assert.IsTrue(Refusal.Contains(InLanguage('The address must start with https://', 'Vefslóðin verður að byrja á https://')), 'Own text: ' + Refusal);
+                Assert.IsFalse(Refusal.Contains('hooks.example'), 'The refusal does not repeat the address.');
             end;
-            Assert.AreEqual(0, Calls, 'Invalid shapes never reach token or provider HTTP.');
-            AssertNoApproval();
+            AssertNoCalls();
             Cleanup();
         end;
     end;
 
-    /// <summary>AC4: capability rejection cannot roll back the redacted request.</summary>
+    /// <summary>AC3: wrong passwords are refused in the dialog before any call; the refusal does not repeat them, and OK stays refused.</summary>
     [Test]
-    procedure AC4_PermissionRefusalRedacted()
+    [HandlerFunctions('RefusePasswords')]
+    procedure AC3_WrongPassword()
     var
-        Response: JsonObject;
-    begin
-        // Story #59, AC4 | Time: no date dependency | Risk: restricted calls must keep their persisted redaction.
-        foreach Lcid in Languages() do begin
-            Initialize();
-            SetRole('BIFROST MAVRead ori');
-            Response := ErrorResponse(1, BuildRequest(1, EmptyGuid()));
-            Assert.AreEqual('PermissionDenied', Response.GetText('code'), 'A valid object reaches the capability check.');
-            AssertSafeQueuedRequest();
-            Assert.AreEqual(0, Calls, 'Capability refusal sends no HTTP.');
-            AssertNoApproval();
-            Cleanup();
-        end;
-    end;
-
-    /// <summary>AC3/6: invalid fields, types, UUIDs and connection lengths fail before HTTP in both languages.</summary>
-    [Test]
-    procedure AC3_InvalidRequestBoundaries()
-    var
-        Input: JsonObject;
-        FieldValue: JsonToken;
-        Name: Text;
-        Operation: Integer;
+        Webhooks: TestPage "Maventa Webhooks ori";
+        Password: Text;
+        Refusal: Text;
     begin
         foreach Lcid in Languages() do begin
             Initialize();
-            foreach Operation in Operations() do begin
-                Input.ReadFrom(BuildRequest(Operation, EmptyGuid()));
-                Input.Remove('connectionCode');
-                ErrorResponse(Operation, JsonText(Input));
-                foreach Name in InvalidConnectionCodes() do begin
-                    Input.ReadFrom(BuildRequest(Operation, EmptyGuid()));
-                    Input.Replace('connectionCode', Name);
-                    ErrorResponse(Operation, JsonText(Input));
-                end;
-                Input.ReadFrom(BuildRequest(Operation, EmptyGuid()));
-                Input.Add('unknown', true);
-                ErrorResponse(Operation, JsonText(Input));
-                if Operation = 1 then
-                    AssertSafeQueuedRequest();
-                if Operation = 1 then begin
-                    Input.ReadFrom(BuildRequest(Operation, EmptyGuid()));
-                    Input.Remove('address');
-                    ErrorResponse(Operation, JsonText(Input));
-                    Input.Add('address', ReadToken('null'));
-                    ErrorResponse(Operation, JsonText(Input));
-                end;
-                if Operation <> 2 then begin
-                    Input.ReadFrom(BuildRequest(Operation, EmptyGuid()));
-                    Input.Add('approvalId', '');
-                    ErrorResponse(Operation, JsonText(Input));
-                    Input.Replace('approvalId', '00000000-0000-0000-0000-000000000000');
-                    ErrorResponse(Operation, JsonText(Input));
-                end;
-                Input.ReadFrom(BuildRequest(Operation, EmptyGuid()));
-                FieldValue.ReadFrom('null');
-                Input.Replace('connectionCode', FieldValue);
-                ErrorResponse(Operation, JsonText(Input));
+            OpenFromSetup(Webhooks);
+            ResetCalls();
+            asserterror Webhooks.RegisterWebhook.Invoke();
+            Refusals.Add(GetLastErrorText());
+            Webhooks.Close();
+            // One refusal per wrong value, and one for OK after the last of them.
+            Assert.AreEqual(InvalidPasswords().Count() + 1, Refusals.Count(), 'Every wrong password is refused.');
+            foreach Refusal in Refusals do begin
+                Assert.IsTrue(Refusal.Contains(InLanguage('The password must have 32 to 100 characters', 'Lykilorðið verður að vera 32 til 100 stafir')), 'Own text: ' + Refusal);
+                foreach Password in InvalidPasswords() do
+                    Assert.IsFalse(Refusal.Contains(Password), 'The refusal does not repeat the password.');
             end;
-            Input.ReadFrom(BuildRequest(3, EmptyGuid()));
-            Input.Replace('webhookId', 'not-an-id');
-            ErrorResponse(3, JsonText(Input));
-            Input.Replace('webhookId', '');
-            ErrorResponse(3, JsonText(Input));
-            Assert.AreEqual(0, Calls, 'Invalid request makes no HTTP call.');
+            AssertNoCalls();
             Cleanup();
         end;
     end;
 
-    /// <summary>AC2/6: events are unique/sorted, defaults apply to empty arrays, and single-part names are accepted.</summary>
+    /// <summary>AC3: the limits 32 and 100 and all allowed kinds of characters are accepted; an empty password is refused in the code as well.</summary>
     [Test]
-    procedure AC2_EventsContract()
+    procedure AC3_PasswordLimits()
     var
-        Input: JsonObject;
-        Events: JsonArray;
-        ApprovalId: Guid;
-        Result: JsonObject;
-        Variant: Text;
-        Canonical: Text;
+        WebhookMgt: Codeunit "Maventa Webhook Mgt ori";
+        Password: Text;
+        Notice: Text;
+        NoPassword: SecretText;
     begin
         foreach Lcid in Languages() do begin
             Initialize();
-            foreach Variant in EventVariants() do begin
-                Input.ReadFrom(BuildRequest(1, EmptyGuid()));
-                Events.ReadFrom(Variant);
-                Input.Add('events', Events);
-                Result := Success(1, JsonText(Input));
-                Evaluate(ApprovalId, Result.GetText('approvalId'));
-                Canonical := ApprovalText(ApprovalId);
-                if Variant = '[]' then
-                    Assert.IsTrue(Canonical.Contains('DOCUMENTS.*.RECEIVED'), 'Empty events default.')
+            Assert.IsTrue(WebhookMgt.IsValidPassword(PadStr('', 32, 'a')), '32 characters.');
+            Assert.IsTrue(WebhookMgt.IsValidPassword(PadStr('', 100, 'Z')), '100 characters.');
+            Assert.IsTrue(WebhookMgt.IsValidPassword(PasswordTok), 'Letters, numbers, - and _.');
+            Assert.IsFalse(WebhookMgt.IsValidPassword(''), 'Empty.');
+            foreach Password in InvalidPasswords() do
+                Assert.IsFalse(WebhookMgt.IsValidPassword(Password), 'Wrong password.');
+            asserterror WebhookMgt.Register(ConnectionCode, AddressTok, NoPassword, Notice);
+            AssertNoCalls();
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>AC3: a cancelled dialog sends nothing, also when valid values were entered.</summary>
+    [Test]
+    [HandlerFunctions('FillDialog')]
+    procedure AC3_CancelSendsNothing()
+    var
+        Webhooks: TestPage "Maventa Webhooks ori";
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            DialogCancel := true;
+            OpenFromSetup(Webhooks);
+            ResetCalls();
+            Webhooks.RegisterWebhook.Invoke();
+            Webhooks.Close();
+            AssertNoCalls();
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>AC4: the same address again. Yes: POST, then DELETE of the old one. The stored address has a user name and another password.</summary>
+    [Test]
+    [HandlerFunctions('FillDialog,AnswerQuestion,SeeMessage')]
+    procedure AC4_ReplaceYes()
+    var
+        Webhooks: TestPage "Maventa Webhooks ori";
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            AddOldRow(AddressTok);
+            OpenFromSetup(Webhooks);
+            Webhooks.RegisterWebhook.Invoke();
+            AssertSequence('GET|GET|POST|DELETE ' + OldIdTok + '|GET');
+            Assert.AreEqual(1, Questions.Count(), 'One confirmation.');
+            Assert.IsTrue(Questions.Get(1).Contains(InLanguage('replace the password', 'skipta um lykilorð')), 'The question is about the password.');
+            Assert.IsTrue(Questions.Get(1).Contains(OldIdTok), 'The question names the old ID: ' + Questions.Get(1));
+            Assert.IsTrue(Messages.Get(1).Contains(InLanguage('The password is replaced', 'Skipt var um lykilorð')), 'Result.');
+            Assert.IsTrue(Messages.Get(1).Contains(NewIdTok), 'New ID.');
+            Webhooks.First();
+            Assert.AreEqual(NewIdTok, Webhooks."Webhook ID".Value(), 'Only the new webhook is left.');
+            Assert.IsFalse(Webhooks.Next(), 'One row.');
+            Webhooks.Close();
+            AssertNoPasswordSeen();
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>AC4: with No, nothing is sent, neither for a new address nor for a registered one.</summary>
+    [Test]
+    [HandlerFunctions('AnswerQuestion')]
+    procedure AC4_AnswerNo()
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            ConfirmAnswer := false;
+            Assert.AreEqual('', Register(AddressTok), 'New address: no result.');
+            AddOldRow(AddressTok);
+            Assert.AreEqual('', Register(AddressTok), 'Registered address: no result.');
+            Assert.AreEqual(2, Questions.Count(), 'Asked both times.');
+            AssertSequence('GET|GET');
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>AC4: a failed DELETE of the old subscription leaves the new one and names the old ID. 404 means that it is gone.</summary>
+    [Test]
+    [HandlerFunctions('AnswerQuestion')]
+    procedure AC4_DeleteOfOldFails()
+    var
+        Notice: Text;
+        Status: Integer;
+    begin
+        foreach Lcid in Languages() do
+            foreach Status in FailedStatuses() do begin
+                Initialize();
+                AddOldRow(AddressTok);
+                DeleteStatus := Status;
+                DeleteFails := Status = 0;
+                Notice := Register(AddressTok);
+                AssertSequence('GET|POST|DELETE ' + OldIdTok);
+                Assert.IsTrue(Notice.Contains(NewIdTok), 'New ID.');
+                if Status = 404 then
+                    Assert.IsFalse(Notice.Contains(OldIdTok), 'The old one is gone.')
                 else begin
-                    Assert.IsTrue(Canonical.Contains('UNACKNOWLEDGED_WEBHOOKS'), 'Single part accepted.');
-                    if Variant.Contains('DOCUMENTS') then
-                        Assert.IsTrue(Canonical.Contains('"events":["DOCUMENTS.*.RECEIVED","UNACKNOWLEDGED_WEBHOOKS"]'), 'Events sorted and duplicates removed.');
+                    Assert.IsTrue(Notice.Contains(OldIdTok), 'The old ID is named.');
+                    Assert.IsTrue(Notice.Contains(InLanguage('may still be at Maventa', 'er hugsanlega enn hjá Maventa')), 'The old one may be left.');
                 end;
-                Assert.IsTrue(Gets > 0, 'Events preparation reads the list.');
-            end;
-            foreach Variant in InvalidEvents() do begin
-                Input.ReadFrom(BuildRequest(1, EmptyGuid()));
-                Input.Add('events', ReadToken(Variant));
-                ErrorResponse(1, JsonText(Input));
-            end;
-            Cleanup();
-        end;
-    end;
-
-    /// <summary>AC1/4: approval binds the exact secret URL even when its host stays the same.</summary>
-    [Test]
-    [HandlerFunctions('ConfirmPerson')]
-    procedure AC4_ChangedAddressIsRefused()
-    var
-        ApprovalId: Guid;
-        Input: JsonObject;
-    begin
-        foreach Lcid in Languages() do begin
-            Initialize();
-            ApprovalId := Prepare(1);
-            ApproveOnPage(ApprovalId);
-            Input.ReadFrom(BuildRequest(1, ApprovalId));
-            Input.Replace('address', 'https://example.invalid/hook/X-OTHER-SECRET');
-            ErrorResponse(1, JsonText(Input));
-            Assert.AreEqual(1, Gets, 'Changed digest makes no further call.');
-            AssertSafeQueuedRequest();
-            Cleanup();
-        end;
-    end;
-
-    /// <summary>AC4: raw and encoded provider echoes never escape through response, approval or telemetry projection.</summary>
-    [Test]
-    [HandlerFunctions('ConfirmPerson')]
-    procedure AC4_ProviderEchoSuppressed()
-    var
-        ApprovalId: Guid;
-        ErrorBody: Text;
-        ResponseText: Text;
-    begin
-        foreach Lcid in Languages() do
-            foreach ErrorBody in EchoBodies() do begin
-                Initialize();
-                ApprovalId := Prepare(1);
-                ApproveOnPage(ApprovalId);
-                PostStatus := 400;
-                ProviderErrorBody := ErrorBody;
-                ResponseText := Dispatch(1, BuildRequest(1, ApprovalId));
-                Assert.IsTrue(ResponseText.Contains('"Error"'), 'Provider refusal.');
-                Assert.IsTrue(ResponseText.Contains('400'), 'HTTP preserved.');
-                AssertNoSecret(ResponseText);
-                if ErrorBody.Contains('invalid_parameters') then
-                    Assert.IsTrue(ResponseText.Contains('invalid_parameters'), 'Code retained even when prose is omitted.');
-                Assert.IsFalse(ResponseText.Contains('reflected'), 'Provider prose entirely omitted.');
-                AssertSafeApproval(ApprovalId);
-                AssertSafeQueuedRequest();
-                Assert.AreEqual(1, Posts, '400 not retried.');
+                AddText(Notice);
+                AssertNoPasswordSeen();
                 Cleanup();
             end;
     end;
 
-    /// <summary>AC4: JSON decoding cannot expose short address parts in provider messages or details.</summary>
+    /// <summary>AC4, ruling 1: scheme and host ignore case, a missing port is 443, and user name and password are not compared.</summary>
     [Test]
-    [HandlerFunctions('ConfirmPerson')]
-    procedure AC4_JsonEscapedEchoSuppressed()
+    [HandlerFunctions('AnswerQuestion')]
+    procedure AC4_SameAddressVariants()
     var
-        ApprovalId: Guid;
-        AddressKey: Text;
-        ErrorBody: Text;
-        ResponseText: Text;
+        Stored: Text;
+    begin
+        foreach Lcid in Languages() do begin
+            foreach Stored in SameAddresses() do begin
+                Initialize();
+                AddRow(OldIdTok, 'WEBHOOK', Stored, ReceivedTok);
+                Register(AddressTok);
+                AssertSequence('GET|POST|DELETE ' + OldIdTok);
+                Cleanup();
+            end;
+            foreach Stored in DifferentAddresses() do begin
+                Initialize();
+                AddRow(OldIdTok, 'WEBHOOK', Stored, ReceivedTok);
+                Register(AddressTok);
+                AssertSequence('GET|POST');
+                Cleanup();
+            end;
+            // A subscription of the software vendor or an e-mail is never compared or deleted.
+            Initialize();
+            AddRow(OldIdTok, 'VENDOR_WEBHOOK', AddressTok, ReceivedTok);
+            AddRow(OtherIdTok, 'EMAIL', AddressTok, ReceivedTok);
+            Register(AddressTok);
+            AssertSequence('GET|POST');
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>AC4, ruling 1: several matches or other events send nothing, ask nothing and name the IDs.</summary>
+    [Test]
+    procedure AC4_SeveralOrOtherEvents()
+    var
+        Refusal: Text;
+        Events: Text;
+    begin
+        foreach Lcid in Languages() do begin
+            foreach Events in OtherEvents() do begin
+                Initialize();
+                AddRow(OldIdTok, 'WEBHOOK', AddressTok, Events);
+                asserterror Register(AddressTok);
+                Refusal := GetLastErrorText();
+                Assert.IsTrue(Refusal.Contains(OldIdTok), 'The ID is named: ' + Refusal);
+                AssertSequence('GET');
+                Cleanup();
+            end;
+            Initialize();
+            AddOldRow(AddressTok);
+            AddRow(OtherIdTok, 'WEBHOOK', AddressTok, ReceivedTok);
+            asserterror Register(AddressTok);
+            Refusal := GetLastErrorText();
+            Assert.IsTrue(Refusal.Contains(OldIdTok) and Refusal.Contains(OtherIdTok), 'Both IDs are named.');
+            Assert.IsTrue(Refusal.Contains(InLanguage('Delete the webhooks you do not want', 'Eyddu fyrst á þessari síðu')), 'What to do.');
+            AddText(Refusal);
+            AssertNoPasswordSeen();
+            AssertSequence('GET');
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>AC4, ruling 6: after an unclear POST nothing is repeated and the old subscription stays.</summary>
+    [Test]
+    [HandlerFunctions('AnswerQuestion')]
+    procedure AC4_UnclearPost()
+    var
+        Notice: Text;
+        Status: Integer;
     begin
         foreach Lcid in Languages() do
-            foreach AddressKey in JsonEscapedAddressKeys() do
-                foreach ErrorBody in JsonEscapedEchoBodies(AddressKey) do begin
-                    Initialize();
-                    WebhookAddress := 'https://example.invalid/' + AddressKey;
-                    ApprovalId := Prepare(1);
-                    ApproveOnPage(ApprovalId);
-                    PostStatus := 400;
-                    ProviderErrorBody := ErrorBody;
-                    ResponseText := Dispatch(1, BuildRequest(1, ApprovalId));
-                    Assert.IsTrue(ResponseText.Contains('"Error"'), 'Provider refusal.');
-                    Assert.IsTrue(ResponseText.Contains('400'), 'HTTP status retained.');
-                    Assert.IsTrue(ResponseText.Contains('invalid_parameters'), 'Safe provider code retained.');
-                    Assert.IsFalse(LowerCase(ResponseText).Contains('ab+cd'), 'No decoded key fragment survives masking or truncation.');
-                    Assert.IsFalse(LowerCase(ResponseText).Contains('abcd+'), 'No decoded key fragment survives digit masking.');
-                    Assert.IsFalse(LowerCase(ResponseText).Contains('zz9+cd'), 'No decoded fragment of an unrelated key prefix survives.');
-                    Assert.IsFalse(LowerCase(ResponseText).Contains('%2b'), 'URL-encoded key omitted.');
-                    Assert.IsFalse(ResponseText.Contains('reflected'), 'All provider prose omitted.');
-                    AssertSafeApproval(ApprovalId);
-                    AssertSafeQueuedRequest();
-                    Assert.AreEqual(1, Posts, 'Refused POST is not retried.');
-                    Cleanup();
-                end;
+            foreach Status in UnclearStatuses() do begin
+                Initialize();
+                AddOldRow(AddressTok);
+                PostStatus := Status;
+                PostFails := Status = 0;
+                Notice := Register(AddressTok);
+                AssertSequence('GET|POST');
+                Assert.IsTrue(Notice.Contains(InLanguage('It is unclear', 'Óljóst er')), 'Unclear: ' + Notice);
+                Assert.IsTrue(Notice.Contains(OldIdTok), 'The old one was kept.');
+                AddText(Notice);
+                AssertNoPasswordSeen();
+                Cleanup();
+            end;
     end;
 
-    local procedure JsonEscapedAddressKeys() Values: List of [Text]
-    begin
-        Values.Add('ab+cd9');
-        Values.Add('ab+cd1234');
-        Values.Add('AbCd+12345');
-        Values.Add('ab+cdxyz');
-        Values.Add('zz9+cdxyz');
-    end;
-
-    /// <summary>AC4: a double-encoded leading character cannot hide a full address echo at any decoding level.</summary>
+    /// <summary>AC4, ruling 6: a 201 without a usable ID reads the list again; the old one is deleted only when the list shows a new one.</summary>
     [Test]
-    [HandlerFunctions('ConfirmPerson')]
-    procedure AC4_DoubleEncodedEchoSuppressed()
+    [HandlerFunctions('AnswerQuestion')]
+    procedure AC4_CreatedWithoutId()
     var
-        UriHelper: Codeunit "Uri";
-        ApprovalId: Guid;
-        AddressKey: Text;
-        AddressKeys: List of [Text];
+        Notice: Text;
+        Body: Text;
+    begin
+        foreach Lcid in Languages() do begin
+            foreach Body in UnusableCreatedBodies() do begin
+                Initialize();
+                AddOldRow(AddressTok);
+                PostBody := Body;
+                Notice := Register(AddressTok);
+                AssertSequence('GET|POST|GET|DELETE ' + OldIdTok);
+                Assert.IsTrue(Notice.Contains(NewIdTok), 'The ID comes from the list.');
+                Cleanup();
+
+                Initialize();
+                AddOldRow(AddressTok);
+                PostBody := Body;
+                KeepNewRowHidden := true;
+                Notice := Register(AddressTok);
+                AssertSequence('GET|POST|GET');
+                Assert.IsTrue(Notice.Contains(OldIdTok), 'No new one in the list: the old one was kept.');
+                Cleanup();
+
+                Initialize();
+                AddOldRow(AddressTok);
+                PostBody := Body;
+                LaterListStatus := 404;
+                Notice := Register(AddressTok);
+                AssertSequence('GET|POST|GET');
+                Assert.IsTrue(Notice.Contains(OldIdTok), 'Unreadable list: the old one was kept.');
+                Cleanup();
+            end;
+            // The same for a first registration.
+            Initialize();
+            PostBody := '{}';
+            Assert.IsTrue(Register(AddressTok).Contains(NewIdTok), 'Found in the list.');
+            Cleanup();
+            Initialize();
+            PostBody := '{}';
+            KeepNewRowHidden := true;
+            Assert.IsTrue(Register(AddressTok).Contains(InLanguage('unclear', 'Óljóst')), 'Not in the list.');
+            AssertSequence('GET|POST|GET');
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>AC5: Delete asks once, reads the list again and sends one DELETE for the selected row.</summary>
+    [Test]
+    [HandlerFunctions('AnswerQuestion,SeeMessage')]
+    procedure AC5_DeleteFromPage()
+    var
+        Webhooks: TestPage "Maventa Webhooks ori";
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            AddOldRow(AddressTok);
+            OpenFromSetup(Webhooks);
+            Webhooks.First();
+            ConfirmAnswer := false;
+            Webhooks.DeleteWebhook.Invoke();
+            AssertSequence('GET');
+            ConfirmAnswer := true;
+            Webhooks.DeleteWebhook.Invoke();
+            AssertSequence('GET|GET|DELETE ' + OldIdTok + '|GET');
+            Assert.AreEqual(2, Questions.Count(), 'Asked each time.');
+            Assert.IsTrue(Questions.Get(2).StartsWith(InLanguage('Do you want to delete', 'Viltu eyða')), 'Question in the language of the user.');
+            Assert.IsTrue(Questions.Get(2).Contains(OldIdTok) and Questions.Get(2).Contains(ShownTok), 'The question shows what is deleted.');
+            Assert.IsTrue(Messages.Get(1).Contains(OldIdTok), 'Result.');
+            Assert.IsFalse(Webhooks.First(), 'The list is empty.');
+            Webhooks.Close();
+            AssertNoPasswordSeen();
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>AC5: nothing is sent for an ID outside the company's own list, without a selected row, or when the list can't be read.</summary>
+    [Test]
+    [HandlerFunctions('AnswerQuestion')]
+    procedure AC5_DeleteOnlyOwn()
+    var
+        Body: Text;
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            AddRow(OldIdTok, 'VENDOR_WEBHOOK', AddressTok, ReceivedTok);
+            AddRow(OtherIdTok, 'WEBHOOK', AddressTok, ReceivedTok);
+            asserterror Delete(OldIdTok);
+            Assert.IsTrue(GetLastErrorText().Contains(InLanguage('not in the list of this company', 'ekki á lista þessa fyrirtækis')), 'Not in the list.');
+            AssertSequence('GET');
+            asserterror Delete('');
+            AssertSequence('GET');
+            Cleanup();
+            foreach Body in UnreadableLists() do begin
+                Initialize();
+                ListBody := Body;
+                asserterror Delete(OldIdTok);
+                asserterror Register(AddressTok);
+                AssertSequence('GET|GET');
+                Cleanup();
+            end;
+            Initialize();
+            AddOldRow(AddressTok);
+            ListStatus := 404;
+            asserterror Delete(OldIdTok);
+            Assert.IsTrue(GetLastErrorText().Contains('HTTP 404'), 'Status.');
+            asserterror Register(AddressTok);
+            AssertSequence('GET|GET');
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>AC5: refused, unclear and already deleted.</summary>
+    [Test]
+    [HandlerFunctions('AnswerQuestion')]
+    procedure AC5_DeleteOutcomes()
+    var
+        Notice: Text;
+        Status: Integer;
+    begin
+        foreach Lcid in Languages() do
+            foreach Status in FailedStatuses() do begin
+                Initialize();
+                AddOldRow(AddressTok);
+                DeleteStatus := Status;
+                DeleteFails := Status = 0;
+                case Status of
+                    400, 403, 409:
+                        begin
+                            asserterror Delete(OldIdTok);
+                            Assert.IsTrue(GetLastErrorText().Contains('HTTP ' + Format(Status)), 'Refused with the status.');
+                        end;
+                    404:
+                        Assert.IsTrue(Delete(OldIdTok).Contains(InLanguage('is deleted', 'var eytt')), 'Gone already.');
+                    else begin
+                        Notice := Delete(OldIdTok);
+                        Assert.IsTrue(Notice.Contains(InLanguage('unclear', 'Óljóst')) and Notice.Contains(OldIdTok), 'Unclear: ' + Notice);
+                    end;
+                end;
+                AssertSequence('GET|DELETE ' + OldIdTok);
+                Cleanup();
+            end;
+    end;
+
+    /// <summary>AC6: Maventa repeats the full address, the password or a part of it in its error, its code and the list; nothing of it is shown or stored.</summary>
+    [Test]
+    [HandlerFunctions('FillDialog,AnswerQuestion')]
+    procedure AC6_EchoedPassword()
+    var
+        Webhooks: TestPage "Maventa Webhooks ori";
         Echo: Text;
-        ErrorBody: JsonObject;
-        ResponseText: Text;
-        DecodeLevel: Integer;
-    begin
-        AddressKeys.Add('%252Bsecret');
-        AddressKeys.Add('%2525secret');
-        AddressKeys.Add('%2541secret');
-        foreach Lcid in Languages() do
-            foreach AddressKey in AddressKeys do
-                for DecodeLevel := 0 to 2 do begin
-                    Initialize();
-                    WebhookAddress := 'https://example.invalid/' + AddressKey;
-                    ApprovalId := Prepare(1);
-                    ApproveOnPage(ApprovalId);
-                    Echo := WebhookAddress;
-                    if DecodeLevel >= 1 then
-                        Echo := UriHelper.UnescapeDataString(Echo);
-                    if DecodeLevel >= 2 then
-                        Echo := UriHelper.UnescapeDataString(Echo);
-                    Clear(ErrorBody);
-                    ErrorBody.Add('code', 'invalid_parameters');
-                    ErrorBody.Add('message', 'reflected ' + Echo);
-                    PostStatus := 400;
-                    ProviderErrorBody := JsonText(ErrorBody);
-                    ResponseText := Dispatch(1, BuildRequest(1, ApprovalId));
-                    Assert.IsTrue(ResponseText.Contains('"Error"'), 'Provider refusal.');
-                    Assert.IsTrue(ResponseText.Contains('400'), 'HTTP status retained.');
-                    Assert.IsTrue(ResponseText.Contains('invalid_parameters'), 'Safe provider code retained.');
-                    Assert.IsFalse(LowerCase(ResponseText).Contains('secret'), 'No key at any encoding level.');
-                    Assert.IsFalse(ResponseText.Contains('example.invalid'), 'No reflected address.');
-                    Assert.IsFalse(ResponseText.Contains('reflected'), 'All provider prose omitted.');
-                    AssertSafeApproval(ApprovalId);
-                    AssertSafeQueuedRequest();
-                    Assert.AreEqual(1, Posts, 'Refused POST is not retried.');
-                    Cleanup();
-                end;
-    end;
-
-    local procedure JsonEscapedEchoBodies(AddressKey: Text) Values: List of [Text]
-    var
-        EscapedKey: Text;
-    begin
-        EscapedKey := AddressKey.Replace('+', '\u002B');
-        Values.Add('{"code":"invalid_parameters","message":"reflected ' + EscapedKey + '"}');
-        Values.Add('{"code":"invalid_parameters","error_description":"reflected ' + EscapedKey + '"}');
-        Values.Add('{"code":"invalid_parameters","error":"reflected ' + EscapedKey + '"}');
-        Values.Add('{"code":"invalid_parameters","message":"reflected safe prose","details":["reflected ' + EscapedKey + '"]}');
-        Values.Add('{"code":"invalid_parameters","message":"reflected ' + AddressKey.Replace('+', '\u00252B') + '"}');
-        Values.Add('{"code":"invalid_parameters","message":"' + PadStr('reflected ', 225, 'x') + ' ' + EscapedKey + '"}');
-        Values.Add('{"code":"invalid_parameters","message":"reflected safe prose","details":["' + PadStr('reflected ', 225, 'x') + ' ' + EscapedKey + '"]}');
-    end;
-
-    /// <summary>AC5: missing membership and provider DELETE 404 both refuse without retry.</summary>
-    [Test]
-    [HandlerFunctions('ConfirmPerson')]
-    procedure AC5_UnknownAndRacingDelete()
-    var
-        ApprovalId: Guid;
-        Exists: Boolean;
+        Status: Integer;
     begin
         foreach Lcid in Languages() do
-            foreach Exists in Booleans() do begin
+            foreach Echo in EchoBodies() do begin
                 Initialize();
-                SubscriptionExists := true;
-                DeleteStatus := 404;
-                ApprovalId := Prepare(3);
-                SubscriptionExists := Exists;
-                ApproveOnPage(ApprovalId);
-                ErrorResponse(3, BuildRequest(3, ApprovalId));
-                if Exists then
-                    Assert.AreEqual(1, Deletes, 'Racing 404 makes one DELETE.')
-                else
-                    Assert.AreEqual(0, Deletes, 'Unknown ID sends no DELETE.');
+                AddOldRow('https://other.example.invalid/x?key=' + OldPasswordTok);
+                AddRow(OtherIdTok, 'WEBHOOK', 'https://bifrost:' + PasswordTok + '@bad host/', 'https://bifrost:' + PasswordTok + '@hooks.example.invalid');
+                OpenFromSetup(Webhooks);
+                Webhooks.First();
+                repeat
+                    AddText(Webhooks."Webhook ID".Value() + ' ' + Webhooks.Address.Value() + ' ' + Webhooks.Events.Value());
+                until not Webhooks.Next();
+                ErrorBody := Echo;
+                foreach Status in EchoStatuses() do begin
+                    PostStatus := Status;
+                    asserterror Webhooks.RegisterWebhook.Invoke();
+                    Assert.IsTrue(GetLastErrorText().Contains('HTTP ' + Format(Status)), 'Own text with the status: ' + GetLastErrorText());
+                    AddText(GetLastErrorText());
+                    DeleteStatus := Status;
+                    asserterror Delete(OldIdTok);
+                    AddText(GetLastErrorText());
+                end;
+                ListStatus := 400;
+                asserterror Webhooks.RegisterWebhook.Invoke();
+                AddText(GetLastErrorText());
+                Webhooks.Close();
+                AssertNoPasswordSeen();
+                AssertNothingStored();
                 Cleanup();
             end;
     end;
 
-    /// <summary>AC1/5: refused or malformed company lists never lead to a POST or DELETE.</summary>
+    /// <summary>AC6, ruling 4: a provider code is shown only when it is exactly one of the known codes.</summary>
     [Test]
-    [HandlerFunctions('ConfirmPerson')]
-    procedure AC5_UnreadableList()
-    var
-        ApprovalId: Guid;
-        Operation: Integer;
-        Malformed: Boolean;
-    begin
-        foreach Lcid in Languages() do
-            foreach Operation in WriteOperations() do
-                foreach Malformed in Booleans() do begin
-                    Initialize();
-                    SubscriptionExists := Operation = 3;
-                    ApprovalId := Prepare(Operation);
-                    ApproveOnPage(ApprovalId);
-                    MalformedList := Malformed;
-                    if not Malformed then
-                        ListStatus := 403;
-                    ErrorResponse(Operation, BuildRequest(Operation, ApprovalId));
-                    Assert.AreEqual(0, Posts + Deletes, 'Unreadable list prevents every write.');
-                    AssertApprovalState(ApprovalId, Enum::"Maventa Approval State ori"::Failed);
-                    Cleanup();
-                end;
-    end;
-
-    /// <summary>AC1/4: timeout is uncertain and the same approval never repeats its write.</summary>
-    [Test]
-    [HandlerFunctions('ConfirmPerson')]
-    procedure AC1_UncertainWriteNoRetry()
-    var
-        ApprovalId: Guid;
-        Operation: Integer;
-    begin
-        foreach Lcid in Languages() do
-            foreach Operation in WriteOperations() do begin
-                Initialize();
-                SubscriptionExists := Operation = 3;
-                ApprovalId := Prepare(Operation);
-                ApproveOnPage(ApprovalId);
-                TransportFailure := true;
-                ErrorResponse(Operation, BuildRequest(Operation, ApprovalId));
-                TransportFailure := false;
-                AssertReconciled(Operation, ApprovalId);
-                Assert.AreEqual(1, Posts + Deletes, 'No retry or replay of uncertain write.');
-                AssertSafeApproval(ApprovalId);
-                Cleanup();
-            end;
-    end;
-
-    /// <summary>AC1: unlisted write responses retain Unknown and reconcile current membership without repeating a write.</summary>
-    [Test]
-    [HandlerFunctions('ConfirmPerson')]
-    procedure AC1_UncertainStatusNoRetry()
-    var
-        ApprovalId: Guid;
-        Operation: Integer;
-        HttpStatus: Integer;
-        ResponseText: Text;
-    begin
-        foreach Lcid in Languages() do
-            foreach Operation in WriteOperations() do
-                foreach HttpStatus in UncertainWriteStatuses(Operation) do begin
-                    Initialize();
-                    SubscriptionExists := Operation = 3;
-                    ApprovalId := Prepare(Operation);
-                    ApproveOnPage(ApprovalId);
-                    PostStatus := HttpStatus;
-                    DeleteStatus := HttpStatus;
-                    ResponseText := Dispatch(Operation, BuildRequest(Operation, ApprovalId));
-                    Assert.IsTrue(ResponseText.Contains('"Error"'), 'Uncertain response is not reported as success.');
-                    Assert.IsTrue(ResponseText.Contains('Maventa.Webhooks.List'), 'Uncertain guidance directs the caller to reconcile.');
-                    AssertNoSecret(ResponseText);
-                    AssertApprovalState(ApprovalId, Enum::"Maventa Approval State ori"::Unknown);
-                    // The provider carried out the write despite its unreliable response.
-                    SubscriptionExists := Operation = 1;
-                    AssertReconciled(Operation, ApprovalId);
-                    AssertApprovalState(ApprovalId, Enum::"Maventa Approval State ori"::Unknown);
-                    Assert.AreEqual(1, Posts + Deletes, 'Uncertain status never retries or replays its write.');
-                    AssertSafeApproval(ApprovalId);
-                    Cleanup();
-                end;
-    end;
-
-    /// <summary>AC1/5: definite refusals remain Failed; repeating their approval makes no provider call.</summary>
-    [Test]
-    [HandlerFunctions('ConfirmPerson')]
-    procedure AC1_DefiniteWriteRefusals()
-    var
-        ApprovalId: Guid;
-        Operation: Integer;
-        HttpStatus: Integer;
-        PriorCalls: Integer;
-    begin
-        foreach Lcid in Languages() do
-            foreach Operation in WriteOperations() do
-                foreach HttpStatus in DefiniteWriteStatuses() do begin
-                    Initialize();
-                    SubscriptionExists := Operation = 3;
-                    ApprovalId := Prepare(Operation);
-                    ApproveOnPage(ApprovalId);
-                    PostStatus := HttpStatus;
-                    DeleteStatus := HttpStatus;
-                    ErrorResponse(Operation, BuildRequest(Operation, ApprovalId));
-                    AssertApprovalState(ApprovalId, Enum::"Maventa Approval State ori"::Failed);
-                    PriorCalls := Calls;
-                    ErrorResponse(Operation, BuildRequest(Operation, ApprovalId));
-                    Assert.AreEqual(PriorCalls, Calls, 'A definite refusal is final without another provider call.');
-                    Assert.AreEqual(1, Posts + Deletes, 'Definite refusals never retry or replay a write.');
-                    Cleanup();
-                end;
-    end;
-
-    /// <summary>AC1/6: a reader cannot prepare either write; pending approvals cannot send; refused sign-in cannot write.</summary>
-    [Test]
-    procedure AC1_CapabilitiesAndSignIn()
-    var
-        ApprovalId: Guid;
-        Operation: Integer;
-    begin
-        foreach Lcid in Languages() do
-            foreach Operation in WriteOperations() do begin
-                Initialize();
-                SetRole('BIFROST MAVRead ori');
-                ErrorResponse(Operation, BuildRequest(Operation, EmptyGuid()));
-                Assert.AreEqual(0, Calls, 'Reader denied before HTTP.');
-                SetRole('MAV Admin ori');
-                SubscriptionExists := Operation = 3;
-                ApprovalId := Prepare(Operation);
-                Calls := 0;
-                ErrorResponse(Operation, BuildRequest(Operation, ApprovalId));
-                Assert.AreEqual(0, Calls, 'Pending approval cannot call.');
-                Cleanup();
-                Initialize();
-                TokenStatus := 401;
-                AssertRightsRefusal(Operation, BuildRequest(Operation, EmptyGuid()));
-                Assert.AreEqual(0, Posts + Deletes, 'Failed sign-in sends no write.');
-                Cleanup();
-            end;
-    end;
-
-    /// <summary>AC6: public contract chapters stay English and expose every request field in both locales.</summary>
-    [Test]
-    procedure AC6_HelpAndCatalogue()
-    var
-        Contract: Interface "Msg Contract ori";
-        Discovery: Interface "Msg Discovery ori";
-        MessageType: Enum "Message Type ori";
-        Parameters: JsonArray;
-        Errors: JsonArray;
-        ErrorsText: Text;
-        Chapter: JsonObject;
-        Notes: Text;
-        Overview: Text;
-        Description: Text;
-        Operation: Integer;
-        OriginalLanguage: Integer;
-    begin
-        OriginalLanguage := GlobalLanguage();
-        foreach Lcid in Languages() do begin
-            GlobalLanguage(Lcid);
-            foreach Operation in Operations() do begin
-                MessageType := TypeFor(Operation);
-                Contract := MessageType;
-                Discovery := MessageType;
-                Clear(Parameters);
-                Assert.IsTrue(Contract.GetParameters(Parameters), 'Parameters chapter.');
-                Assert.IsTrue(Contract.GetEffect(Chapter), 'Effect chapter.');
-                Assert.IsTrue(Contract.GetOverview(Overview), 'Overview chapter.');
-                Assert.IsTrue(Contract.GetNotes(Notes), 'Notes chapter.');
-                Assert.IsTrue(Contract.GetWorkflow(Chapter), 'Workflow chapter.');
-                if Operation = 2 then
-                    Assert.IsFalse(JsonText(Chapter).Contains('approvalId'), 'List workflow never asks for approvalId.')
-                else
-                    Assert.IsTrue(JsonText(Chapter).Contains('approvalId'), 'Write workflow repeats an approval.');
-                Assert.IsTrue(Notes.Contains('job queue category'), 'Concurrent receive guidance.');
-                if Operation = 1 then begin
-                    Assert.IsTrue(Contract.GetErrors(Errors), 'Errors chapter.');
-                    Errors.WriteTo(ErrorsText);
-                    Assert.IsTrue(ErrorsText.Contains('InvalidParameter'), 'Non-object data refusal is documented.');
-                    Assert.IsTrue(Notes.Contains('keeps its own copy'), 'Caller storage warning.');
-                    Assert.IsTrue(Notes.Contains('Maventa does not check event names'), 'Provider validation warning.');
-                    Assert.IsTrue(Notes.Contains('same event twice'), 'Overlapping subscriptions warning.');
-                end else
-                    Assert.IsFalse(Notes.Contains('Supply the address again'), 'Only Register takes an address.');
-                Assert.IsTrue(Notes.Contains('30 days'), 'Provider expiry.');
-                Assert.IsTrue(Notes.Contains('couple of times a day'), 'Safety fetch.');
-                Assert.IsTrue(Overview.Contains('company'), 'English overview in both locales.');
-                Description := Discovery.GetSelectionDescription();
-                if Lcid = 1039 then
-                    Assert.IsTrue(Description.Contains('fyrirtækis'), 'Icelandic catalogue description.')
-                else
-                    Assert.IsTrue(Description.Contains('company'), 'English catalogue description.');
-                case Operation of
-                    1:
-                        Assert.AreEqual(4, Parameters.Count(), 'connectionCode/address/events/approvalId.');
-                    2:
-                        Assert.AreEqual(1, Parameters.Count(), 'connectionCode only.');
-                    3:
-                        Assert.AreEqual(3, Parameters.Count(), 'connectionCode/webhookId/approvalId.');
-                end;
-            end;
-        end;
-        GlobalLanguage(OriginalLanguage);
-    end;
-
-    local procedure UncertainWriteStatuses(Operation: Integer) Values: List of [Integer]
-    begin
-        if Operation = 1 then
-            Values.Add(200);
-        Values.Add(202);
-        Values.Add(418);
-        Values.Add(429);
-        Values.Add(500);
-        Values.Add(502);
-        Values.Add(503);
-        Values.Add(504);
-    end;
-
-    local procedure DefiniteWriteStatuses() Values: List of [Integer]
-    begin
-        Values.Add(400);
-        Values.Add(401);
-        Values.Add(403);
-        Values.Add(404);
-        Values.Add(409);
-        Values.Add(422);
-    end;
-
-    local procedure ProviderRefusalStatuses() Values: List of [Integer]
-    begin
-        Values.Add(400);
-        Values.Add(401);
-        Values.Add(403);
-    end;
-
-    local procedure AssertApprovalState(ApprovalId: Guid; ExpectedState: Enum "Maventa Approval State ori")
-    var
-        Approval: Record "Maventa Approval ori";
-    begin
-        Approval.Get(ApprovalId);
-        Assert.AreEqual(ExpectedState, Approval.State, 'Durable approval outcome.');
-    end;
-
-    local procedure AssertReconciled(Operation: Integer; ApprovalId: Guid)
-    var
-        Result: JsonObject;
-        PriorGets: Integer;
-    begin
-        PriorGets := Gets;
-        Result := Success(Operation, BuildRequest(Operation, ApprovalId));
-        Assert.IsTrue(Result.GetBoolean('reconciled'), 'Unknown approval reconciles with read.');
-        Assert.IsTrue(Result.GetBoolean('writeOutcomeUnknown'), 'Read does not prove original write.');
-        Assert.AreEqual(Operation = 1, Result.GetBoolean('subscriptionExists'), 'Provider current state reported.');
-        Assert.AreEqual(PriorGets + 1, Gets, 'Repeat reads company list.');
-    end;
-
-    local procedure AssertRightsRefusal(Operation: Integer; Request: Text) ResponseText: Text
-    begin
-        ResponseText := Dispatch(Operation, Request);
-        Assert.IsTrue(ResponseText.Contains('company:read'), 'Rights named at sign-in.');
-        Assert.IsTrue(ResponseText.Contains('company:write'), 'Write rights named at sign-in.');
-        if Lcid = 1039 then
-            Assert.IsTrue(ResponseText.Contains('fyrirtækisstillingum'), 'Icelandic rights guidance.')
-        else
-            Assert.IsTrue(ResponseText.Contains('company settings'), 'English rights guidance.');
-        AssertNoSecret(ResponseText);
-    end;
-
-    /// <summary>AC2/5: the initial read avoids unnecessary approvals and compares only scheme/host without case.</summary>
-    [Test]
-    procedure AC2_AC5_FirstReadAndCase()
-    var
-        Approval: Record "Maventa Approval ori";
-        Input: JsonObject;
-        Result: JsonObject;
+    [HandlerFunctions('AnswerQuestion')]
+    procedure AC6_KnownCodeOnly()
     begin
         foreach Lcid in Languages() do begin
             Initialize();
-            ErrorResponse(3, BuildRequest(3, EmptyGuid()));
-            Approval.SetRange("Connection Code", ConnectionCode);
-            Assert.IsTrue(Approval.IsEmpty(), 'Unknown Delete creates no approval.');
-            SubscriptionExists := true;
-            Input.ReadFrom(BuildRequest(1, EmptyGuid()));
-            Input.Replace('address', 'HTTPS://EXAMPLE.invalid/hook/X-SECRET?key=X-SECRET');
-            Input.Add('events', ReadToken('null'));
-            Result := Success(1, JsonText(Input));
-            Assert.IsTrue(Result.GetBoolean('alreadyRegistered'), 'Scheme/host case and null default match existing.');
-            Assert.AreEqual(IdTok, Result.GetText('webhookId'), 'Existing ID.');
-            Assert.IsFalse(Result.Contains('approvalRequired'), 'No needless approval.');
-            Input.Replace('address', 'https://example.invalid/HOOK/X-SECRET?key=X-SECRET');
-            Result := Success(1, JsonText(Input));
-            Assert.IsTrue(Result.GetBoolean('approvalRequired'), 'Path case remains significant.');
-            Assert.AreEqual(0, Posts + Deletes, 'First calls only read.');
+            PostStatus := 422;
+            ErrorBody := '{"code":"invalid_parameters","message":"own prose of the provider"}';
+            asserterror Register(AddressTok);
+            Assert.IsTrue(GetLastErrorText().Contains('HTTP 422, invalid_parameters'), 'Known code.');
+            Assert.IsFalse(GetLastErrorText().Contains('own prose'), 'Provider text is not shown.');
+            ErrorBody := '{"code":"invalid_parameters_abc"}';
+            asserterror Register(AddressTok);
+            Assert.IsTrue(GetLastErrorText().Contains('(HTTP 422)'), 'Unknown code is left out.');
             Cleanup();
         end;
     end;
 
-    /// <summary>AC1/2/4: provider event names are projected as returned and do not prevent new registration.</summary>
+    /// <summary>Ruling 4 and item 7: missing rights and a refused sign-in name the company ID, the API key and the right to company settings.</summary>
     [Test]
-    [HandlerFunctions('ConfirmPerson')]
-    procedure AC2_UnusualProviderEvents()
+    [HandlerFunctions('AnswerQuestion')]
+    procedure RightsInPlainWords()
     var
-        Result: JsonObject;
-        ApprovalId: Guid;
-    begin
-        foreach Lcid in Languages() do begin
-            Initialize();
-            SubscriptionExists := true;
-            UnusualEvents := true;
-            Result := Success(2, BuildRequest(2, EmptyGuid()));
-            Assert.IsTrue(JsonText(Result).Contains('documents.invoice.received'), 'Unusual provider spelling preserved.');
-            ApprovalId := Prepare(1);
-            ApproveOnPage(ApprovalId);
-            Result := Success(1, BuildRequest(1, ApprovalId));
-            Assert.AreEqual(1, Posts, 'Unusual unrelated provider event does not block Register.');
-            Cleanup();
-        end;
-    end;
-
-    /// <summary>AC4/6: safe provider codes and ordinary public-address prose survive, address echoes do not.</summary>
-    [Test]
-    [HandlerFunctions('ConfirmPerson')]
-    procedure AC4_OrdinaryProviderError()
-    var
-        ApprovalId: Guid;
-        ResponseText: Text;
-        HttpStatus: Integer;
+        Status: Integer;
     begin
         foreach Lcid in Languages() do
-            foreach HttpStatus in ProviderRefusalStatuses() do begin
-            Initialize();
-            ApprovalId := Prepare(1);
-            ApproveOnPage(ApprovalId);
-            PostStatus := HttpStatus;
-            ProviderErrorBody := '{"code":"invalid_parameters","message":"Destination must be publicly reachable"}';
-            ResponseText := Dispatch(1, BuildRequest(1, ApprovalId));
-            Assert.IsTrue(ResponseText.Contains('invalid_parameters'), 'Provider webhook code retained.');
-            Assert.IsTrue(ResponseText.Contains('Destination must be publicly reachable'), 'Safe ordinary prose retained.');
-            Assert.IsTrue(ResponseText.Contains(Format(HttpStatus)), 'HTTP status retained.');
-            AssertNoSecret(ResponseText);
-            Cleanup();
-        end;
-    end;
-
-    /// <summary>AC1/4: transport errors retain BC guidance; blocked writes fail, redirect outcomes remain unknown.</summary>
-    [Test]
-    [HandlerFunctions('ConfirmPerson')]
-    procedure AC1_AdapterFailureOutcomes()
-    var
-        ApprovalId: Guid;
-        ResponseText: Text;
-        Blocked: Boolean;
-    begin
-        foreach Lcid in Languages() do
-            foreach Blocked in Booleans() do begin
+            foreach Status in RightsStatuses() do begin
                 Initialize();
-                ApprovalId := Prepare(1);
-                ApproveOnPage(ApprovalId);
-                BlockWrite := Blocked;
-                RedirectWrite := not Blocked;
-                ResponseText := Dispatch(1, BuildRequest(1, ApprovalId));
-                Assert.IsTrue(ResponseText.Contains('"Error"'), 'Adapter refused.');
-                if Blocked then begin
-                    AssertApprovalState(ApprovalId, Enum::"Maventa Approval State ori"::Failed);
-                    if Lcid = 1039 then
-                        Assert.IsTrue(ResponseText.Contains('Viðbótastjórnun'), 'BC setting guidance retained.')
-                    else
-                        Assert.IsTrue(ResponseText.Contains('Extension Management'), 'BC setting guidance retained.');
-                end else begin
-                    AssertApprovalState(ApprovalId, Enum::"Maventa Approval State ori"::Unknown);
-                    Assert.IsTrue(ResponseText.Contains('302'), 'Redirect status retained.');
-                end;
-                Assert.AreEqual(1, Posts, 'Write never retried.');
+                AddOldRow('https://other.example.invalid/x');
+                PostStatus := Status;
+                asserterror Register(AddressTok);
+                AssertRightsText();
+                DeleteStatus := Status;
+                asserterror Delete(OldIdTok);
+                AssertRightsText();
+                ListStatus := Status;
+                asserterror Register(AddressTok);
+                AssertRightsText();
+                Cleanup();
+                Initialize();
+                TokenStatus := Status;
+                TokenErrorBody := '{"error":"' + PasswordTok + '"}';
+                asserterror Register(AddressTok);
+                AssertRightsText();
+                AssertSequence('');
                 Cleanup();
             end;
     end;
 
-    /// <summary>AC1: a created subscription with an unusable response ID directs the caller to List, without a second write.</summary>
+    /// <summary>A request that Business Central blocks has not left: an error, and no unclear result.</summary>
     [Test]
-    [HandlerFunctions('ConfirmPerson')]
-    procedure AC1_CreatedWithoutId()
-    var
-        ApprovalId: Guid;
-        ResponseText: Text;
-        Result: JsonObject;
+    [HandlerFunctions('AnswerQuestion')]
+    procedure BlockedRequestIsNotUnclear()
     begin
         foreach Lcid in Languages() do begin
             Initialize();
-            ApprovalId := Prepare(1);
-            ApproveOnPage(ApprovalId);
-            MissingCreatedId := true;
-            ResponseText := Dispatch(1, BuildRequest(1, ApprovalId));
-            Assert.IsTrue(ResponseText.Contains('Maventa.Webhooks.List'), 'Created response points to List.');
-            AssertApprovalState(ApprovalId, Enum::"Maventa Approval State ori"::Completed);
-            Result := Success(1, BuildRequest(1, ApprovalId));
-            Assert.IsTrue(Result.GetBoolean('alreadyProcessed'), 'Created operation stays completed.');
-            Assert.AreEqual(1, Posts, 'Never creates again.');
+            PostFails := true;
+            HttpBlocked := true;
+            asserterror Register(AddressTok);
+            Assert.IsTrue(GetLastErrorText().Contains(InLanguage('Extension Management', 'Viðbótastjórnun')), 'Says what to allow: ' + GetLastErrorText());
             Cleanup();
         end;
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Maventa HTTP ori", OnTransportFailure, '', false, false)]
-    local procedure MockTransport(TimeoutMs: Integer; ElapsedMs: BigInteger; var HttpAllowed: Boolean; var Handled: Boolean)
+    /// <summary>A failed refresh after a write never hides the result of the write, and the old rows stay.</summary>
+    [Test]
+    [HandlerFunctions('AnswerQuestion,SeeMessage')]
+    procedure FailedRefreshKeepsResult()
+    var
+        Webhooks: TestPage "Maventa Webhooks ori";
     begin
-        Handled := true;
-        HttpAllowed := not BlockWrite;
+        foreach Lcid in Languages() do begin
+            Initialize();
+            AddOldRow(AddressTok);
+            OpenFromSetup(Webhooks);
+            Webhooks.First();
+            LaterListStatus := 404;
+            Webhooks.DeleteWebhook.Invoke();
+            Assert.IsTrue(Messages.Get(1).Contains(OldIdTok), 'Result of the delete.');
+            Assert.IsTrue(Messages.Get(1).Contains(InLanguage('could not be read again', 'Ekki tókst að lesa listann aftur')), 'The list is old.');
+            Assert.IsTrue(Webhooks.First(), 'Old rows stay.');
+            Webhooks.Close();
+            Cleanup();
+        end;
     end;
 
-    /// <summary>AC1/6: sign-in can fail after an approved claim; no write is sent and the durable outcome is Failed.</summary>
+    /// <summary>AC7: without MAV Admin ori the page does not open and no action runs; no call is made. The Foundation Full role gets the page.</summary>
     [Test]
-    [HandlerFunctions('ConfirmPerson')]
-    procedure AC1_SignInAfterClaimFails()
+    [HandlerFunctions('AnswerQuestion')]
+    procedure AC7_Permissions()
+    var
+        Webhooks: TestPage "Maventa Webhooks ori";
+        Role: Code[20];
+    begin
+        foreach Lcid in Languages() do begin
+            Initialize();
+            AddOldRow('https://other.example.invalid/x');
+            foreach Role in RolesWithout() do begin
+                SetRole(Role);
+                RefusePage(ConnectionCode);
+                asserterror Register(AddressTok);
+                asserterror Delete(OldIdTok);
+                AssertNoCalls();
+            end;
+            foreach Role in RolesWith() do begin
+                SetRole(Role);
+                ResetCalls();
+                Webhooks.Trap();
+                RunPage(ConnectionCode);
+                Assert.IsTrue(Webhooks.First(), 'The page opens with ' + Role);
+                Webhooks.Close();
+                DeleteStatus := 403;
+                asserterror Delete(OldIdTok);
+                AssertSequence('GET|GET|DELETE ' + OldIdTok);
+            end;
+            Cleanup();
+        end;
+    end;
+
+    /// <summary>The page opens only for a connection: without one, with a disabled one, or with an unreadable list there is an error.</summary>
+    [Test]
+    procedure PageNeedsConnectionAndList()
     var
         Setup: Record "Maventa Setup ori";
-        ApprovalId: Guid;
-        Operation: Integer;
     begin
-        foreach Lcid in Languages() do
-            foreach Operation in WriteOperations() do begin
-                Initialize();
-                SubscriptionExists := Operation = 3;
-                ApprovalId := Prepare(Operation);
-                ApproveOnPage(ApprovalId);
-                Setup.Get(ConnectionCode);
-                Setup.ClearTokenCache();
-                Setup."Token Expires At" := 0DT;
-                Setup.Modify(true);
-                Commit();
-                TokenStatus := 403;
-                AssertRightsRefusal(Operation, BuildRequest(Operation, ApprovalId));
-                AssertApprovalState(ApprovalId, Enum::"Maventa Approval State ori"::Failed);
-                Assert.AreEqual(0, Posts + Deletes, 'Sign-in refusal sends nothing.');
-                Cleanup();
-            end;
+        foreach Lcid in Languages() do begin
+            Initialize();
+            RefusePage('');
+            AssertNoCalls();
+            ListStatus := 404;
+            RefusePage(ConnectionCode);
+            Assert.IsTrue(GetLastErrorText().Contains('HTTP 404'), 'The reason is shown: ' + GetLastErrorText());
+            ListStatus := 200;
+            Setup.Get(ConnectionCode);
+            Setup.Validate(Enabled, false);
+            Setup.Modify(true);
+            Commit();
+            ResetCalls();
+            RefusePage(ConnectionCode);
+            AssertNoCalls();
+            Cleanup();
+        end;
     end;
 
-    /// <summary>AC6: all three types explain rights and company/key causes at sign-in in both languages.</summary>
+    /// <summary>AC8: captions of the fields on the page and in the dialog in both languages.</summary>
     [Test]
-    procedure AC6_AllSignInRefusals()
+    [HandlerFunctions('CheckDialogCaptions')]
+    procedure AC8_Captions()
     var
-        Operation: Integer;
-        Status: Integer;
-        ErrorCode: Text;
-        ResponseText: Text;
+        Webhooks: TestPage "Maventa Webhooks ori";
     begin
-        foreach Lcid in Languages() do
-            foreach Operation in Operations() do
-                foreach Status in SignInStatuses() do
-                    foreach ErrorCode in SignInErrors() do begin
-                        Initialize();
-                        TokenStatus := Status;
-                        TokenErrorBody := '{"error":"' + ErrorCode + '"}';
-                        ResponseText := AssertRightsRefusal(Operation, BuildRequest(Operation, EmptyGuid()));
-                        Assert.IsTrue(ResponseText.Contains(Format(Status, 0, 9)), 'HTTP status retained.');
-                        Assert.IsTrue(ResponseText.Contains(ErrorCode), 'Safe OAuth code retained.');
-                        if Lcid = 1039 then begin
-                            Assert.IsTrue(ResponseText.Contains('fyrirtækisauðkenni'), 'Company ID cause named in Icelandic.');
-                            Assert.IsTrue(ResponseText.Contains('API-lykla'), 'API key cause named in Icelandic.');
-                        end else begin
-                            Assert.IsTrue(ResponseText.Contains('company ID'), 'Company ID cause named in English.');
-                            Assert.IsTrue(ResponseText.Contains('API keys'), 'API key cause named in English.');
-                        end;
-                        Assert.AreEqual(0, Gets + Posts + Deletes, 'Sign-in refusal prevents every company call.');
-                        AssertNoApproval();
-                        Cleanup();
-                    end;
-    end;
-
-    local procedure SignInStatuses() Values: List of [Integer]
-    begin
-        Values.Add(400);
-        Values.Add(401);
-        Values.Add(403);
-    end;
-
-    local procedure SignInErrors() Values: List of [Text]
-    begin
-        Values.Add('invalid_scope');
-        Values.Add('invalid_grant');
+        // Captions on a page follow the language of the session, not GlobalLanguage. The suite runs in both.
+        Lcid := GlobalLanguage();
+        Initialize();
+        AddOldRow(AddressTok);
+        OpenFromSetup(Webhooks);
+        Assert.AreEqual(InLanguage('ID', 'Auðkenni'), Webhooks."Webhook ID".Caption(), 'ID.');
+        Assert.AreEqual(InLanguage('Address', 'Vefslóð'), Webhooks.Address.Caption(), 'Address.');
+        Assert.AreEqual(InLanguage('Events', 'Atburðir'), Webhooks.Events.Caption(), 'Events.');
+        Webhooks.RegisterWebhook.Invoke();
+        Webhooks.Close();
+        Cleanup();
     end;
 
     local procedure Initialize()
-    begin
-        InitializeConnection('');
-    end;
-
-    local procedure InitializeConnection(RequestedCode: Code[20])
     var
         Setup: Record "Maventa Setup ori";
     begin
-        if not Bound then
+        if not Bound then begin
             Bound := BindSubscription(this);
+            OriginalLanguage := GlobalLanguage();
+        end;
+        if Lcid = 0 then
+            Lcid := 1033;
+        GlobalLanguage(Lcid);
+        MessagesBefore := CountMessages();
         SetRole('MAV Admin ori');
-        Calls := 0;
-        Posts := 0;
-        Deletes := 0;
-        Gets := 0;
-        BodyChecks := 0;
+        Clear(StoredRows);
+        Clear(Questions);
+        Clear(Messages);
+        Clear(Refusals);
+        Clear(PublicParts);
+        Clear(BodyHashes);
+        ResetCalls();
+        ListBody := '';
+        PostBody := '{"id":"' + NewIdTok + '"}';
+        ErrorBody := '{"code":"invalid_parameters","message":"reflected"}';
+        TokenErrorBody := '';
+        DialogAddress := AddressTok;
+        DialogPassword := PasswordTok;
         ListStatus := 200;
+        LaterListStatus := 200;
         PostStatus := 201;
         DeleteStatus := 204;
         TokenStatus := 200;
-        TokenErrorBody := '';
-        WebhookAddress := AddressTok;
-        MalformedList := false;
-        SubscriptionExists := false;
-        UseExternal := false;
-        TransportFailure := false;
-        UnusualEvents := false;
-        BlockWrite := false;
-        RedirectWrite := false;
-        MissingCreatedId := false;
-        ProviderErrorBody := '{"code":"invalid_parameters","message":"reflected"}';
-        TokenScope := '';
-        ConnectionCode := RequestedCode;
-        if ConnectionCode = '' then
-            ConnectionCode := CopyStr('X' + DelChr(Format(CreateGuid(), 0, 4), '=', '-'), 1, 20);
+        ConfirmAnswer := true;
+        DialogCancel := false;
+        PostFails := false;
+        DeleteFails := false;
+        HttpBlocked := false;
+        KeepNewRowHidden := false;
+        ConnectionCode := CopyStr('X' + DelChr(Format(CreateGuid(), 0, 4), '=', '-'), 1, 20);
         Setup.Init();
         Setup.Code := ConnectionCode;
         Setup.Insert(true);
@@ -1056,17 +787,19 @@ codeunit 99628 "Mav Webhook Tests ori"
 
     local procedure Cleanup()
     var
-        Approval: Record "Maventa Approval ori";
         Setup: Record "Maventa Setup ori";
     begin
         SetRole('MAV Admin ori');
         if Setup.Get(ConnectionCode) then
             Setup.Delete(true);
-        SetRole('SUPER');
-        Approval.SetRange("Connection Code", ConnectionCode);
-        Approval.DeleteAll();
-        SetRole('MAV Admin ori');
         Commit();
+        GlobalLanguage(OriginalLanguage);
+    end;
+
+    local procedure ResetCalls()
+    begin
+        Clear(Sequence);
+        TokenCalls := 0;
     end;
 
     local procedure SetRole(Role: Code[20])
@@ -1077,168 +810,188 @@ codeunit 99628 "Mav Webhook Tests ori"
         LowerPermissions.AddPermissionSet('Maventa Test ori');
     end;
 
-    local procedure BuildRequest(Operation: Integer; ApprovalId: Guid) Output: Text
+    local procedure OpenFromSetup(var Webhooks: TestPage "Maventa Webhooks ori")
     var
-        Input: JsonObject;
+        Setup: TestPage "Maventa Setup ori";
     begin
-        Input.Add('connectionCode', ConnectionCode);
-        if Operation = 1 then
-            Input.Add('address', WebhookAddress);
-        if Operation = 3 then
-            Input.Add('webhookId', IdTok);
-        if not IsNullGuid(ApprovalId) then
-            Input.Add('approvalId', LowerCase(Format(ApprovalId, 0, 4)));
-        Input.WriteTo(Output);
+        Setup.OpenView();
+        Setup.GoToKey(ConnectionCode);
+        Webhooks.Trap();
+        Setup.Webhook.Invoke();
+        Setup.Close();
     end;
 
-    local procedure Prepare(Operation: Integer) ApprovalId: Guid
+    local procedure RefusePage(Connection: Code[20])
     var
-        Result: JsonObject;
+        Webhooks: TestPage "Maventa Webhooks ori";
     begin
-        Result := Success(Operation, BuildRequest(Operation, EmptyGuid()));
-        Assert.IsTrue(Result.GetBoolean('approvalRequired'), 'Person approval required.');
-        Assert.IsTrue(Result.GetText('pageReference').Contains('page=10075937'), 'Approval page link returned.');
-        Evaluate(ApprovalId, Result.GetText('approvalId'));
+        Webhooks.Trap();
+        asserterror RunPage(Connection);
+        Assert.IsFalse(GetLastErrorText().Contains('Unhandled UI'), 'The page itself is refused: ' + GetLastErrorText());
+        Refusals.Add(GetLastErrorText());
     end;
 
-    local procedure ApproveOnPage(ApprovalId: Guid)
+    local procedure RunPage(Connection: Code[20])
     var
-        Approval: Record "Maventa Approval ori";
-        Approvals: TestPage "Maventa Approvals ori";
+        Webhooks: Page "Maventa Webhooks ori";
     begin
-        Approval.Get(ApprovalId);
-        Approvals.OpenView();
-        Approvals.GoToRecord(Approval);
-        Approvals.Approve.Invoke();
-        Approvals.Close();
-        Commit();
+        Webhooks.SetConnection(Connection);
+        Webhooks.Run();
     end;
 
-    local procedure Success(Operation: Integer; Input: Text): JsonObject
+    local procedure Register(Address: Text) Notice: Text
     var
-        Response: JsonObject;
-        TextResponse: Text;
+        WebhookMgt: Codeunit "Maventa Webhook Mgt ori";
     begin
-        TextResponse := Dispatch(Operation, Input);
-        Assert.IsTrue(Response.ReadFrom(TextResponse), 'JSON response.');
-        Assert.AreEqual('Success', Response.GetText('status'), 'Success response: ' + TextResponse);
-        exit(Response.GetObject('result'));
+        WebhookMgt.Register(ConnectionCode, Address, SecretText.SecretStrSubstNo(PasswordTok), Notice);
     end;
 
-    local procedure ErrorResponse(Operation: Integer; Input: Text) Response: JsonObject
+    local procedure Delete(WebhookId: Text) Notice: Text
     var
-        TextResponse: Text;
+        WebhookMgt: Codeunit "Maventa Webhook Mgt ori";
     begin
-        TextResponse := Dispatch(Operation, Input);
-        Assert.IsTrue(Response.ReadFrom(TextResponse), 'JSON error response.');
-        Assert.AreEqual('Error', Response.GetText('status'), 'Expected refusal: ' + TextResponse);
-        AssertNoSecret(TextResponse);
+        WebhookMgt.Delete(ConnectionCode, WebhookId, ShownTok, Notice);
     end;
 
-    local procedure Dispatch(Operation: Integer; Input: Text) ResponseText: Text
-    var
-        Dispatcher: Codeunit "Dispatcher ori";
-        RequestContent: BigText;
-        ResponseContent: BigText;
-        EmptyTask: Guid;
-        ContentType: Text[100];
-        ResponseTime: Duration;
+    local procedure AddOldRow(Address: Text)
     begin
-        RequestContent.AddText(Input);
-        Dispatcher.EnqueueAndProcess(TypeFor(Operation), Enum::"Message Version ori"::"1.0", '', 'X-WEBHOOK-59', 'text/json', RequestContent, EmptyTask, Lcid, LastMessageId, ResponseContent, ContentType, ResponseTime);
-        ResponseContent.GetSubText(ResponseText, 1);
-        AssertNoSecret(ResponseText);
+        AddRow(OldIdTok, 'WEBHOOK', Address.Replace('https://', 'https://bifrost:' + OldPasswordTok + '@'), ReceivedTok);
     end;
 
-    local procedure TypeFor(Operation: Integer): Enum "Message Type ori"
+    local procedure AddRow(Id: Text; DestinationType: Text; Address: Text; EventNames: Text)
+    var
+        Row: JsonObject;
+        Events: JsonArray;
+        EventName: Text;
     begin
-        case Operation of
-            1:
-                exit(Enum::"Message Type ori"::"Maventa.Webhook.Register");
-            2:
-                exit(Enum::"Message Type ori"::"Maventa.Webhooks.List");
-            3:
-                exit(Enum::"Message Type ori"::"Maventa.Webhook.Delete");
+        foreach EventName in EventNames.Split('|') do
+            if EventName <> '' then
+                Events.Add(EventName);
+        Row.Add('id', Id);
+        Row.Add('destination_type', DestinationType);
+        Row.Add('destination', Address);
+        Row.Add('events', Events);
+        StoredRows.Add(Row);
+    end;
+
+    local procedure RemoveRow(Id: Text)
+    var
+        Row: JsonToken;
+        Index: Integer;
+    begin
+        for Index := StoredRows.Count() - 1 downto 0 do begin
+            StoredRows.Get(Index, Row);
+            if Row.AsObject().GetText('id') = Id then
+                StoredRows.RemoveAt(Index);
         end;
     end;
 
-    local procedure AssertNoSecret(Value: Text)
-    begin
-        Assert.IsFalse(Value.Contains('X-SECRET'), 'No webhook key.');
-        Assert.IsFalse(Value.Contains('ab+cd9'), 'No short webhook key.');
-        Assert.IsFalse(Value.Contains('ab%2Bcd9'), 'No encoded short webhook key.');
-        Assert.IsFalse(Value.Contains('X-OTHER-SECRET'), 'No changed webhook key.');
-        Assert.IsFalse(Value.Contains('X-MOCK-TOKEN'), 'No bearer token.');
-        Assert.IsFalse(Value.Contains('X-MOCK-USER-KEY'), 'No user key.');
-        Assert.IsFalse(Value.Contains('X-MOCK-VENDOR-KEY'), 'No vendor key.');
-        Assert.IsFalse(Value.Contains('X%2DSECRET'), 'No encoded key.');
-    end;
-
-    local procedure AssertSafeQueuedRequest()
+    local procedure ExpectedBody(Address: Text; Password: Text) Body: Text
     var
-        Messages: TestPage "Messages ori";
-        StoredText: Text;
+        Payload: JsonObject;
+        Events: JsonArray;
     begin
-        // Inspect the persisted request through Foundation's public Messages page and request factbox.
-        SetRole('BIFROST Full ori');
-        Messages.OpenView();
-        Messages.Filter.SetFilter(Id, Format(LastMessageId, 0, 4));
-        Assert.IsTrue(Messages.First(), 'Our queued message is visible on the public page.');
-        StoredText := Messages.RequestData."Request Data".Value;
-        Assert.IsTrue(StoredText.Contains('"redacted"'), 'The public factbox displays the persisted redaction placeholder.');
-        AssertNoSecret(StoredText);
-        Assert.IsFalse(StoredText.Contains('https://'), 'Complete request address redacted.');
-        Messages.Close();
-        SetRole('MAV Admin ori');
+        Events.Add(ReceivedTok);
+        Payload.Add('destination_type', 'WEBHOOK');
+        Payload.Add('destination', Address.Replace('https://', 'https://bifrost:' + Password + '@'));
+        Payload.Add('events', Events);
+        Payload.WriteTo(Body);
     end;
 
-    local procedure AssertNoApproval()
+    local procedure Hash(Value: SecretText): Text
+    var
+        CryptographyManagement: Codeunit "Cryptography Management";
+        HashAlgorithmType: Option HMACMD5,HMACSHA1,HMACSHA256,HMACSHA384,HMACSHA512;
+    begin
+        // A SecretText cannot be read back in a Cloud app. Used as the key of a hash it can still be compared.
+        exit(CryptographyManagement.GenerateHash('mav62', Value, HashAlgorithmType::HMACSHA256));
+    end;
+
+    local procedure InLanguage(English: Text; Icelandic: Text): Text
+    begin
+        if Lcid = 1039 then
+            exit(Icelandic);
+        exit(English);
+    end;
+
+    local procedure AssertSequence(Expected: Text)
+    var
+        Actual: Text;
+        Step: Text;
+    begin
+        foreach Step in Sequence do begin
+            if Actual <> '' then
+                Actual += '|';
+            Actual += Step;
+        end;
+        Assert.AreEqual(Expected, Actual, 'Calls to the webhook endpoint, in order.');
+    end;
+
+    local procedure AssertNoCalls()
+    begin
+        AssertSequence('');
+        Assert.AreEqual(0, TokenCalls, 'Not even a sign-in.');
+    end;
+
+    local procedure AssertRightsText()
+    var
+        Refusal: Text;
+    begin
+        Refusal := GetLastErrorText();
+        Assert.IsTrue(Refusal.Contains(InLanguage('company ID', 'fyrirtækisauðkenni')), 'Company ID: ' + Refusal);
+        Assert.IsTrue(Refusal.Contains(InLanguage('API key', 'API-l')), 'API key: ' + Refusal);
+        Assert.IsTrue(Refusal.Contains(InLanguage('read and change company settings', 'lesa og breyta fyrirtækisstillingum')), 'Rights: ' + Refusal);
+        Assert.IsFalse(Refusal.Contains(PasswordTok), 'No text from the answer.');
+    end;
+
+    local procedure AddText(Value: Text)
+    begin
+        Refusals.Add(Value);
+    end;
+
+    local procedure AssertNoPasswordSeen()
+    begin
+        AssertClean(Questions);
+        AssertClean(Messages);
+        AssertClean(Refusals);
+        AssertClean(PublicParts);
+        AssertClean(Sequence);
+    end;
+
+    local procedure AssertClean(Values: List of [Text])
+    var
+        Value: Text;
+    begin
+        foreach Value in Values do begin
+            Assert.IsFalse(Value.Contains('Xtest-') or Value.Contains('PASSWORD') or Value.Contains('Xold-'), 'No part of a password: ' + Value);
+            Assert.IsFalse(Value.Contains('bifrost:') or Value.Contains('@'), 'No user name: ' + Value);
+        end;
+    end;
+
+    local procedure AssertNothingStored()
     var
         Approval: Record "Maventa Approval ori";
+        Setup: Record "Maventa Setup ori";
+        SetupText: Text;
     begin
         Approval.SetRange("Connection Code", ConnectionCode);
-        Assert.IsTrue(Approval.IsEmpty(), 'Invalid requests create no approval.');
+        Assert.IsTrue(Approval.IsEmpty(), 'No approval is made.');
+        Setup.Get(ConnectionCode);
+        SetupText := Format(Setup);
+        Assert.IsFalse(SetupText.Contains('PASSWORD') or SetupText.Contains('hooks.example'), 'Neither password nor address in the connection.');
+        Assert.AreEqual(MessagesBefore, CountMessages(), 'Nothing is written to the message log.');
     end;
 
-    local procedure ApprovalText(ApprovalId: Guid) Canonical: Text
+    local procedure CountMessages() Result: Integer
     var
-        Approval: Record "Maventa Approval ori";
-        Stream: InStream;
+        MessageLog: RecordRef;
     begin
-        Approval.Get(ApprovalId);
-        Approval.CalcFields("Canonical Request");
-        Approval."Canonical Request".CreateInStream(Stream, TextEncoding::UTF8);
-        Stream.ReadText(Canonical);
-    end;
-
-    local procedure AssertSafeApproval(ApprovalId: Guid)
-    var
-        Canonical: JsonObject;
-        TextValue: Text;
-    begin
-        TextValue := ApprovalText(ApprovalId);
-        AssertNoSecret(TextValue);
-        Assert.IsFalse(TextValue.Contains('https://'), 'No address in approval.');
-        Assert.IsTrue(Canonical.ReadFrom(TextValue), 'Canonical JSON.');
-        if Canonical.Contains('host') then begin
-            Assert.AreEqual('example.invalid', Canonical.GetText('host'), 'Host only.');
-            Assert.AreEqual(ApprovalMgt.PayloadHash(WebhookAddress), Canonical.GetText('addressSha256'), 'Exact address digest.');
-        end;
-    end;
-
-    local procedure ReadToken(Value: Text) Token: JsonToken
-    begin
-        Token.ReadFrom(Value);
-    end;
-
-    local procedure JsonText(Value: JsonObject) TextValue: Text
-    begin
-        Value.WriteTo(TextValue);
-    end;
-
-    local procedure EmptyGuid() Value: Guid
-    begin
-        Clear(Value);
+        // The message log of Foundation (table Message ori).
+        SetRole('SUPER');
+        MessageLog.Open(10077897);
+        Result := MessageLog.Count();
+        MessageLog.Close();
+        SetRole('MAV Admin ori');
     end;
 
     local procedure Languages() Values: List of [Integer]
@@ -1247,91 +1000,144 @@ codeunit 99628 "Mav Webhook Tests ori"
         Values.Add(1039);
     end;
 
-    local procedure Operations() Values: List of [Integer]
-    begin
-        Values.Add(1);
-        Values.Add(2);
-        Values.Add(3);
-    end;
-
-    local procedure WriteOperations() Values: List of [Integer]
-    begin
-        Values.Add(1);
-        Values.Add(3);
-    end;
-
-    local procedure Booleans() Values: List of [Boolean]
-    begin
-        Values.Add(false);
-        Values.Add(true);
-    end;
-
     local procedure InvalidAddresses() Values: List of [Text]
     begin
-        Values.Add('');
-        Values.Add('http://example.invalid/hook/X-SECRET');
-        Values.Add('https://user:password@example.invalid/hook/X-SECRET');
-        Values.Add('https://example.invalid/hook/X-SECRET#fragment');
-        Values.Add('https://example.invalid/hook with space/X-SECRET');
-        Values.Add('https:///X-SECRET');
+        Values.Add('http://hooks.example.invalid/x');
+        Values.Add('hooks.example.invalid/x');
+        Values.Add('https://');
+        Values.Add('https:///hooks.example');
+        Values.Add('https://user@hooks.example.invalid/x');
+        Values.Add('https://user:secret@hooks.example.invalid/x');
+        Values.Add('https://hooks.example.invalid/x#part');
+        Values.Add('https://hooks.example.invalid/x y');
+        Values.Add('https://hooks.example.invalid\x');
+        Values.Add('https://hooks.example.invalid:port/x');
     end;
 
-    local procedure InvalidConnectionCodes() Values: List of [Text]
+    local procedure InvalidPasswords() Values: List of [Text]
+    begin
+        Values.Add(PadStr('', 31, 'a'));
+        Values.Add(PadStr('', 101, 'b'));
+        Values.Add(PadStr('', 40, 'c') + '@');
+        Values.Add(PadStr('', 40, 'd') + '%');
+        Values.Add(PadStr('', 40, 'e') + 'á');
+        Values.Add(PadStr('', 20, 'f') + ' ' + PadStr('', 20, 'f'));
+        Values.Add(PadStr('', 40, 'g') + '/');
+    end;
+
+    local procedure SameAddresses() Values: List of [Text]
+    begin
+        Values.Add('HTTPS://Hooks.EXAMPLE.invalid/maventa/In?code=Q%2F1');
+        Values.Add('https://hooks.example.invalid:443/maventa/In?code=Q%2F1');
+        Values.Add('https://someone:else@hooks.example.invalid/maventa/In?code=Q%2F1');
+        Values.Add('https://someone@hooks.example.invalid:443/maventa/In?code=Q%2F1');
+    end;
+
+    local procedure DifferentAddresses() Values: List of [Text]
+    begin
+        Values.Add('https://hooks.example.invalid:8443/maventa/In?code=Q%2F1');
+        Values.Add('http://hooks.example.invalid/maventa/In?code=Q%2F1');
+        Values.Add('https://hooks.example.invalid/maventa/in?code=Q%2F1');
+        Values.Add('https://hooks.example.invalid/maventa/In?code=q%2F1');
+        Values.Add('https://hooks.example.invalid/maventa/In');
+        Values.Add('https://hooks2.example.invalid/maventa/In?code=Q%2F1');
+        Values.Add('not an address');
+    end;
+
+    local procedure OtherEvents() Values: List of [Text]
     begin
         Values.Add('');
-        Values.Add(' ');
-        Values.Add('X12345678901234567890');
-        Values.Add(' XBAD');
+        Values.Add('DOCUMENTS.*.FAILED');
+        Values.Add(ReceivedTok + '|DOCUMENTS.*.FAILED');
+        Values.Add('documents.*.received');
     end;
 
-    local procedure EventVariants() Values: List of [Text]
+    local procedure FailedStatuses() Values: List of [Integer]
     begin
-        Values.Add('[]');
-        Values.Add('["UNACKNOWLEDGED_WEBHOOKS"]');
-        Values.Add('["UNACKNOWLEDGED_WEBHOOKS","DOCUMENTS.*.RECEIVED","UNACKNOWLEDGED_WEBHOOKS"]');
+        // 0 is a request without an answer.
+        Values.Add(0);
+        Values.Add(302);
+        Values.Add(400);
+        Values.Add(403);
+        Values.Add(404);
+        Values.Add(409);
+        Values.Add(429);
+        Values.Add(500);
     end;
 
-    local procedure InvalidEvents() Values: List of [Text]
+    local procedure UnclearStatuses() Values: List of [Integer]
     begin
-        Values.Add('"DOCUMENTS.*.RECEIVED"');
-        Values.Add('[""]');
-        Values.Add('[1]');
-        Values.Add('["documents.*.received"]');
-        Values.Add('["DOCUMENTS..RECEIVED"]');
-        Values.Add('["DOCUMENTS.INV*.RECEIVED"]');
+        Values.Add(0);
+        Values.Add(200);
+        Values.Add(302);
+        Values.Add(429);
+        Values.Add(500);
+        Values.Add(503);
+    end;
+
+    local procedure RightsStatuses() Values: List of [Integer]
+    begin
+        Values.Add(401);
+        Values.Add(403);
+    end;
+
+    local procedure EchoStatuses() Values: List of [Integer]
+    begin
+        Values.Add(400);
+        Values.Add(403);
+        Values.Add(422);
+    end;
+
+    local procedure UnusableCreatedBodies() Values: List of [Text]
+    begin
+        Values.Add('{}');
+        Values.Add('not json');
+        Values.Add('{"id":"not-an-id"}');
+        Values.Add('{"id":"' + OldIdTok + '"}');
+    end;
+
+    local procedure UnreadableLists() Values: List of [Text]
+    begin
+        Values.Add('{"unexpected":true}');
+        Values.Add('not json');
+        Values.Add('["text"]');
+        Values.Add('[{"id":"not-an-id","destination_type":"WEBHOOK","destination":"' + AddressTok + '","events":[]}]');
+        Values.Add('[{"id":"' + OldIdTok + '","destination_type":"WEBHOOK","destination":"' + AddressTok + '"}]');
     end;
 
     local procedure EchoBodies() Values: List of [Text]
     begin
-        Values.Add('{"code":"invalid_parameters","message":"reflected /hook/X-SECRET?key=X-SECRET"}');
-        Values.Add('{"code":"invalid_parameters","message":"reflected %2Fhook%2FX%2DSECRET%3Fkey%3DX%2DSECRET"}');
-        Values.Add('{"code":"invalid_parameters","details":["reflected key=X-SECRET"]}');
-        Values.Add('{"code":"X-SECRET","message":"reflected secret as code"}');
+        Values.Add('{"code":"' + PasswordTok + '","message":"https://bifrost:' + PasswordTok + '@hooks.example.invalid"}');
+        Values.Add('{"code":"Xtest-PASS","error":"Xtest-PASS","details":["' + PasswordTok + '"]}');
+        Values.Add('https://bifrost:' + PasswordTok + '@hooks.example.invalid');
+        Values.Add('"' + PasswordTok + '"');
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Maventa Webhook Mgt ori", OnInspectWebhookBody, '', false, false)]
-    local procedure InspectActualBody(Payload: JsonObject)
+    local procedure RolesWithout() Values: List of [Code[20]]
     begin
-        BodyChecks += 1;
-        Assert.AreEqual('WEBHOOK', Payload.GetText('destination_type'), 'Actual destination type.');
-        Assert.AreEqual(WebhookAddress, Payload.GetText('destination'), 'Actual address sent.');
-        Assert.AreEqual('DOCUMENTS.*.RECEIVED', Payload.GetArray('events').GetText(0), 'Default event sent.');
+        Values.Add('BIFROST MAVRead ori');
+        Values.Add('BIFROST Read ori');
     end;
 
+    local procedure RolesWith() Values: List of [Code[20]]
+    begin
+        Values.Add('MAV Admin ori');
+        Values.Add('BIFROST Full ori');
+    end;
+
+    /// <summary>Answers every request instead of the network and keeps the list like Maventa does.</summary>
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Maventa HTTP ori", OnBeforeSendRequest, '', false, false)]
-    local procedure MockHttp(Method: Text; Url: Text; PublicBodyPart: Text; HasToken: Boolean; var Sent: Boolean; var StatusCode: Integer; var Body: Text; var RetryAfter: Text; var Handled: Boolean)
+    local procedure AnswerRequest(Method: Text; Url: Text; PublicBodyPart: Text; HasToken: Boolean; var Sent: Boolean; var StatusCode: Integer; var Body: Text; var RetryAfter: Text; var Handled: Boolean)
     var
-        Row: JsonObject;
-        Rows: JsonArray;
-        Events: JsonArray;
+        Written: Boolean;
     begin
-        Calls += 1;
         Handled := true;
         Sent := true;
         RetryAfter := '0';
-        AssertNoSecret(PublicBodyPart);
+        PublicParts.Add(PublicBodyPart);
+        PublicParts.Add(Url);
         if Url.EndsWith('/oauth2/token') then begin
-            Assert.AreEqual('POST', Method, 'OAuth method.');
+            TokenCalls += 1;
             TokenScope := PublicBodyPart;
             StatusCode := TokenStatus;
             Body := TokenTok;
@@ -1339,66 +1145,125 @@ codeunit 99628 "Mav Webhook Tests ori"
                 Body := TokenErrorBody;
             exit;
         end;
-        Assert.IsTrue(HasToken, 'Every company call carries bearer token.');
-        Assert.IsTrue(Url.StartsWith('https://ax-stage.maventa.com/v1/company/notifications'), 'Company endpoint only.');
-        if Method = 'GET' then begin
-            Assert.IsTrue(Url.EndsWith('/v1/company/notifications'), 'Exact list path.');
-            Gets += 1;
-            StatusCode := ListStatus;
-            if MalformedList then begin
-                Body := '{"unexpected":true}';
-                exit;
+        Assert.IsTrue(HasToken, 'Every call has a token.');
+        Assert.IsTrue(Url.StartsWith('https://ax-stage.maventa.com/v1/company/notifications'), 'Company level only.');
+        case Method of
+            'GET':
+                begin
+                    Written := Sequence.Contains('POST') or Sequence.Contains('DELETE ' + OldIdTok);
+                    Sequence.Add('GET');
+                    StatusCode := ListStatus;
+                    if Written and (LaterListStatus <> 200) then
+                        StatusCode := LaterListStatus;
+                    StoredRows.WriteTo(Body);
+                    if ListBody <> '' then
+                        Body := ListBody;
+                end;
+            'POST':
+                begin
+                    Assert.IsTrue(Url.EndsWith('/v1/company/notifications'), 'Path of the POST.');
+                    Assert.AreEqual('grant_type=client_credentials&scope=company:read+company:write', TokenScope, 'Write access.');
+                    Sequence.Add('POST');
+                    StatusCode := PostStatus;
+                    Body := PostBody;
+                    Sent := not PostFails;
+                    if (PostStatus = 201) and not KeepNewRowHidden then
+                        AddRow(NewIdTok, 'WEBHOOK', DialogAddress.Replace('https://', 'https://bifrost:' + PasswordTok + '@'), ReceivedTok);
+                end;
+            else begin
+                Sequence.Add(Method + ' ' + Url.Substring(StrLen('https://ax-stage.maventa.com/v1/company/notifications/') + 1));
+                StatusCode := DeleteStatus;
+                Body := '';
+                Sent := not DeleteFails;
+                if DeleteStatus = 204 then
+                    RemoveRow(OldIdTok);
             end;
-            if SubscriptionExists then begin
-                Row.Add('id', IdTok);
-                Row.Add('destination_type', 'WEBHOOK');
-                if UseExternal then
-                    Row.Add('destination', 'https://external-user:external-password@example.invalid/hook/X-SECRET?key=X-SECRET')
-                else
-                    Row.Add('destination', WebhookAddress);
-                if UnusualEvents then
-                    Events.Add('documents.invoice.received')
-                else
-                    Events.Add('DOCUMENTS.*.RECEIVED');
-                Row.Add('events', Events);
-                Rows.Add(Row);
-            end;
-            Rows.WriteTo(Body);
-            exit;
         end;
-        if Method = 'POST' then begin
-            Assert.IsTrue(Url.EndsWith('/v1/company/notifications'), 'Exact registration path.');
-            Assert.IsTrue(PublicBodyPart.Contains('[redacted]'), 'Transport projection masks destination.');
-            Posts += 1;
-            StatusCode := PostStatus;
-            Body := '{"id":"00000000-0000-0000-0000-000000000059"}';
-            if StatusCode = 201 then
-                SubscriptionExists := true;
-        end else begin
-            Assert.AreEqual('DELETE', Method, 'Delete method.');
-            Assert.IsTrue(Url.EndsWith('/v1/company/notifications/' + IdTok), 'Exact delete path.');
-            Assert.AreEqual(2, Gets, 'Two membership reads precede DELETE.');
-            Deletes += 1;
-            StatusCode := DeleteStatus;
-            SubscriptionExists := false;
-            Body := '';
-        end;
-        if MissingCreatedId and (Method = 'POST') then
-            Body := '{}';
-        if RedirectWrite then
-            StatusCode := 302;
         if StatusCode >= 400 then
-            Body := ProviderErrorBody;
-        if TransportFailure or BlockWrite then begin
-            Sent := false;
+            Body := ErrorBody;
+        if not Sent then
             StatusCode := 0;
-        end;
     end;
 
-    /// <summary>Simulates a person explicitly accepting the real page confirmation.</summary>
-    [ConfirmHandler]
-    procedure ConfirmPerson(Question: Text[1024]; var Reply: Boolean)
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Maventa HTTP ori", OnTransportFailure, '', false, false)]
+    local procedure AnswerTransportFailure(TimeoutMs: Integer; ElapsedMs: BigInteger; var HttpAllowed: Boolean; var Handled: Boolean)
     begin
-        Reply := true;
+        HttpAllowed := not HttpBlocked;
+        Handled := true;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Maventa Webhook Mgt ori", OnAfterBuildBody, '', false, false)]
+    local procedure KeepBodyHash(Content: HttpContent)
+    var
+        Body: SecretText;
+    begin
+        Content.ReadAs(Body);
+        BodyHashes.Add(Hash(Body));
+    end;
+
+    /// <summary>Enters the address and the password and answers OK or Cancel.</summary>
+    [ModalPageHandler]
+    procedure FillDialog(var Dialog: TestPage "Maventa Webhook Register ori")
+    begin
+        Dialog.WebhookAddress.SetValue(DialogAddress);
+        Dialog.WebhookPassword.SetValue(DialogPassword);
+        Assert.AreNotEqual(DialogPassword, Dialog.WebhookPassword.Value(), 'The password leaves the field at once.');
+        if DialogCancel then
+            Dialog.Cancel().Invoke()
+        else
+            Dialog.OK().Invoke();
+    end;
+
+    /// <summary>Enters every wrong address.</summary>
+    [ModalPageHandler]
+    procedure RefuseAddresses(var Dialog: TestPage "Maventa Webhook Register ori")
+    var
+        Address: Text;
+    begin
+        foreach Address in InvalidAddresses() do begin
+            asserterror Dialog.WebhookAddress.SetValue(Address);
+            Refusals.Add(GetLastErrorText());
+        end;
+        Dialog.Cancel().Invoke();
+    end;
+
+    /// <summary>Enters every wrong password after a good one, and then tries OK.</summary>
+    [ModalPageHandler]
+    procedure RefusePasswords(var Dialog: TestPage "Maventa Webhook Register ori")
+    var
+        Password: Text;
+    begin
+        Dialog.WebhookAddress.SetValue(AddressTok);
+        Dialog.WebhookPassword.SetValue(PasswordTok);
+        foreach Password in InvalidPasswords() do begin
+            asserterror Dialog.WebhookPassword.SetValue(Password);
+            Refusals.Add(GetLastErrorText());
+        end;
+        // This refusal ends the handler; the test reads it.
+        Dialog.OK().Invoke();
+    end;
+
+    /// <summary>Reads the captions of the dialog.</summary>
+    [ModalPageHandler]
+    procedure CheckDialogCaptions(var Dialog: TestPage "Maventa Webhook Register ori")
+    begin
+        Assert.AreEqual(InLanguage('Address', 'Vefslóð'), Dialog.WebhookAddress.Caption(), 'Address.');
+        Assert.AreEqual(InLanguage('Password', 'Lykilorð'), Dialog.WebhookPassword.Caption(), 'Password.');
+        Dialog.Cancel().Invoke();
+    end;
+
+    /// <summary>A person answers the confirmation.</summary>
+    [ConfirmHandler]
+    procedure AnswerQuestion(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Questions.Add(Question);
+        Reply := ConfirmAnswer;
+    end;
+
+    /// <summary>Keeps the shown message.</summary>
+    [MessageHandler]
+    procedure SeeMessage(Message: Text[1024])
+    begin
+        Messages.Add(Message);
     end;
 }

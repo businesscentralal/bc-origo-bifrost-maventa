@@ -362,7 +362,7 @@ codeunit 10075952 "Maventa Token ori"
 
     /// <summary>Acquires a fixed customer read scope after checking the actual customer read capability.</summary>
     /// <param name="ConnectionCode">The customer connection code.</param>
-    /// <param name="Scope">lookup, validate, invoice:send invoice:receive, or company:read.</param>
+    /// <param name="Scope">lookup, validate, or invoice:send invoice:receive.</param>
     /// <returns>SecretText. The bearer token.</returns>
     internal procedure GetCustomerScopeToken(ConnectionCode: Code[20]; Scope: Text): SecretText
     var
@@ -370,7 +370,7 @@ codeunit 10075952 "Maventa Token ori"
     begin
         if not Setup.ReadPermission() then
             Error(NoCustomerCapabilityErr);
-        if not (Scope in ['lookup', 'validate', 'invoice:send invoice:receive', 'company:read']) then
+        if not (Scope in ['lookup', 'validate', 'invoice:send invoice:receive']) then
             Error(NoCustomerCapabilityErr);
         exit(AcquireToken(false, ConnectionCode, Scope));
     end;

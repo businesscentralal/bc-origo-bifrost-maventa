@@ -95,7 +95,7 @@ The set includes `Extension Management - Read` (Architect ruling 16.12.2026, ext
 ## Product Scope
 - Message types for the Maventa REST API (https://documentation.maventa.com/api-specification/rest-api/getting-started/).
 - Message types only. This app publishes no API pages or API queries.
-- Every write to Maventa needs its own approval path, and posting stays with Business Central's own gates.
+- Every write to Maventa needs its own approval path (only webhooks are confirmed on their page instead, see below), and posting stays with Business Central's own gates.
 - Test calls go to the Maventa test environment only (`https://ax-stage.maventa.com`), and only when an issue says so.
   Unit tests never call Maventa and never need credentials.
 - Credentials are stored through Foundation's secret management, never in a table field, a log or a test file.
@@ -220,14 +220,20 @@ Approved-call refusals use the shared sanitizer; read/sign-in SanitizedCode is u
 
 Fields 10077813 (table 10075925), 10077823 and 10077829 (table 10075928), enum values 10077813 and 10077814 (exchange state) and test codeunit 99627 are removed and free.
 
-## Company webhooks (issue #59)
+## Company webhooks (issue #62, replaces #59)
 
-| Codeunit / enum value | 10076423 | Mav Webhook Reg Impl ori / Maventa.Webhook.Register |
-| Codeunit / enum value | 10076424 | Mav Webhooks List Impl ori / Maventa.Webhooks.List |
-| Codeunit / enum value | 10076425 | Mav Webhook Del Impl ori / Maventa.Webhook.Delete |
+| Type | ID | Name |
+|---|---|---|
+| Table (temporary) | 10075932 | Maventa Webhook ori |
+| Page | 10075939 | Maventa Webhooks ori |
+| Page | 10075940 | Maventa Webhook Register ori |
 | Codeunit | 10075972 | Maventa Webhook Mgt ori |
 | Test codeunit | 99628 | Mav Webhook Tests ori |
 
-Person-approved company webhook writes are allowed. Delete removes a provider subscription only; it never removes BC data or documents. Register redacts before validation and stores only host, normalized events and the address SHA-256 in the approval. List returns host only.
+Codeunit and enum value IDs 10076423 to 10076425 (the message types of #59, never released) are free.
 
-Webhook first calls read the company list before creating approval; an existing registration or unknown Delete ID creates no approval. Approved preflight failures are Failed, and Unknown repeats reconcile by read only. Scheme and host ignore case for duplicates; path and query remain exact. Webhook errors retain bounded provider codes, with address components suppressed even if echoed as a code; provider prose is omitted if it contains plain or encoded address components. Other transports keep the existing OAuth-code rule.
+Webhooks are managed only by a person on the page that opens from Maventa Setup, and there is no message type (Gunnar 01.01.2027: no secret may pass through the assistant or a stored message). These writes need a confirmation instead of an approval; every other write keeps its approval. The pages are in `MAV Admin ori` and the Foundation Full role, not in the read roles.
+
+The password is plain text only in the field of the register dialog, until `AcceptPassword` moves it to `SecretText`. Procedures with the password or the raw list are `[NonDebuggable]`. No text from a Maventa answer reaches a message: only the HTTP status and a code from the fixed list in `KnownCode`. The temporary table never holds user information or a query, because page inspection shows its fields.
+
+Same address (ruling 01.01.2027): user name and password are ignored, scheme and host ignore case, a missing port is 443, and port, path and query are exact. Events are not part of the match; other events or several matches send nothing. The old subscription is deleted only after a new one with another ID is confirmed.
