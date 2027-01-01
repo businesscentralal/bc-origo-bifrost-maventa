@@ -22,6 +22,7 @@ permissionset 99601 "Maventa Test ori"
         codeunit "Maventa Scaffold Tst ori" = X,
         codeunit "Mav M1a Tests ori" = X,
         codeunit "Mav M1b Tests ori" = X,
+        codeunit "Mav Webhook Tests ori" = X,
         codeunit "Mav P4 Tests ori" = X,
         codeunit "Mav M2 Tests ori" = X,
         codeunit "Mav M3a Tests ori" = X,

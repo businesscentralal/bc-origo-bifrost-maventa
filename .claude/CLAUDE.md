@@ -219,3 +219,15 @@ Approved-call refusals use the shared sanitizer; read/sign-in SanitizedCode is u
 ## Receiving without a mark at Maventa (issue #54)
 
 Fields 10077813 (table 10075925), 10077823 and 10077829 (table 10075928), enum values 10077813 and 10077814 (exchange state) and test codeunit 99627 are removed and free.
+
+## Company webhooks (issue #59)
+
+| Codeunit / enum value | 10076423 | Mav Webhook Reg Impl ori / Maventa.Webhook.Register |
+| Codeunit / enum value | 10076424 | Mav Webhooks List Impl ori / Maventa.Webhooks.List |
+| Codeunit / enum value | 10076425 | Mav Webhook Del Impl ori / Maventa.Webhook.Delete |
+| Codeunit | 10075972 | Maventa Webhook Mgt ori |
+| Test codeunit | 99628 | Mav Webhook Tests ori |
+
+Person-approved company webhook writes are allowed. Delete removes a provider subscription only; it never removes BC data or documents. Register redacts before validation and stores only host, normalized events and the address SHA-256 in the approval. List returns host only.
+
+Webhook first calls read the company list before creating approval; an existing registration or unknown Delete ID creates no approval. Approved preflight failures are Failed, and Unknown repeats reconcile by read only. Scheme and host ignore case for duplicates; path and query remain exact. Webhook errors retain bounded provider codes, with address components suppressed even if echoed as a code; provider prose is omitted if it contains plain or encoded address components. Other transports keep the existing OAuth-code rule.

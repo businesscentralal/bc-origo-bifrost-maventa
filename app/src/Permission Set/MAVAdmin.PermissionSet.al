@@ -23,6 +23,10 @@ permissionset 10075964 "MAV Admin ori"
         page "Maventa Setup ori" = X,
         page "Maventa Approvals ori" = X,
         codeunit "Maventa HTTP ori" = X,
+        codeunit "Maventa Webhook Mgt ori" = X,
+        codeunit "Mav Webhook Reg Impl ori" = X,
+        codeunit "Mav Webhooks List Impl ori" = X,
+        codeunit "Mav Webhook Del Impl ori" = X,
         codeunit "Maventa Token ori" = X,
         codeunit "Maventa Approval Mgt ori" = X,
         codeunit "Mav Vendor Link Impl ori" = X;
