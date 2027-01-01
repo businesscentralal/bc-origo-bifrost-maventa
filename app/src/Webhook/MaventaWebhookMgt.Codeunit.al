@@ -521,16 +521,38 @@ codeunit 10075972 "Maventa Webhook Mgt ori"
                 ProviderCode := '';
             if (Address <> '') and ContainsAddressPart(ProviderCode, Address) then
                 ProviderCode := '';
-            // Omit all prose when it can contain an address component, including encoded echoes.
-            if (Address <> '') and not ContainsAddressPart(Body, Address) then begin
+            // Inspect decoded strings before Refusal masks or truncates any part of an address key.
+            if (Address <> '') and not ContainsAddressPart(Body, Address) and not ContainsDecodedAddressPart(Answer.AsToken(), Address) then
                 ProviderText := Refusal.Reason(Body, Status, Request, '', false);
-                if ContainsAddressPart(ProviderText, Address) then
-                    ProviderText := '';
-            end;
         end;
         if Status in [401, 403] then
             Error(RefusedErr, Status, ProviderCode, ProviderText);
         Error(ProviderErr, Status, ProviderCode, ProviderText);
+    end;
+
+    [NonDebuggable]
+    local procedure ContainsDecodedAddressPart(Token: JsonToken; Address: Text): Boolean
+    var
+        Child: JsonToken;
+        PropertyName: Text;
+    begin
+        if Token.IsObject() then begin
+            foreach PropertyName in Token.AsObject().Keys() do begin
+                Token.AsObject().Get(PropertyName, Child);
+                if ContainsDecodedAddressPart(Child, Address) then
+                    exit(true);
+            end;
+            exit(false);
+        end;
+        if Token.IsArray() then begin
+            foreach Child in Token.AsArray() do
+                if ContainsDecodedAddressPart(Child, Address) then
+                    exit(true);
+            exit(false);
+        end;
+        if Parts.IsTextToken(Token) then
+            exit(ContainsAddressPart(Token.AsValue().AsText(), Address));
+        exit(false);
     end;
 
     [NonDebuggable]

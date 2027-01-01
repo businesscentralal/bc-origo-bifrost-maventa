@@ -2,12 +2,7 @@
 
 ## [Unreleased]
 
-- Webhook errors also hide address keys escaped in Maventa’s JSON reply. Sign-in refusals with HTTP 400 now explain the required company rights as well as the company ID and API keys.
-
-- Webhook writes with an uncertain HTTP response, including 5xx, remain Unknown. Repeating the same approval checks the current subscription list without sending another registration or removal.
-
-- Webhook registration redacts and commits the queued request before parsing or other checks, including invalid arrays and approval resubmissions. Invalid request shapes return a structured error without retaining the address.
-- Prepare and approve a company webhook registration or removal, and list its subscriptions without exposing the secret address. The company list is checked before asking for approval and again before a write. Repeated registration reuses the same subscription (scheme and host ignore case); an uncertain write is reconciled by reading the list without repeating the write. Keep scheduled receiving as a safety net and use a job queue category to avoid concurrent receiving runs.
+- Prepare and approve a company webhook registration or removal, and list its subscriptions without exposing the secret address. The company list is checked before asking for approval and again before a write. Repeated registration reuses the same subscription (scheme and host ignore case); an uncertain write is reconciled by reading the list without repeating the write. Registration redacts the queued request before parsing, including invalid shapes and approval resubmissions. Errors omit address keys, including JSON-escaped echoes checked before masking or truncation. Sign-in refusals explain the company ID, API keys and required company rights. Keep scheduled receiving as a safety net and use a job queue category to avoid concurrent receiving runs.
 - New codeunits/enum values 10076423–10076425, shared codeunit 10075972 and test codeunit 99628.
 - #58: the help of `Maventa.Invoice.Receive`, its catalogue selection text and the docs say that fetching received invoices a couple of times a day is enough when done on a schedule. Text only; no change in behaviour and no new parameter.
 

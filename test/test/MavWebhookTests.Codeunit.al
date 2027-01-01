@@ -397,37 +397,54 @@ codeunit 99628 "Mav Webhook Tests ori"
     procedure AC4_JsonEscapedEchoSuppressed()
     var
         ApprovalId: Guid;
+        AddressKey: Text;
         ErrorBody: Text;
         ResponseText: Text;
     begin
         foreach Lcid in Languages() do
-            foreach ErrorBody in JsonEscapedEchoBodies() do begin
-                Initialize();
-                WebhookAddress := 'https://example.invalid/hook?key=ab+cd9';
-                ApprovalId := Prepare(1);
-                ApproveOnPage(ApprovalId);
-                PostStatus := 400;
-                ProviderErrorBody := ErrorBody;
-                ResponseText := Dispatch(1, BuildRequest(1, ApprovalId));
-                Assert.IsTrue(ResponseText.Contains('"Error"'), 'Provider refusal.');
-                Assert.IsTrue(ResponseText.Contains('400'), 'HTTP status retained.');
-                Assert.IsTrue(ResponseText.Contains('invalid_parameters'), 'Safe provider code retained.');
-                Assert.IsFalse(ResponseText.Contains('ab+cd9'), 'Decoded key omitted.');
-                Assert.IsFalse(ResponseText.Contains('ab%2Bcd9'), 'URL-encoded key omitted.');
-                Assert.IsFalse(ResponseText.Contains('reflected'), 'All provider prose omitted.');
-                AssertSafeApproval(ApprovalId);
-                AssertSafeQueuedRequest();
-                Assert.AreEqual(1, Posts, 'Refused POST is not retried.');
-                Cleanup();
-            end;
+            foreach AddressKey in JsonEscapedAddressKeys() do
+                foreach ErrorBody in JsonEscapedEchoBodies(AddressKey) do begin
+                    Initialize();
+                    WebhookAddress := 'https://example.invalid/' + AddressKey;
+                    ApprovalId := Prepare(1);
+                    ApproveOnPage(ApprovalId);
+                    PostStatus := 400;
+                    ProviderErrorBody := ErrorBody;
+                    ResponseText := Dispatch(1, BuildRequest(1, ApprovalId));
+                    Assert.IsTrue(ResponseText.Contains('"Error"'), 'Provider refusal.');
+                    Assert.IsTrue(ResponseText.Contains('400'), 'HTTP status retained.');
+                    Assert.IsTrue(ResponseText.Contains('invalid_parameters'), 'Safe provider code retained.');
+                    Assert.IsFalse(LowerCase(ResponseText).Contains('ab+cd'), 'No decoded key fragment survives masking or truncation.');
+                    Assert.IsFalse(LowerCase(ResponseText).Contains('abcd+'), 'No decoded key fragment survives digit masking.');
+                    Assert.IsFalse(LowerCase(ResponseText).Contains('%2b'), 'URL-encoded key omitted.');
+                    Assert.IsFalse(ResponseText.Contains('reflected'), 'All provider prose omitted.');
+                    AssertSafeApproval(ApprovalId);
+                    AssertSafeQueuedRequest();
+                    Assert.AreEqual(1, Posts, 'Refused POST is not retried.');
+                    Cleanup();
+                end;
     end;
 
-    local procedure JsonEscapedEchoBodies() Values: List of [Text]
+    local procedure JsonEscapedAddressKeys() Values: List of [Text]
     begin
-        Values.Add('{"code":"invalid_parameters","message":"reflected ab\u002Bcd9"}');
-        Values.Add('{"code":"invalid_parameters","error_description":"reflected ab\u002bcd9"}');
-        Values.Add('{"code":"invalid_parameters","message":"reflected safe prose","details":["reflected ab\u002Bcd9"]}');
-        Values.Add('{"code":"invalid_parameters","message":"reflected ab\u00252Bcd9"}');
+        Values.Add('ab+cd9');
+        Values.Add('ab+cd1234');
+        Values.Add('AbCd+12345');
+        Values.Add('ab+cdxyz');
+    end;
+
+    local procedure JsonEscapedEchoBodies(AddressKey: Text) Values: List of [Text]
+    var
+        EscapedKey: Text;
+    begin
+        EscapedKey := AddressKey.Replace('+', '\u002B');
+        Values.Add('{"code":"invalid_parameters","message":"reflected ' + EscapedKey + '"}');
+        Values.Add('{"code":"invalid_parameters","error_description":"reflected ' + EscapedKey + '"}');
+        Values.Add('{"code":"invalid_parameters","error":"reflected ' + EscapedKey + '"}');
+        Values.Add('{"code":"invalid_parameters","message":"reflected safe prose","details":["reflected ' + EscapedKey + '"]}');
+        Values.Add('{"code":"invalid_parameters","message":"reflected ' + AddressKey.Replace('+', '\u00252B') + '"}');
+        Values.Add('{"code":"invalid_parameters","message":"' + PadStr('reflected ', 225, 'x') + ' ' + EscapedKey + '"}');
+        Values.Add('{"code":"invalid_parameters","message":"reflected safe prose","details":["' + PadStr('reflected ', 225, 'x') + ' ' + EscapedKey + '"]}');
     end;
 
     /// <summary>AC5: missing membership and provider DELETE 404 both refuse without retry.</summary>

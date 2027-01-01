@@ -65,7 +65,7 @@ codeunit 10076423 "Mav Webhook Reg Impl ori" implements "Msg Interface ori", "Ms
     [NonDebuggable]
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     var
-        TempRequestArgument: Record "Message Argument ori";
+        TempRequestArgument: Record "Message Argument ori" temporary;
         Runner: Codeunit "Mav Webhook Reg Impl ori";
         Input: JsonObject;
     begin
