@@ -22,11 +22,4 @@ codeunit 10075920 "Maventa Registration ori"
         // HttpClient in app/src/Http/MaventaHTTP.Codeunit.al (Client.Send). Foundation licensing calls do not count.
         AppRegistry.AddApp(Apps, AppInfo.Id(), CopyStr(AppInfo.Name(), 1, 250), Page::"Maventa Setup ori", true);
     end;
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Msg Contract Mgt ori", OnIsSensitiveParameterName, '', false, false)]
-    local procedure ClassifyWebhookAddress(ParameterName: Text; var IsSensitive: Boolean)
-    begin
-        // Foundation restores known parameters for execution, but masks them if strict validation refuses first.
-        if LowerCase(ParameterName) = 'address' then
-            IsSensitive := true;
-    end;
 }

@@ -287,6 +287,7 @@ codeunit 10075951 "Maventa HTTP ori"
     begin
     end;
 
+    [NonDebuggable]
     local procedure SendTypedContent(HostUrl: Text; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; ContentType: Text; var BinaryBody: Codeunit "Temp Blob"; var StatusCode: Integer; var ResponseText: Text) : Integer
     var
         Download: Codeunit "Temp Blob";
@@ -381,6 +382,7 @@ codeunit 10075951 "Maventa HTTP ori"
             '', 'application/json', StatusCode, ResponseText);
     end;
 
+    [NonDebuggable]
     local procedure SendContentCore(HostUrl: Text; Method: Text; Path: Text; FormBody: SecretText; HasBody: Boolean; AccessToken: SecretText; HasToken: Boolean; TimeoutMs: Integer; Retryable: Boolean; PublicBodyPart: Text; ContentType: Text; var BinaryBody: Codeunit "Temp Blob"; var StatusCode: Integer; var ResponseText: Text; DownloadBinary: Boolean; MaxFileBytes: Integer; var Download: Codeunit "Temp Blob"; ReturnFinalAnswer: Boolean; var AnswerType: Text) Requests: Integer
     var
         BinaryStream: InStream;

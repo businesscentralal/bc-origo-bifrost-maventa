@@ -190,6 +190,7 @@ codeunit 10075969 "Maventa Contract Parts ori"
     end;
 
     /// <summary>Returns an untrusted string for immediate allowlist validation only; never echo this value.</summary>
+    [NonDebuggable]
     procedure TextProperty(Answer: JsonObject; Name: Text): Text
     var
         Value: JsonToken;
@@ -581,11 +582,13 @@ codeunit 10075969 "Maventa Contract Parts ori"
     /// <summary>Tells whether a JSON token is a text value.</summary>
     /// <param name="Value">The token.</param>
     /// <returns>Boolean. True for a string.</returns>
+    [NonDebuggable]
     procedure IsTextToken(Value: JsonToken): Boolean
     begin
         exit(IsText(Value));
     end;
 
+    [NonDebuggable]
     local procedure IsText(Value: JsonToken): Boolean
     var
         Serialized: Text;
